@@ -163,3 +163,6 @@ body { background: #0b1420; overscroll-behavior: none; }
   .cn-print-song { break-before: page; } .cn-print-song:first-of-type { break-before: auto; } .cn-print h2 { font-size: 20px; margin: 0 0 6px; } .cn-print h2 small { color: #555; font-weight: 400; }
   .cn-print .cn-chart { font-size: 14px; } .cn-print .cn-chip { background: #194f90 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .cn-print .cn-ch { color: #194f90; font-weight: 800; }
 }
+
+.cn-card > input[type=range], .cn-card .cn-row > input[type=range] { width: 100%; display: block; margin-top: 8px; accent-color: var(--brand-2); }
+.cn-card .cn-row.between > input[type=range] { width: 45%; margin: 0; }
