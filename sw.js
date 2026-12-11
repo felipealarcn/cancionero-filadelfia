@@ -1,4 +1,4 @@
-const CACHE = 'cancionero-v2';
+const CACHE = 'cancionero-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'assets/marca.svg', 'icons/icon.svg',
   'js/index.js', 'js/chords.js', 'js/chordpro.js', 'js/store.js', 'js/seed.js', 'js/ui.js', 'js/chart.js', 'js/audio.js',
   'js/views/library.js', 'js/views/song.js', 'js/views/editor.js', 'js/views/setlist.js', 'js/views/settings.js', 'js/views/import.js'];
@@ -7,5 +7,5 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   // red primero (para ver cambios), caché si no hay internet
-  e.respondWith(fetch(e.request).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request).then((m) => m || caches.match('index.html'))));
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request).then((m) => m || caches.match('index.html'))));
 });
