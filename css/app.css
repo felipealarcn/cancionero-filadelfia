@@ -127,16 +127,18 @@ body { background: #0b1420; overscroll-behavior: none; }
 .cn-inline-note { font-size: .75em; color: var(--muted); font-style: italic; margin: 3px 0; }
 .cn-gap { height: .6em; }
 .cn-line { line-height: 1.25; margin: 2px 0; }
-.cn-line .cn-seg { display: inline-flex; flex-direction: column; vertical-align: bottom; }
+.cn-line .cn-cs { display: inline-flex; flex-direction: column; vertical-align: bottom; }
+.cn-line.chords .cn-ly { display: none; } .cn-line.chords .cn-ch { min-height: 0; padding-right: .7em; }
 .cn-ch { color: var(--chord); font-weight: 800; font-size: .88em; line-height: 1.15; min-height: 1.15em; padding-right: .35em; white-space: pre; }
 .cn-ly { white-space: pre-wrap; line-height: 1.3; }
-.cn-seg.bare .cn-ly { min-width: .2em; }
+.cn-cs.bare .cn-ly { min-width: .2em; }
 .cn-chart.nochords .cn-line { line-height: 1.5; white-space: pre-wrap; }
 .cn-endpad { height: 40vh; }
 
 /* Barra inferior de la canción */
-.cn-bar { display: flex; align-items: center; gap: 2px; padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); background: var(--surface); border-top: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-.cn-chip-btn { border: 1px solid var(--line); background: var(--brand-soft); color: var(--chord); border-radius: 12px; padding: 8px 12px; font-weight: 800; white-space: nowrap; cursor: pointer; min-height: 42px; }
+.cn-bar .cn-iconbtn { width: 38px; height: 40px; }
+.cn-bar { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); background: var(--surface); border-top: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.cn-chip-btn { border: 1px solid var(--line); background: var(--brand-soft); color: var(--chord); border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 14px; white-space: nowrap; cursor: pointer; min-height: 40px; }
 .cn-chip-btn.on { background: var(--brand); color: #fff; border-color: var(--brand); } .cn-app[data-theme="dark"] .cn-chip-btn.on { color: #0b1420; }
 .cn-barsep { flex: 1; min-width: 6px; } .cn-aa { font-weight: 800; font-size: 20px; } .cn-aa.sm { font-size: 14px; }
 .cn-playnav { display: flex; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); justify-content: space-between; } .cn-playnav .cn-btn { min-height: 40px; padding: 6px 12px; }

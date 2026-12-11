@@ -45,7 +45,7 @@ export function songView(app, id, ctx = {}) {
     const meta = [song.artist, song.time].filter(Boolean).join(' · ');
     sub.textContent = meta;
     keyChip.textContent = 'Tono ' + formatKey(key, s.notation);
-    capoChip.textContent = capo ? `Cejilla ${capo}` : 'Sin cejilla';
+    capoChip.textContent = capo ? `Cejilla ${capo}` : 'Cejilla';
     capoChip.classList.toggle('on', !!capo);
     info.innerHTML = '';
     const bits = [];
@@ -73,9 +73,6 @@ export function songView(app, id, ctx = {}) {
   const fs = (d) => { store.setSetting('fontSize', Math.min(44, Math.max(13, store.settings().fontSize + d))); applyPrefs(); };
   const bar = h('footer', { class: 'cn-bar' },
     iconBtn('minus', 'Bajar un semitono', () => step(-1)), keyChip, iconBtn('plus', 'Subir un semitono', () => step(1)), capoChip,
-    h('span', { class: 'cn-barsep' }),
-    h('button', { class: 'cn-iconbtn', 'aria-label': 'Letra más chica', onclick: () => fs(-2) }, h('span', { class: 'cn-aa sm' }, 'A')),
-    h('button', { class: 'cn-iconbtn', 'aria-label': 'Letra más grande', onclick: () => fs(2) }, h('span', { class: 'cn-aa' }, 'A')),
     scrollBtn, toolsBtn, iconBtn('sliders', 'Vista', () => openView()));
 
   // ---- Scroll automático
@@ -127,12 +124,14 @@ export function songView(app, id, ctx = {}) {
   }
 
   function openView() {
+    let fsl;
     const s = () => store.settings();
     const set = (k, v) => { store.setSetting(k, v); applyPrefs(); draw(); };
     sheet(root, {
       title: 'Vista',
       content: h('div', { class: 'cn-stack' },
         h('div', {}, h('b', {}, 'Notación'), segmented([['abc', 'C D E'], ['latin', 'Do Re Mi']], s().notation, (v) => set('notation', v))),
+        h('div', { class: 'cn-row between' }, h('b', {}, 'Tamaño de letra'), h('div', { class: 'cn-stepper' }, iconBtn('minus', 'Más chica', () => { fs(-2); fsl.textContent = store.settings().fontSize; }), (fsl = h('span', {}, s().fontSize)), iconBtn('plus', 'Más grande', () => { fs(2); fsl.textContent = store.settings().fontSize; }))),
         toggle('Mostrar acordes', s().showChords, (v) => set('showChords', v)),
         toggle('Grados (números) en vez de acordes', s().nashville, (v) => set('nashville', v)),
         toggle('Notas de la versión', s().showNotes, (v) => set('showNotes', v)),
@@ -198,7 +197,7 @@ export function songView(app, id, ctx = {}) {
     if (i >= 0 && i < ctx.setlist.items.length) app.nav(`/set/${ctx.setlist.id}/play/${i}`);
   }
 
-  view.append(top, nav, scroller, bar);
+  view.append(...[top, nav, scroller, bar].filter(Boolean));
   applyPrefs(); draw();
 
   // Teclado y pedal bluetooth (flechas / PageUp / PageDown / espacio)

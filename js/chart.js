@@ -45,7 +45,7 @@ export function renderChart(chart, { showChords = true, showNotes = true } = {})
       if (!showChords && l.t === 'chords') continue;
       const row = h('div', { class: 'cn-line ' + l.t });
       if (!showChords) row.append(l.segs.map((s) => s.text).join(''));
-      else for (const s of l.segs) row.append(h('span', { class: 'cn-seg' + (s.chord && !s.text.trim() ? ' bare' : '') }, h('span', { class: 'cn-ch' }, s.chord ?? ' '), h('span', { class: 'cn-ly' }, s.text || (l.t === 'chords' ? ' ' : ''))));
+      else for (const s of l.segs) row.append(h('span', { class: 'cn-cs' + (s.chord && !s.text.trim() ? ' bare' : '') }, h('span', { class: 'cn-ch' }, s.chord ?? ' '), h('span', { class: 'cn-ly' }, s.text || (l.t === 'chords' ? ' ' : ''))));
       block.append(row);
     }
     root.append(block);
