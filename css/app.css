@@ -166,3 +166,6 @@ body { background: #0b1420; overscroll-behavior: none; }
 
 .cn-card > input[type=range], .cn-card .cn-row > input[type=range] { width: 100%; display: block; margin-top: 8px; accent-color: var(--brand-2); }
 .cn-card .cn-row.between > input[type=range] { width: 45%; margin: 0; }
+.cn-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cn-grid2 > *, .cn-grid3 > * { min-width: 0; }
+.cn-itemmain b { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.cn-app input[type=date], .cn-app input[type=time] { min-width: 0; -webkit-appearance: none; appearance: none; }

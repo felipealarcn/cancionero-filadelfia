@@ -41,6 +41,7 @@ export function mountCancionero(container, opts = {}) {
     await store.ready;
     cleanups.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); cleanups = [];
     app.metro.onBeat = null;
+    root.querySelectorAll('.cn-sheet, .cn-backdrop').forEach((n) => n.remove());
     const path = currentPath();
     const seg = path.split('/').filter(Boolean);
     let view;
