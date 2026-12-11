@@ -1,0 +1,85 @@
+// Punto de entrada. Uso: import { mountCancionero } from './js/index.js'; mountCancionero(elemento, opciones)
+// opciones: { storage, hashPrefix, onNavigate }
+import { Store, LocalStorageAdapter, decodeShare } from './store.js';
+import { Metronome, Pad } from './audio.js';
+import { h, icon, toast, sheet, confirmDialog } from './ui.js';
+import { libraryView } from './views/library.js';
+import { songView } from './views/song.js';
+import { editorView, newSongRoute } from './views/editor.js';
+import { setlistsView, setlistView, teamView } from './views/setlist.js';
+import { settingsView } from './views/settings.js';
+
+export function mountCancionero(container, opts = {}) {
+  const prefix = opts.hashPrefix ?? '#';
+  const store = new Store(opts.storage || new LocalStorageAdapter(opts.storageKey || 'cancionero.v1'));
+  const root = h('div', { class: 'cn-app' });
+  const main = h('div', { class: 'cn-main' });
+  const tabs = h('nav', { class: 'cn-tabbar', 'aria-label': 'Secciones' });
+  root.append(main, tabs);
+  container.append(root);
+
+  let cleanups = [];
+  const app = {
+    root, store, metro: new Metronome(), pad: new Pad(),
+    nav: (path) => { const t = prefix + path; if (location.hash === t) route(); else location.hash = t; },
+    toast: (m) => toast(root, m),
+    confirm: (o) => confirmDialog(root, o),
+    onCleanup: (fn) => cleanups.push(fn),
+    applyTheme() { const t = store.settings().theme; root.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; },
+  };
+
+  const TABS = [['/', 'Canciones', 'music'], ['/sets', 'Servicios', 'cal'], ['/team', 'Equipo', 'users'], ['/settings', 'Ajustes', 'gear']];
+  const currentPath = () => (location.hash.startsWith(prefix) ? location.hash.slice(prefix.length) : '') || '/';
+
+  function drawTabs(path) {
+    const on = (p) => (p === '/' ? path === '/' : path.startsWith(p));
+    tabs.innerHTML = '';
+    TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-current': on(p) ? 'page' : null }, icon(ic, 22), h('span', {}, l))));
+  }
+
+  async function route() {
+    await store.ready;
+    cleanups.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); cleanups = [];
+    app.metro.onBeat = null;
+    const path = currentPath();
+    const seg = path.split('/').filter(Boolean);
+    let view;
+    if (!seg.length) view = libraryView(app);
+    else if (seg[0] === 'song' && seg[1] === 'new') { const id = newSongRoute(app); location.replace(prefix + `/song/${id}/edit`); return; }
+    else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1]);
+    else if (seg[0] === 'song') view = songView(app, seg[1]);
+    else if (seg[0] === 'sets') view = setlistsView(app);
+    else if (seg[0] === 'set' && seg[2] === 'play') { const l = store.setlist(seg[1]); view = l && l.items[+seg[3]] ? songView(app, l.items[+seg[3]].songId, { setlist: l, index: +seg[3] }) : setlistView(app, seg[1]); }
+    else if (seg[0] === 'set') view = setlistView(app, seg[1]);
+    else if (seg[0] === 'team') view = teamView(app);
+    else if (seg[0] === 'settings') view = settingsView(app);
+    else if (seg[0] === 'import') view = await importView(app, seg[1]);
+    else view = libraryView(app);
+    main.innerHTML = ''; main.append(view);
+    const immersive = !['sets', 'team', 'settings'].includes(seg[0]) && seg.length > 0;
+    root.classList.toggle('immersive', immersive);
+    drawTabs(path);
+    opts.onNavigate?.(path);
+  }
+
+  window.addEventListener('hashchange', route);
+  app.applyTheme(); store.on(() => app.applyTheme());
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => app.applyTheme());
+  window.addEventListener('pagehide', () => store.flush());
+  route();
+  return { app, store, navigate: app.nav, destroy() { window.removeEventListener('hashchange', route); root.remove(); } };
+}
+
+async function importView(app, code) {
+  const box = h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, h('div', { class: 'cn-title' }, 'Importar')), h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page cn-stack' })));
+  const page = box.querySelector('.cn-page');
+  try {
+    const bundle = await decodeShare(code);
+    if (bundle.kind !== 'cancionero') throw new Error('x');
+    page.append(h('div', { class: 'cn-card cn-stack' }, h('h3', {}, 'Te compartieron contenido del cancionero'),
+      h('ul', {}, bundle.songs.map((s) => h('li', {}, s.title)), bundle.setlists.map((l) => h('li', {}, `Servicio: ${l.name}`))),
+      h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Cancelar'),
+        h('button', { class: 'cn-btn primary', onclick: () => { const r = app.store.importBundle(bundle, 'merge'); app.toast(`Importado: ${r.songs} canción(es)`); app.nav(bundle.setlists[0] ? `/set/${bundle.setlists[0].id}` : bundle.songs[0] ? `/song/${bundle.songs[0].id}` : '/'); } }, 'Importar'))));
+  } catch { page.append(h('div', { class: 'cn-empty' }, 'El enlace no es válido o está incompleto.', h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Ir al cancionero'))); }
+  return box;
+}

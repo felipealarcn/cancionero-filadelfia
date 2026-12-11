@@ -1,0 +1,60 @@
+import { h, icon, sheet, field } from '../ui.js';
+import { importPlainText, importChordPro } from '../chordpro.js';
+import { blankSong, newArrangement } from '../store.js';
+
+export function createFromText(app, title, text, artist = '') {
+  const r = importPlainText(text);
+  const song = blankSong({ title, artist, key: r.key || 'G', sections: r.sections });
+  const a = song.arrangements[0];
+  a.order = r.order; a.key = song.key;
+  app.store.saveSong(song);
+  return song;
+}
+
+export function pasteSheet(app) {
+  const title = h('input', { placeholder: 'Título', autocomplete: 'off' });
+  const artist = h('input', { placeholder: 'Autor / grupo (opcional)', autocomplete: 'off' });
+  const ta = h('textarea', { rows: 12, placeholder: 'Verso 1\nG        C\nSublime gracia\n…\n\nCoro\n…', spellcheck: 'false', class: 'cn-mono' });
+  const s = sheet(app.root, {
+    title: 'Pegar canción', wide: true,
+    content: h('div', { class: 'cn-stack' },
+      h('p', { class: 'cn-muted' }, 'Pega la letra con los acordes encima (como en cualquier cifrado) o ya en formato [G]letra. Detecto las secciones (Verso, Coro, Puente…) y las que se repiten.'),
+      field('Título', title), field('Autor', artist), ta,
+      h('button', { class: 'cn-btn primary', onclick: () => {
+        if (!ta.value.trim()) { app.toast('Pega primero la canción'); return; }
+        const song = createFromText(app, title.value.trim() || 'Canción nueva', ta.value, artist.value.trim());
+        s.close(); app.nav(`/song/${song.id}/edit`); app.toast('Revisa el tono y las secciones');
+      } }, 'Convertir y revisar')),
+  });
+}
+
+export async function importFiles(app, files) {
+  let songs = 0, other = 0;
+  for (const f of files) {
+    const text = await f.text();
+    const name = f.name.replace(/\.[^.]+$/, '');
+    try {
+      if (/\.json$/i.test(f.name)) {
+        const r = app.store.importBundle(JSON.parse(text), 'merge'); songs += r.songs; other += r.setlists + r.people;
+      } else if (/\.(cho|chordpro|pro|crd|chopro)$/i.test(f.name) || /\{\s*(title|t)\s*:/i.test(text)) {
+        const r = importChordPro(text);
+        const song = blankSong({ title: r.meta.title || name, artist: r.meta.artist || '', key: r.meta.key || 'G', bpm: r.meta.bpm || 72, time: r.meta.time || '4/4', sections: r.sections });
+        song.arrangements[0].order = r.order; song.arrangements[0].key = song.key; song.arrangements[0].capo = r.meta.capo || 0;
+        app.store.saveSong(song); songs++;
+      } else { createFromText(app, name, text); songs++; }
+    } catch (e) { app.toast(`No pude leer ${f.name}`); }
+  }
+  if (songs || other) app.toast(`${songs} canción(es) importada(s)`);
+  return songs;
+}
+
+export function newSongSheet(app) {
+  const file = h('input', { type: 'file', accept: '.cho,.chordpro,.pro,.crd,.txt,.json', multiple: true, hidden: true, onchange: async (e) => { await importFiles(app, [...e.target.files]); s.close(); app.nav('/'); } });
+  const s = sheet(app.root, {
+    title: 'Nueva canción',
+    content: h('div', { class: 'cn-list' },
+      h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); app.nav('/song/new'); } }, icon('edit'), h('div', {}, h('b', {}, 'Escribirla desde cero'), h('small', {}, 'Secciones y acordes con teclas rápidas'))),
+      h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); pasteSheet(app); } }, icon('copy'), h('div', {}, h('b', {}, 'Pegar con acordes'), h('small', {}, 'Texto con acordes arriba de la letra'))),
+      h('button', { class: 'cn-rowbtn', onclick: () => file.click() }, icon('upload'), h('div', {}, h('b', {}, 'Importar archivo'), h('small', {}, 'ChordPro (.cho), texto o respaldo .json'))), file),
+  });
+}

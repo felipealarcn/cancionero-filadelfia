@@ -1,0 +1,28 @@
+# Cancionero · Iglesia Bautista Filadelfia
+
+Cancionero para el equipo de alabanza: canciones con acordes, versiones "cómo la cantamos", servicios con equipo, escalas, metrónomo y pads.
+App web instalable (PWA), sin build ni dependencias.
+
+## Probarla
+Necesita servirse por http (los módulos no cargan con doble clic):
+
+    python3 -m http.server 8765 --directory /Users/felipealarcon/Felipe/Proyectos/Cancionero
+
+y abrir http://localhost:8765. Para instalarla en el celular hay que publicarla con https (Vercel, GitHub Pages…) y usar "Añadir a pantalla de inicio".
+
+## Pruebas
+    node --test tests/chords.test.mjs tests/chordpro.test.mjs
+
+## Estructura
+- `js/chords.js` acordes (C D E y Do Re Mi), transposición, grados y escalas.
+- `js/chordpro.js` formato `[G]letra`, importar texto con acordes sobre la letra, ChordPro.
+- `js/store.js` datos + adaptador de almacenamiento + enlaces para compartir.
+- `js/views/*` pantallas · `js/chart.js` dibujo de la canción · `js/audio.js` metrónomo y pads.
+- `docs/INTEGRACION.md` cómo meterla en la app de la iglesia.
+
+## Modelo de datos
+Canción: título, autor, tono original, bpm, compás, etiquetas, `sections[{id,name,text}]` y `arrangements[{name,key,capo,bpm,lead,notes,order:[{s,note}]}]`.
+Servicio: nombre, fecha, hora, lugar, notas, `items[{songId,arrId,key,capo,note}]`, `team[{pid,role,status}]`. Equipo: `people[{name,role,phone}]`.
+
+## Pendiente / ideas
+Banda en vivo (Supabase), proyección de letras para las pantallas, verificación en dispositivos reales.

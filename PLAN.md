@@ -1,0 +1,43 @@
+# Cancionero · Iglesia Bautista Filadelfia (plan)
+
+Decisiones (11/12/2026): PWA instalable · compartir por enlaces/archivos (sync después) · acordes C D E por defecto (Do Re Mi seleccionable).
+Referencia: En Tarima (no encontrada; falta enlace o capturas para analizarla con REA).
+
+## Producto
+- Canciones: título, autor, tono, BPM, compás, etiquetas, notas; secciones (Intro, Verso, Coro, Puente…) con acordes en ChordPro `[G]letra`.
+- Versiones "cómo la cantamos": orden de secciones, tono, cejilla, voz principal, notas por sección.
+- Servicios: lista ordenada, tono por canción, nota; presentar, imprimir, compartir texto/enlace.
+- Tocar: transponer, cejilla, Nashville, Do Re Mi/C D E, scroll automático, metrónomo + tap tempo, pantalla encendida, pedal bluetooth (flechas/PageUp/PageDown).
+- Entrada: pegar texto con acordes arriba de la letra (auto-convierte y detecta secciones), importar ChordPro.
+- Respaldo JSON, enlaces para compartir canción/servicio.
+
+## Técnica
+- Sin build: ES modules, `js/chords.js`, `chordpro.js`, `store.js` (adaptador de almacenamiento), `views/*`.
+- Embebible: `mountCancionero(el, {storage, base})`, clases `cn-*`, variables CSS temables.
+- Marca Filadelfia (#194f90, logo en `assets/`).
+
+## Fases
+1. Motor de acordes + ChordPro + store, con pruebas.
+2. Biblioteca, vista de canción, editor.
+3. Servicios, modo presentar, metrónomo, impresión.
+4. Ajustes, import/export, offline, docs de integración.
+5. Verificación en navegador (celular y tablet).
+
+## Referencia vista: entarima.cl (11/12/2026)
+Web app (también escritorio Mac/Win). Planes: Gratis (8 canciones, 1 repertorio), Básico 3 USD, Pro 4 USD, Iglesia 2 USD/cuenta.
+Lo que ofrece: letras+acordes con secciones (Intro, Verso, Precoro, Coro, Puente, Final), transposición con selector de 12 tonos,
+escala diatónica (C D E, Do Re Mi y grados I–VII), scroll automático, MIDI/pedal, modo ensayo, proyección AV (hasta 4 pantallas,
+solo letra, versículos YouVersion, mensajes), bandas con código de invitación y repertorios sincronizados en vivo (cada músico ve
+el mismo tono/capo), agenda de servicios con convocatoria y confirmación por WhatsApp, comunidad de canciones, pads de fondo por tono,
+secuenciador de pistas (solo Pro), click.
+
+## Qué tomar y qué dejar
+- Núcleo (fase 1–4): lo del plan de arriba + escala diatónica con grados.
+- Fase 5 (opcional, lo que lo hace "equipo"): bandas con código y sincronía en vivo + agenda con confirmaciones (requiere Supabase).
+- Fase 6 (opcional): vista de proyección de letras (solo letra) para las pantallas del culto.
+- Fuera por ahora: secuenciador de pistas, pads, comunidad pública, MIDI avanzado.
+
+## Alcance decidido (11/12/2026)
+Núcleo sólido sin servidor + (a) agenda de servicios con músicos por instrumento, estado confirmado/pendiente/no puede y convocatoria por WhatsApp (wa.me; estados se marcan a mano hasta tener sync),
+(b) pads de fondo por tono (sintetizados con WebAudio, cruce suave al cambiar de tono) y metrónomo con tap tempo, (c) escala diatónica con grados I–VII en C D E / Do Re Mi.
+Banda en vivo (Supabase) y proyección quedan para después, con el almacenamiento ya desacoplado.

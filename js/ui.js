@@ -1,0 +1,117 @@
+// Utilidades de interfaz sin dependencias.
+export function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (['value', 'checked', 'disabled', 'selected', 'innerHTML'].includes(k)) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  const add = (c) => {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) c.forEach(add);
+    else el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  };
+  kids.forEach(add);
+  return el;
+}
+
+const P = {
+  back: 'M15 18l-6-6 6-6', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', edit: 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4',
+  share: 'M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7', trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  play: 'M7 4l13 8-13 8z', pause: 'M7 4h3v16H7zM14 4h3v16h-3z', music: 'M9 18V5l12-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM21 16a3 3 0 11-6 0 3 3 0 016 0z',
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 00-2-1.2L14 3h-4l-.6 2.6a7 7 0 00-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 000 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 002 1.2L10 21h4l.6-2.6a7 7 0 002-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z',
+  search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3', check: 'M5 12l5 5 9-10', x: 'M6 6l12 12M18 6L6 18',
+  up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', chevR: 'M9 6l6 6-6 6', chevL: 'M15 6l-6 6 6-6',
+  download: 'M12 3v12M8 11l4 4 4-4M5 21h14', upload: 'M12 15V3M8 7l4-4 4 4M5 21h14', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', users: 'M9 12a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6',
+  sliders: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', text: 'M4 20l6-16 6 16M6.5 14h7M17 12h4M19 10v4',
+  full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', metro: 'M8 21h8l-2-17h-4zM12 14l5-7M10 18h4', wave: 'M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0',
+  wa: 'M3 21l1.6-4.7A8.5 8.5 0 1112 20.5a8.5 8.5 0 01-4-1L3 21zM9 8c0 4 3 7 7 7l1-2-2-1-1 1c-1-.5-2-1.5-2.500-2.500l1-1-1-2z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01', link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1',
+  mic: 'M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3zM5 11a7 7 0 0014 0M12 18v3', tag: 'M3 12V4h8l10 10-8 8L3 12zM7.500 8h.01',
+  drag: 'M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01', book: 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13',
+};
+export function icon(name, size = 20) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', size); s.setAttribute('height', size);
+  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2');
+  s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', P[name] || P.music);
+  s.append(p); return s;
+}
+
+export const iconBtn = (name, label, onClick, cls = '') =>
+  h('button', { class: 'cn-iconbtn ' + cls, 'aria-label': label, title: label, onclick: onClick }, icon(name));
+
+export function toast(root, msg) {
+  const t = h('div', { class: 'cn-toast', role: 'status' }, msg);
+  root.append(t);
+  requestAnimationFrame(() => t.classList.add('in'));
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 2600);
+}
+
+/** Hoja inferior. content: nodo. Devuelve {close}. */
+export function sheet(root, { title, content, wide = false, onClose }) {
+  const back = h('div', { class: 'cn-backdrop' });
+  const box = h('div', { class: 'cn-sheet' + (wide ? ' wide' : ''), role: 'dialog', 'aria-label': title || 'Opciones' },
+    h('div', { class: 'cn-sheet-head' }, h('b', {}, title || ''), iconBtn('x', 'Cerrar', () => close())),
+    h('div', { class: 'cn-sheet-body' }, content));
+  const close = () => { back.classList.remove('in'); box.classList.remove('in'); setTimeout(() => { back.remove(); box.remove(); }, 200); onClose?.(); };
+  back.addEventListener('click', close);
+  root.append(back, box);
+  requestAnimationFrame(() => { back.classList.add('in'); box.classList.add('in'); });
+  return { close, box };
+}
+
+export function confirmDialog(root, { title, text, ok = 'Aceptar', danger = false }) {
+  return new Promise((res) => {
+    const s = sheet(root, {
+      title,
+      onClose: () => res(false),
+      content: h('div', { class: 'cn-stack' }, h('p', {}, text),
+        h('div', { class: 'cn-row end' },
+          h('button', { class: 'cn-btn', onclick: () => s.close() }, 'Cancelar'),
+          h('button', { class: 'cn-btn ' + (danger ? 'danger' : 'primary'), onclick: () => { res(true); s.close(); } }, ok))),
+    });
+  });
+}
+
+export function field(label, input, hint) {
+  return h('label', { class: 'cn-field' }, h('span', {}, label), input, hint ? h('small', {}, hint) : null);
+}
+
+export function segmented(options, value, onChange) {
+  const wrap = h('div', { class: 'cn-seg' });
+  const draw = (v) => { wrap.innerHTML = ''; options.forEach(([val, label]) => wrap.append(h('button', { type: 'button', class: val === v ? 'on' : '', onclick: () => { onChange(val); draw(val); } }, label))); };
+  draw(value);
+  return wrap;
+}
+
+export function toggle(label, value, onChange) {
+  const b = h('button', { type: 'button', class: 'cn-switch' + (value ? ' on' : ''), role: 'switch', 'aria-checked': String(!!value), onclick: () => { value = !value; b.classList.toggle('on', value); b.setAttribute('aria-checked', String(value)); onChange(value); } }, h('i'));
+  return h('div', { class: 'cn-switchrow' }, h('span', {}, label), b);
+}
+
+export function download(filename, text, type = 'text/plain') {
+  const url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
+  const a = h('a', { href: url, download: filename });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {
+    const t = h('textarea', { value: text, style: { position: 'fixed', opacity: 0 } });
+    document.body.append(t); t.select(); const ok = document.execCommand?.('copy'); t.remove(); return !!ok;
+  }
+}
+
+export const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+export const fmtDate = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+};
+export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

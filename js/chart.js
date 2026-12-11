@@ -1,0 +1,54 @@
+// Prepara y dibuja una canción lista para tocar.
+import { h } from './ui.js';
+import { parseLines, sectionKind } from './chordpro.js';
+import { parseChord, renderChord, keyInfo, semisBetween, transposeKey } from './chords.js';
+
+export const KIND_LABEL = { intro: 'Intro', verse: 'Verso', pre: 'Pre-coro', chorus: 'Coro', bridge: 'Puente', inst: 'Instrumental', outro: 'Final', other: '' };
+
+/**
+ * song + versión -> cuadro. opts: {key, capo, notation, nashville, repeats}
+ * key = tono en que se toca; capo = cejilla (se muestran las formas).
+ */
+export function buildChart(song, arr, opts = {}) {
+  const playKey = opts.key || arr?.key || song.key || 'C';
+  const capo = opts.capo ?? arr?.capo ?? 0;
+  const shapesKey = transposeKey(playKey, -capo);
+  const shift = (semisBetween(song.key, playKey) - capo + 24) % 12;
+  const flats = keyInfo(shapesKey)?.flats ?? false;
+  const tonic = opts.nashville ? keyInfo(song.key)?.semi ?? 0 : null;
+  const fmt = (c) => {
+    const ch = parseChord(c);
+    return ch ? renderChord(ch, { shift, flats, notation: opts.notation || 'abc', tonic }) : c;
+  };
+  const seen = new Set();
+  const sections = [];
+  (arr?.order || song.sections.map((s) => ({ s: s.id }))).forEach((o, idx) => {
+    const sec = song.sections.find((x) => x.id === o.s);
+    if (!sec) return;
+    const collapsed = seen.has(sec.id) && (opts.repeats || 'label') === 'label';
+    seen.add(sec.id);
+    const lines = collapsed ? [] : parseLines(sec.text).map((l) => (l.segs ? { ...l, segs: l.segs.map((s) => ({ ...s, chord: s.chord == null ? null : fmt(s.chord) })) } : l));
+    sections.push({ id: sec.id, idx, label: sec.name, kind: sectionKind(sec.name), note: o.note || '', collapsed, lines });
+  });
+  return { playKey, shapesKey, capo, shift, sections };
+}
+
+export function renderChart(chart, { showChords = true, showNotes = true } = {}) {
+  const root = h('div', { class: 'cn-chart' + (showChords ? '' : ' nochords') });
+  for (const sec of chart.sections) {
+    const block = h('section', { class: 'cn-sec k-' + sec.kind + (sec.collapsed ? ' collapsed' : ''), 'data-idx': sec.idx });
+    block.append(h('div', { class: 'cn-sec-label' }, h('span', { class: 'cn-chip k-' + sec.kind }, sec.label), sec.collapsed ? h('span', { class: 'cn-rep' }, '↺ repetir') : null));
+    if (sec.note && showNotes) block.append(h('div', { class: 'cn-secnote' }, sec.note));
+    for (const l of sec.lines) {
+      if (l.t === 'blank') { block.append(h('div', { class: 'cn-gap' })); continue; }
+      if (l.t === 'note') { block.append(h('div', { class: 'cn-inline-note' }, l.text)); continue; }
+      if (!showChords && l.t === 'chords') continue;
+      const row = h('div', { class: 'cn-line ' + l.t });
+      if (!showChords) row.append(l.segs.map((s) => s.text).join(''));
+      else for (const s of l.segs) row.append(h('span', { class: 'cn-seg' + (s.chord && !s.text.trim() ? ' bare' : '') }, h('span', { class: 'cn-ch' }, s.chord ?? ' '), h('span', { class: 'cn-ly' }, s.text || (l.t === 'chords' ? ' ' : ''))));
+      block.append(row);
+    }
+    root.append(block);
+  }
+  return root;
+}

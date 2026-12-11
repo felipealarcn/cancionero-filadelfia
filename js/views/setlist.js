@@ -1,0 +1,225 @@
+import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, copyText, norm } from '../ui.js';
+import { brandHeader } from './library.js';
+import { resolveArr, encodeShare } from '../store.js';
+import { uid } from '../chordpro.js';
+import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
+import { buildChart, renderChart } from '../chart.js';
+
+export const ROLES = ['Voz principal', 'Coros', 'Guitarra', 'Bajo', 'Teclado', 'Batería', 'Sonido', 'Proyección', 'Otro'];
+const STATUS = { pending: ['Pendiente', '⏳'], yes: ['Confirmó', '✓'], no: ['No puede', '✗'] };
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+const itemKey = (song, item) => item.key || resolveArr(song, item.arrId).key || song.key;
+
+export function setlistText(app, l) {
+  const n = app.store.settings().notation;
+  const lines = [`*${l.name || 'Servicio'}*`, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')];
+  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) lines.push(`${i + 1}. ${s.title} — ${formatKey(itemKey(s, it), n)}${it.note ? ` (${it.note})` : ''}`); });
+  if (l.notes) lines.push('', l.notes);
+  return lines.filter((x, i) => x || i > 1).join('\n');
+}
+
+async function shareText(app, text, title) {
+  if (navigator.share) { try { await navigator.share({ title, text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  await copyText(text); app.toast('Texto copiado');
+}
+
+// ---------------- Lista de servicios
+export function setlistsView(app) {
+  const { store } = app;
+  const list = h('div', { class: 'cn-list' });
+  function draw() {
+    const t = todayISO();
+    const all = [...store.setlists()];
+    const up = all.filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+    const past = all.filter((l) => l.date < t).sort((a, b) => b.date.localeCompare(a.date));
+    list.innerHTML = '';
+    if (!all.length) { list.append(h('div', { class: 'cn-empty' }, icon('cal', 40), h('h3', {}, 'Aún no hay servicios'), h('p', {}, 'Arma la lista del próximo culto, elige el tono de cada canción y convoca a tu equipo.'), h('button', { class: 'cn-btn primary', onclick: create }, 'Nuevo servicio'))); return; }
+    const row = (l) => {
+      const team = l.team || [], yes = team.filter((x) => x.status === 'yes').length;
+      return h('a', { class: 'cn-songrow', href: `#/set/${l.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${l.id}`); } },
+        h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date), `${l.items.length} canciones`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))), icon('chevR', 18));
+    };
+    if (up.length) list.append(h('h4', { class: 'cn-h4' }, 'Próximos'), ...up.map(row));
+    if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...past.map(row));
+  }
+  function create() {
+    const d = new Date(); const dow = (7 - d.getDay()) % 7; d.setDate(d.getDate() + dow); // próximo domingo
+    const iso = d.toISOString().slice(0, 10);
+    const l = store.newSetlist({ name: 'Culto dominical', date: iso, time: '10:00' });
+    app.nav(`/set/${l.id}`);
+  }
+  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, list), h('button', { class: 'cn-fab', 'aria-label': 'Nuevo servicio', onclick: create }, icon('plus', 24)));
+  draw(); app.onCleanup(store.on(draw));
+  return view;
+}
+
+// ---------------- Añadir canciones a un servicio
+export function addToSetlistSheet(app, songId) {
+  const { store } = app;
+  const body = h('div', { class: 'cn-list' });
+  const s = sheet(app.root, { title: 'Añadir a un servicio', content: body });
+  const draw = () => {
+    body.innerHTML = '';
+    const ls = [...store.setlists()].sort((a, b) => b.date.localeCompare(a.date));
+    ls.forEach((l) => body.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.saveSetlist(l); app.toast(`Añadida a «${l.name}»`); s.close(); } }, icon('cal'), h('div', {}, h('b', {}, l.name || 'Servicio'), h('small', {}, fmtDate(l.date))))));
+    body.append(h('button', { class: 'cn-rowbtn', onclick: () => { const l = store.newSetlist({ name: 'Nuevo servicio' }); l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.saveSetlist(l); s.close(); app.nav(`/set/${l.id}`); } }, icon('plus'), h('b', {}, 'Crear servicio nuevo')));
+  };
+  draw();
+}
+
+function pickSongsSheet(app, l, onDone) {
+  const { store } = app; const chosen = new Set();
+  const q = h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar', oninput: draw });
+  const list = h('div', { class: 'cn-list pick' });
+  function draw() {
+    list.innerHTML = '';
+    const t = norm(q.value);
+    store.songs().filter((s) => !t || norm(s.title + ' ' + s.artist).includes(t)).sort((a, b) => a.title.localeCompare(b.title, 'es')).forEach((s) => {
+      const on = chosen.has(s.id);
+      list.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), onclick: () => { on ? chosen.delete(s.id) : chosen.add(s.id); draw(); } },
+        h('div', {}, h('b', {}, s.title), h('small', {}, [s.artist, formatKey(s.key, store.settings().notation)].filter(Boolean).join(' · '))), on ? icon('check') : null));
+    });
+    if (!list.children.length) list.append(h('p', { class: 'cn-muted' }, 'No hay canciones. Agrégalas en la pestaña Canciones.'));
+  }
+  const sh = sheet(app.root, { title: 'Agregar canciones', wide: true, content: h('div', { class: 'cn-stack' }, q, list,
+    h('button', { class: 'cn-btn primary', onclick: () => { [...chosen].forEach((id) => l.items.push({ id: uid(), songId: id, arrId: '', key: '', capo: null, note: '' })); store.saveSetlist(l); sh.close(); onDone(); } }, 'Agregar')) });
+  draw();
+}
+
+function editItemSheet(app, l, it, onDone) {
+  const { store } = app; const song = store.song(it.songId); if (!song) return;
+  const n = store.settings().notation; const minor = keyInfo(song.key)?.minor; const keys = minor ? KEYS_MINOR : KEYS_MAJOR;
+  const body = h('div', { class: 'cn-stack' });
+  const render = () => {
+    body.innerHTML = '';
+    const arr = resolveArr(song, it.arrId); const cur = it.key || arr.key || song.key;
+    body.append(
+      song.arrangements.length > 1 ? field('Versión', h('select', { onchange: (e) => { it.arrId = e.target.value; it.key = ''; store.saveSetlist(l); render(); } }, song.arrangements.map((a) => h('option', { value: a.id, selected: a.id === arr.id }, a.name)))) : null,
+      h('div', {}, h('b', {}, 'Tono en este servicio'), h('div', { class: 'cn-keygrid' }, keys.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === keyInfo(cur).semi ? ' on' : ''), onclick: () => { it.key = k; store.saveSetlist(l); render(); } }, formatKey(k, n))))),
+      field('Cejilla', h('select', { onchange: (e) => { it.capo = +e.target.value; store.saveSetlist(l); } }, Array.from({ length: 8 }, (_, i) => h('option', { value: i, selected: i === (it.capo ?? arr.capo ?? 0) }, i || 'Sin')))),
+      field('Nota para este servicio', h('input', { value: it.note || '', placeholder: 'Ej. Entra Ana en el 2.º verso', oninput: (e) => { it.note = e.target.value; store.saveSetlist(l); } })));
+  };
+  render();
+  sheet(app.root, { title: song.title, content: body, onClose: onDone });
+}
+
+// ---------------- Detalle del servicio
+export function setlistView(app, id) {
+  const { store } = app; const l = store.setlist(id);
+  if (!l) return h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Servicio no encontrado.', h('button', { class: 'cn-btn', onclick: () => app.nav('/sets') }, 'Volver')));
+  const n = () => store.settings().notation;
+  const body = h('div', { class: 'cn-scroll' });
+  const save = debounce(() => store.saveSetlist(l), 350);
+  const titleEl = h('div', { class: 'cn-title' });
+
+  function draw() {
+    titleEl.textContent = l.name || 'Servicio';
+    body.innerHTML = '';
+    const page = h('div', { class: 'cn-page cn-stack' });
+    page.append(h('div', { class: 'cn-card cn-stack' },
+      field('Nombre', h('input', { value: l.name, oninput: (e) => { l.name = e.target.value; titleEl.textContent = l.name || 'Servicio'; save(); } })),
+      h('div', { class: 'cn-grid3' }, field('Fecha', h('input', { type: 'date', value: l.date, onchange: (e) => { l.date = e.target.value; save(); } })), field('Hora', h('input', { type: 'time', value: l.time || '', onchange: (e) => { l.time = e.target.value; save(); } })), field('Lugar', h('input', { value: l.place || '', placeholder: 'Templo', oninput: (e) => { l.place = e.target.value; save(); } }))),
+      field('Notas', h('textarea', { rows: 2, value: l.notes || '', placeholder: 'Ensayo a las 9:00, tema del culto…', oninput: (e) => { l.notes = e.target.value; save(); } }))));
+
+    const songs = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Canciones'),
+      l.items.length ? h('button', { class: 'cn-btn primary sm', onclick: () => app.nav(`/set/${l.id}/play/0`) }, icon('play', 16), 'Presentar') : null));
+    if (!l.items.length) songs.append(h('p', { class: 'cn-muted' }, 'Aún no hay canciones en este servicio.'));
+    l.items.forEach((it, i) => {
+      const s = store.song(it.songId); if (!s) return;
+      const arr = resolveArr(s, it.arrId);
+      songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
+        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [arr.name, it.note].filter(Boolean).join(' · '))),
+        h('button', { class: 'cn-keybadge btn', 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, formatKey(itemKey(s, it), n())),
+        iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => { l.items.splice(i, 1); store.saveSetlist(l); draw(); })));
+    });
+    songs.append(h('button', { class: 'cn-btn', onclick: () => pickSongsSheet(app, l, draw) }, icon('plus', 18), 'Agregar canciones'));
+    page.append(songs);
+
+    const team = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Equipo'), h('button', { class: 'cn-btn sm', onclick: () => addMember() }, icon('plus', 16), 'Músico')));
+    l.team ||= [];
+    if (!l.team.length) team.append(h('p', { class: 'cn-muted' }, 'Agrega a los músicos de este servicio y marca quién confirmó.'));
+    l.team.forEach((t) => {
+      const p = store.person(t.pid); if (!p) return;
+      team.append(h('div', { class: 'cn-member' },
+        h('div', { class: 'cn-songinfo' }, h('b', {}, p.name), h('small', {}, t.role || p.role)),
+        segmented(Object.entries(STATUS).map(([k, v]) => [k, v[1]]), t.status || 'pending', (v) => { t.status = v; store.saveSetlist(l); }),
+        iconBtn('wa', 'Enviar convocatoria por WhatsApp', () => wa(p, t)), iconBtn('x', 'Quitar', () => { l.team = l.team.filter((x) => x !== t); store.saveSetlist(l); draw(); })));
+    });
+    if (l.team.length) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
+      h('small', { class: 'cn-muted' }, 'Por ahora el estado se marca a mano; cuando haya sincronización cada uno podrá confirmar solo.')));
+    page.append(team);
+    body.append(page);
+  }
+  function mv(i, d) { const j = i + d; if (j < 0 || j >= l.items.length) return; [l.items[i], l.items[j]] = [l.items[j], l.items[i]]; store.saveSetlist(l); draw(); }
+
+  function convocatoria(p, t) {
+    const when = [fmtDate(l.date), l.time && `a las ${l.time}`, l.place && `en ${l.place}`].filter(Boolean).join(' ');
+    const hi = p ? `Hola ${p.name.split(' ')[0]}, ` : 'Hola equipo, ';
+    const role = t?.role || p?.role;
+    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title} (${formatKey(itemKey(s, it), n())})` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Respóndeme Sí o No 🙏`;
+  }
+  function wa(p, t) {
+    const phone = (p.phone || '').replace(/[^\d]/g, '');
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(convocatoria(p, t))}`;
+    window.open(url, '_blank', 'noopener');
+  }
+  function addMember() {
+    const body2 = h('div', { class: 'cn-list' });
+    const s = sheet(app.root, { title: 'Agregar músico', content: body2 });
+    const draw2 = () => {
+      body2.innerHTML = '';
+      store.people().filter((p) => !l.team.some((t) => t.pid === p.id)).forEach((p) => body2.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.team.push({ pid: p.id, role: p.role, status: 'pending' }); store.saveSetlist(l); s.close(); draw(); } }, icon('user'), h('div', {}, h('b', {}, p.name), h('small', {}, p.role)))));
+      body2.append(h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); personSheet(app, null, (p) => { l.team.push({ pid: p.id, role: p.role, status: 'pending' }); store.saveSetlist(l); draw(); }); } }, icon('plus'), h('b', {}, 'Nuevo músico')));
+    };
+    draw2();
+  }
+
+  const menu = () => {
+    const s = sheet(app.root, { title: l.name, content: h('div', { class: 'cn-list' },
+      row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
+      row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = location.href.split('#')[0] + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: l.name, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
+      row('book', 'Imprimir / guardar PDF', () => printSet(app, l)),
+      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); c.name += ' (copia)'; c.items.forEach((x) => { x.id = uid(); }); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); store.saveSetlist(c); app.nav(`/set/${c.id}`); }),
+      row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name}».`, ok: 'Eliminar', danger: true })) { store.removeSetlist(l.id); app.nav('/sets'); } }, true)) });
+    function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
+  };
+  const view = h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Servicios', () => app.nav('/sets')), h('div', { class: 'cn-titlewrap' }, titleEl, h('div', { class: 'cn-sub' }, fmtDate(l.date))), iconBtn('more', 'Más opciones', menu)), body);
+  draw();
+  return view;
+}
+
+export function printSet(app, l) {
+  const { store } = app; const n = store.settings().notation;
+  const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../assets/marca.svg', import.meta.url).href, width: 28, height: 28, alt: '' }), h('div', {}, h('h1', {}, l.name), h('p', {}, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
+  l.items.forEach((it) => {
+    const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
+    const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });
+    box.append(h('article', { class: 'cn-print-song' }, h('h2', {}, s.title, h('small', {}, ` · ${formatKey(chart.playKey, n)}${chart.capo ? ` · cejilla ${chart.capo}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
+  });
+  document.body.append(box); document.documentElement.classList.add('cn-printing');
+  const done = () => { box.remove(); document.documentElement.classList.remove('cn-printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done); setTimeout(() => window.print(), 50);
+}
+
+// ---------------- Equipo
+export function personSheet(app, p, onSave) {
+  const { store } = app; const d = p ? { ...p } : { name: '', role: 'Voz principal', phone: '' };
+  const s = sheet(app.root, { title: p ? 'Editar músico' : 'Nuevo músico', content: h('div', { class: 'cn-stack' },
+    field('Nombre', h('input', { value: d.name, autocomplete: 'off', oninput: (e) => { d.name = e.target.value; } })),
+    field('Instrumento / rol', h('select', { onchange: (e) => { d.role = e.target.value; } }, ROLES.map((r) => h('option', { value: r, selected: r === d.role }, r)))),
+    field('WhatsApp', h('input', { type: 'tel', inputmode: 'tel', value: d.phone, placeholder: '+56 9 1234 5678', onchange: (e) => { d.phone = e.target.value; } }), 'Solo se guarda en este dispositivo'),
+    h('button', { class: 'cn-btn primary', onclick: () => { if (!d.name.trim()) { app.toast('Falta el nombre'); return; } const saved = store.savePerson(d); s.close(); onSave?.(saved); } }, 'Guardar')) });
+}
+
+export function teamView(app) {
+  const { store } = app; const list = h('div', { class: 'cn-list' });
+  function draw() {
+    list.innerHTML = '';
+    if (!store.people().length) list.append(h('div', { class: 'cn-empty' }, icon('users', 40), h('h3', {}, 'Tu equipo'), h('p', {}, 'Agrega a los músicos y cantantes para convocarlos a cada servicio.'), h('button', { class: 'cn-btn primary', onclick: () => personSheet(app, null) }, 'Agregar músico')));
+    store.people().forEach((p) => list.append(h('div', { class: 'cn-songrow' }, h('button', { class: 'cn-itemmain', onclick: () => personSheet(app, p) }, h('b', {}, p.name), h('small', {}, [p.role, p.phone].filter(Boolean).join(' · '))),
+      iconBtn('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar músico', text: `Se quitará a ${p.name} del equipo y de los servicios.`, ok: 'Eliminar', danger: true })) store.removePerson(p.id); }, 'danger'))));
+  }
+  const view = h('div', { class: 'cn-view' }, brandHeader('Equipo', 'Músicos y cantantes', iconBtn('plus', 'Agregar músico', () => personSheet(app, null))), h('div', { class: 'cn-scroll' }, list));
+  draw(); app.onCleanup(store.on(draw)); return view;
+}
