@@ -1,7 +1,7 @@
 import math
 BG, FG = "#5B1A2B", "#F6E3D8"
 import os
-SHIFT = float(os.environ.get('SHIFT','10'))
+SHIFT = float(os.environ.get('SHIFT','-26'))
 TH_ = float(os.environ.get('TH','36'))
 CX, CY, R, r, TH = 282+SHIFT, 256, 154, 92, TH_
 MARGIN = 17          # aire mínimo entre la nota y la C
@@ -24,7 +24,7 @@ def hpts():
 P = hpts() + POLY
 xs=[p[0] for p in P]; ys=[p[1] for p in P]
 bx, by = (min(xs)+max(xs))/2, (min(ys)+max(ys))/2
-DX = 4
+DX = 0
 maxr = max(math.hypot(x-bx+DX, y-by) for x,y in P)
 NS = (ri - MARGIN) / maxr
 def T(x,y): return f"{CX+DX+(x-bx)*NS:.2f} {CY+(y-by)*NS:.2f}"
@@ -35,5 +35,5 @@ def svg(body, vb="0 0 512 512"): return f'<svg xmlns="http://www.w3.org/2000/svg
 sym = f'<path d="{C}" stroke="{FG}" stroke-width="{2*k}" stroke-linejoin="round"/>{note}'
 def icon(rx): return svg(f'<rect width="512" height="512" rx="{rx}" fill="{BG}"/><g fill="{FG}">{sym}</g>')
 open("icon.svg","w").write(icon(112)); open("full.svg","w").write(icon(0))
-open("marca.svg","w").write(svg(f'<g fill="{FG}">{sym}</g>', vb=os.environ.get("VB","116 92 300 328")))
+open("marca.svg","w").write(svg(f'<g fill="{FG}">{sym}</g>', vb=os.environ.get("VB","98 98 316 316")))
 print("escala nota", round(NS,3))
