@@ -39,7 +39,7 @@ body { background: #0b1420; overscroll-behavior: none; }
 .cn-titlewrap { flex: 1; min-width: 0; }
 .cn-title { font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cn-sub { font-size: 13px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cn-top.home { padding-left: 14px; } .cn-mark { filter: brightness(0) invert(1); flex: none; }
+.cn-top.home { padding-left: 14px; gap: 10px; } .cn-mark { flex: none; display: block; }
 .cn-pos { font-size: 13px; opacity: .85; padding: 0 4px; font-variant-numeric: tabular-nums; }
 
 /* Botones */
@@ -169,3 +169,10 @@ body { background: #0b1420; overscroll-behavior: none; }
 .cn-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cn-grid2 > *, .cn-grid3 > * { min-width: 0; }
 .cn-itemmain b { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .cn-app input[type=date], .cn-app input[type=time] { min-width: 0; -webkit-appearance: none; appearance: none; }
+
+/* Próximo servicio en la portada */
+.cn-nextwrap:empty { display: none; }
+.cn-nextwrap { padding: 12px 14px 0; max-width: 760px; margin: 0 auto; }
+.cn-next { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); border: 1px solid var(--line); border-left: 4px solid #f0a82c; color: var(--chord); }
+.cn-next .cn-songinfo b { color: var(--text); font-size: 16px; } .cn-next .cn-songinfo small { color: var(--muted); }
+.cn-next:hover { border-color: var(--brand-2); }

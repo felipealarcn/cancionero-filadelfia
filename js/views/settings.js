@@ -12,7 +12,7 @@ export function settingsView(app) {
     h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page' },
       sect('Cómo se ve', h('div', { class: 'cn-stack' },
         h('div', {}, h('b', {}, 'Notación de acordes'), segmented([['abc', 'C D E'], ['latin', 'Do Re Mi']], s().notation, (v) => store.setSetting('notation', v))),
-        h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro (escenario)']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); })),
+        h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); }), h('small', { class: 'cn-muted' }, 'El oscuro cansa menos la vista en el escenario.')),
         toggle('Mostrar acordes por defecto', s().showChords, (v) => store.setSetting('showChords', v)))),
       sect('Respaldo y traspaso', h('p', { class: 'cn-muted' }, 'Tus canciones viven en este dispositivo. Descarga un respaldo para guardarlas o pasarlas a otro teléfono; también puedes compartir una canción o un servicio con un enlace desde su menú.'),
         h('div', { class: 'cn-row wrap' },
@@ -21,5 +21,5 @@ export function settingsView(app) {
       sect('Datos', h('div', { class: 'cn-row wrap' },
         h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
         h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.toast('Cancionero vaciado'); } } }, 'Borrar todo'))),
-      sect('Acerca de', h('p', { class: 'cn-muted' }, 'Cancionero · Iglesia Bautista Filadelfia. Funciona sin internet una vez abierta. Pensada para integrarse después en la app de la iglesia (ver docs/INTEGRACION.md).')))));
+      sect('Acerca de', h('p', { class: 'cn-muted' }, 'Cancionero · Iglesia Bautista Filadelfia. Funciona sin internet una vez abierta. Pensada para integrarse después en la app de la iglesia (ver docs/INTEGRACION.md). Versión 1.1.')))));
 }
