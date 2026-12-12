@@ -3,6 +3,7 @@ import { importFiles } from './import.js';
 import { sampleSongs } from '../seed.js';
 import { brandHeader } from './library.js';
 import { localISO } from '../dates.js';
+import { decodeShare } from '../store.js';
 
 export function settingsView(app) {
   const { store } = app;
@@ -19,9 +20,29 @@ export function settingsView(app) {
         h('div', { class: 'cn-row wrap' },
           h('button', { class: 'cn-btn primary', onclick: () => download(`cancionero-filadelfia-${localISO()}.json`, JSON.stringify(store.exportAll(), null, 2), 'application/json') }, icon('download', 18), 'Descargar respaldo'),
           h('button', { class: 'cn-btn', onclick: () => file.click() }, icon('upload', 18), 'Importar archivos'), file)),
+      sect('Importar con enlace', h('p', { class: 'cn-muted' }, 'La app instalada y Safari guardan datos por separado. Si te pasaron un enlace de canciones, pégalo aquí para importarlo dentro de esta app.'),
+        linkBox(app)),
       sect('Datos', h('div', { class: 'cn-row wrap' },
         h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
         h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.toast('Cancionero vaciado'); } } }, 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../assets/logo.svg', import.meta.url).href, alt: 'Iglesia Bautista Filadelfia' }),
         h('p', { class: 'cn-muted' }, 'Cancionero del equipo de alabanza. Funciona sin internet una vez abierta. Pensada para integrarse después en la app de la iglesia (ver docs/INTEGRACION.md). Versión 1.1.')))));
+}
+
+function linkBox(app) {
+  const box = h('textarea', { rows: 3, placeholder: 'Pega aquí el enlace…', 'aria-label': 'Enlace de importación' });
+  const go = async () => {
+    const raw = box.value.trim();
+    const code = raw.includes('/import/') ? raw.split('/import/')[1] : raw.replace(/^#?\/?import\//, '');
+    if (!code) { app.toast('Pega primero el enlace'); return; }
+    try {
+      const b = await decodeShare(code.trim());
+      if (b.kind !== 'cancionero') throw new Error('x');
+      const r = app.store.importBundle(b, 'merge');
+      box.value = '';
+      app.toast(`Importado: ${r.songs} canción(es)`);
+      app.nav('/');
+    } catch { app.toast('El enlace no es válido o está incompleto'); }
+  };
+  return h('div', { class: 'cn-stack' }, box, h('button', { class: 'cn-btn primary', onclick: go }, icon('download', 18), 'Importar'));
 }

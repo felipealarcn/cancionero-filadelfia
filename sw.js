@@ -1,4 +1,4 @@
-const CACHE = 'cancionero-v10';
+const CACHE = 'cancionero-v11';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'assets/marca.svg', 'assets/logo.svg', 'icons/icon-v2.svg', 'icons/icon-v2-192.png', 'icons/icon-v2-512.png',
   'js/index.js', 'js/chords.js', 'js/chordpro.js', 'js/store.js', 'js/seed.js', 'js/ui.js', 'js/chart.js', 'js/dates.js', 'js/audio.js',
   'js/views/library.js', 'js/views/song.js', 'js/views/editor.js', 'js/views/setlist.js', 'js/views/settings.js', 'js/views/import.js'];
