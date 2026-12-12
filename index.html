@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#5b1a2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Cancionero">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -18,7 +18,10 @@
 <div id="app"></div>
 <script type="module">
   import { mountCancionero } from './js/index.js';
-  mountCancionero(document.getElementById('app'));
+  const { app } = mountCancionero(document.getElementById('app'));
+  // el fondo de la página sigue a la barra inferior para que nunca asome otro color
+  const paint = () => { document.documentElement.style.background = document.body.style.background = app.root.dataset.theme === 'dark' ? '#211318' : '#ffffff'; };
+  paint(); new MutationObserver(paint).observe(app.root, { attributes: true, attributeFilter: ['data-theme'] });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
