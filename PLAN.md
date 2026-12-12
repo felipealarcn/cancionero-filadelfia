@@ -14,7 +14,7 @@ Referencia: En Tarima (no encontrada; falta enlace o capturas para analizarla co
 ## Técnica
 - Sin build: ES modules, `js/chords.js`, `chordpro.js`, `store.js` (adaptador de almacenamiento), `views/*`.
 - Embebible: `mountCancionero(el, {storage, base})`, clases `cn-*`, variables CSS temables.
-- Marca Filadelfia (#194f90, logo en `assets/`).
+- Marca propia del Cancionero (vino #5b1a2b + crema #f6e3d8, "C" con nota; distinta de la de la iglesia). Logo en `assets/` e `icons/`.
 
 ## Fases
 1. Motor de acordes + ChordPro + store, con pruebas.

@@ -11,7 +11,10 @@ Necesita servirse por http (los módulos no cargan con doble clic):
 y abrir http://localhost:8765. Para instalarla en el celular hay que publicarla con https (Vercel, GitHub Pages…) y usar "Añadir a pantalla de inicio".
 
 ## Pruebas
-    node --test tests/chords.test.mjs tests/chordpro.test.mjs
+    node --test tests/*.mjs
+
+## Marca
+Logo propio (vino #5b1a2b + crema #f6e3d8: una "C" con una nota), distinto al de la iglesia a propósito. `assets/fuente/generar-logo.py` lo regenera en SVG; el logo de Filadelfia aparece solo en Ajustes > Acerca de y en la hoja impresa del servicio.
 
 ## Estructura
 - `js/chords.js` acordes (C D E y Do Re Mi), transposición, grados y escalas.

@@ -2,12 +2,13 @@ import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, copyText,
 import { brandHeader } from './library.js';
 import { resolveArr, encodeShare } from '../store.js';
 import { uid } from '../chordpro.js';
+import { localISO } from '../dates.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { buildChart, renderChart } from '../chart.js';
 
 export const ROLES = ['Voz principal', 'Coros', 'Guitarra', 'Bajo', 'Teclado', 'Batería', 'Sonido', 'Proyección', 'Otro'];
 const STATUS = { pending: ['Pendiente', '⏳'], yes: ['Confirmó', '✓'], no: ['No puede', '✗'] };
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => localISO();
 
 const itemKey = (song, item) => item.key || resolveArr(song, item.arrId).key || song.key;
 
@@ -45,7 +46,7 @@ export function setlistsView(app) {
   }
   function create() {
     const d = new Date(); const dow = (7 - d.getDay()) % 7; d.setDate(d.getDate() + dow); // próximo domingo
-    const iso = d.toISOString().slice(0, 10);
+    const iso = localISO(d);
     const l = store.newSetlist({ name: 'Culto dominical', date: iso, time: '10:00' });
     app.nav(`/set/${l.id}`);
   }
@@ -192,7 +193,7 @@ export function setlistView(app, id) {
 
 export function printSet(app, l) {
   const { store } = app; const n = store.settings().notation;
-  const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../icons/icon.svg', import.meta.url).href, width: 28, height: 28, alt: '' }), h('div', {}, h('h1', {}, l.name), h('p', {}, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
+  const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../assets/logo.svg', import.meta.url).href, height: 34, alt: 'Iglesia Bautista Filadelfia' }), h('div', {}, h('h1', {}, l.name), h('p', {}, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
     const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });

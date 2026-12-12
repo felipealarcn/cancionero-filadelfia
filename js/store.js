@@ -1,6 +1,7 @@
 // Datos del cancionero. El almacenamiento es un adaptador: {load(): db|null|Promise, save(db)}.
 // Hoy: localStorage. Mañana: Supabase u otro, sin tocar las vistas.
 import { uid } from './chordpro.js';
+import { localISO } from './dates.js';
 
 export const DB_VERSION = 1;
 
@@ -99,7 +100,7 @@ export class Store {
   setlists() { return this.db.setlists; }
   setlist(id) { return this.db.setlists.find((l) => l.id === id) || null; }
   newSetlist(partial = {}) {
-    const l = { id: uid(), name: '', date: new Date().toISOString().slice(0, 10), time: '', place: '', notes: '', items: [], team: [], createdAt: Date.now(), updatedAt: Date.now(), ...partial };
+    const l = { id: uid(), name: '', date: localISO(), time: '', place: '', notes: '', items: [], team: [], createdAt: Date.now(), updatedAt: Date.now(), ...partial };
     this.db.setlists.push(l); this._persist(); return l;
   }
   saveSetlist(l) { l.updatedAt = Date.now(); const i = this.db.setlists.findIndex((x) => x.id === l.id); if (i >= 0) this.db.setlists[i] = l; else this.db.setlists.push(l); this._persist(); return l; }

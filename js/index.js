@@ -37,8 +37,11 @@ export function mountCancionero(container, opts = {}) {
     TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-current': on(p) ? 'page' : null }, icon(ic, 22), h('span', {}, l))));
   }
 
+  let routeSeq = 0;
   async function route() {
+    const mine = ++routeSeq;
     await store.ready;
+    if (mine !== routeSeq) return; // llegó una navegación más nueva
     cleanups.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); cleanups = [];
     app.metro.onBeat = null;
     root.querySelectorAll('.cn-sheet, .cn-backdrop').forEach((n) => n.remove());
@@ -54,7 +57,7 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'set') view = setlistView(app, seg[1]);
     else if (seg[0] === 'team') view = teamView(app);
     else if (seg[0] === 'settings') view = settingsView(app);
-    else if (seg[0] === 'import') view = await importView(app, seg[1]);
+    else if (seg[0] === 'import') { view = await importView(app, seg[1]); if (mine !== routeSeq) return; }
     else view = libraryView(app);
     main.innerHTML = ''; main.append(view);
     const immersive = !['sets', 'team', 'settings'].includes(seg[0]) && seg.length > 0;

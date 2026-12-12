@@ -2,6 +2,7 @@ import { h, icon, iconBtn, norm, fmtDate } from '../ui.js';
 import { formatKey } from '../chords.js';
 import { newSongSheet } from './import.js';
 import { sampleSongs } from '../seed.js';
+import { localISO } from '../dates.js';
 
 const MARK = (n = 30) => h('img', { class: 'cn-mark', src: new URL('../../assets/marca.svg', import.meta.url).href, width: n, height: n, alt: '' });
 
@@ -20,7 +21,7 @@ export function libraryView(app) {
     h('option', { value: 'title' }, 'A–Z'), h('option', { value: 'recent' }, 'Recientes'), h('option', { value: 'key' }, 'Tono'));
 
   function drawNext() {
-    const t = new Date().toISOString().slice(0, 10);
+    const t = localISO();
     const next = [...store.setlists()].filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
     nextBox.innerHTML = '';
     if (!next) return;
@@ -28,7 +29,8 @@ export function libraryView(app) {
     nextBox.append(h('a', { class: 'cn-next', href: `#/set/${next.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${next.id}`); } },
       icon('cal', 22),
       h('div', { class: 'cn-songinfo' }, h('small', {}, 'Próximo servicio'), h('b', {}, next.name || 'Servicio'),
-        h('small', {}, [fmtDate(next.date), next.time, `${next.items.length} canciones`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),
+        h('small', {}, [fmtDate(next.date), next.time].filter(Boolean).join(' · ')),
+        h('small', {}, [`${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),
       icon('chevR', 18)));
   }
 
