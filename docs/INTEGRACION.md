@@ -17,4 +17,5 @@ Un adaptador es `{ load(): db|null|Promise, save(db) }`. `db = {v, songs, setlis
 Para sincronizar con Supabase se implementa `load` (select) y `save` (upsert) sin tocar las vistas; la sincronía en vivo entre músicos se agregaría como un adaptador que escucha cambios.
 
 ## Datos entre dispositivos hoy
+Base compartida (`js/sync.js`). Con `storage` propio no se activa; `cloud: null` la apaga.
 Respaldo `.json` (Ajustes) y enlaces de canción o servicio (menú ⋯), que viajan comprimidos en la URL.

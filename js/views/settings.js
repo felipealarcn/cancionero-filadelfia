@@ -16,7 +16,8 @@ export function settingsView(app) {
         h('div', {}, h('b', {}, 'Notación de acordes'), segmented([['abc', 'C D E'], ['latin', 'Do Re Mi']], s().notation, (v) => store.setSetting('notation', v))),
         h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); }), h('p', { class: 'cn-muted', style: 'margin-top:6px;font-size:13px' }, 'El oscuro cansa menos la vista en el escenario.')),
         toggle('Mostrar acordes por defecto', s().showChords, (v) => store.setSetting('showChords', v)))),
-      sect('Respaldo y traspaso', h('p', { class: 'cn-muted' }, 'Tus canciones viven en este dispositivo. Descarga un respaldo para guardarlas o pasarlas a otro teléfono; también puedes compartir una canción o un servicio con un enlace desde su menú.'),
+      app.sync ? sect('Cancionero compartido', h('p', { class: 'cn-muted' }, 'Las canciones y los servicios son los mismos en todos los teléfonos: lo que cambies o borres aquí cambia para todo el equipo. Los músicos y sus teléfonos quedan solo en este.'), syncBox(app)) : null,
+      sect('Respaldo y traspaso', h('p', { class: 'cn-muted' }, 'Descarga un respaldo para guardar una copia de todo. La app funciona sin internet y se pone al día cuando vuelve.'),
         h('div', { class: 'cn-row wrap' },
           h('button', { class: 'cn-btn primary', onclick: () => download(`cancionero-filadelfia-${localISO()}.json`, JSON.stringify(store.exportAll(), null, 2), 'application/json') }, icon('download', 18), 'Descargar respaldo'),
           h('button', { class: 'cn-btn', onclick: () => file.click() }, icon('upload', 18), 'Importar archivos'), file)),
@@ -24,9 +25,23 @@ export function settingsView(app) {
         linkBox(app)),
       sect('Datos', h('div', { class: 'cn-row wrap' },
         h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
-        h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.toast('Cancionero vaciado'); } } }, 'Borrar todo'))),
+        h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: app.sync ? 'Se vacía solo este teléfono, incluido el equipo. Las canciones y servicios compartidos vuelven a bajar.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Cancionero vaciado'); } } }, 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../assets/logo.svg', import.meta.url).href, alt: 'Iglesia Bautista Filadelfia' }),
-        h('p', { class: 'cn-muted' }, 'Cancionero del equipo de alabanza. Funciona sin internet una vez abierta. Pensada para integrarse después en la app de la iglesia (ver docs/INTEGRACION.md). Versión 1.1.')))));
+        h('p', { class: 'cn-muted' }, 'Cancionero del equipo de alabanza. Funciona sin internet una vez abierta. Pensada para integrarse después en la app de la iglesia (ver docs/INTEGRACION.md). Versión 1.2.')))));
+}
+
+function syncBox(app) {
+  const line = h('p', { role: 'status' });
+  const show = ({ state, at }) => {
+    const n = app.store.pending().length;
+    const hora = at ? at.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
+    line.textContent = state === 'sync' ? 'Sincronizando…'
+      : state === 'error' ? `Sin conexión con la base. ${n ? `${n} cambio(s) se subirán solos.` : 'Lo tuyo está guardado aquí.'}`
+      : at ? `Al día (${hora}).` : 'Aún no se sincroniza.';
+  };
+  show(app.sync.status);
+  app.onCleanup(app.sync.on(show));
+  return h('div', { class: 'cn-stack' }, line, h('button', { class: 'cn-btn', onclick: () => app.sync.now() }, 'Sincronizar ahora'));
 }
 
 function linkBox(app) {

@@ -22,7 +22,14 @@ export const DEFAULT_SETTINGS = {
   repeats: 'label', columns: 1, scrollSpeed: 28, showNotes: true,
 };
 
-const empty = () => ({ v: DB_VERSION, songs: [], setlists: [], people: [], settings: { ...DEFAULT_SETTINGS } });
+// deleted: borrados por avisar a la base · sync: hasta dónde se bajó y qué versión de cada cosa ya está arriba.
+const empty = () => ({ v: DB_VERSION, songs: [], setlists: [], people: [], settings: { ...DEFAULT_SETTINGS }, deleted: {}, sync: { cursor: 0, sent: {} } });
+
+// Siempre mayor que la versión anterior, aunque el reloj de otro teléfono vaya adelantado.
+const stamp = (prev) => Math.max(Date.now(), (prev || 0) + 1);
+const LISTS = { song: 'songs', setlist: 'setlists' };
+const isLocalOnly = (tipo, x) => tipo === 'song' && (x.tags || []).includes('ejemplo');
+const isValid = (tipo, d) => !!d && (tipo === 'song' ? typeof d.title === 'string' && Array.isArray(d.sections) && Array.isArray(d.arrangements) : Array.isArray(d.items));
 
 export function newArrangement(song, name = 'Como la cantamos') {
   return {
@@ -52,7 +59,7 @@ export class Store {
     this.listeners = new Set();
     this._t = null;
     this.ready = Promise.resolve(adapter.load()).then((d) => {
-      if (d && d.songs) this.db = { ...empty(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) } };
+      if (d && d.songs) this.db = { ...empty(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) }, sync: { ...empty().sync, ...(d.sync || {}) } };
       this.emit();
     });
   }
@@ -69,15 +76,22 @@ export class Store {
   songs() { return this.db.songs; }
   song(id) { return this.db.songs.find((s) => s.id === id) || null; }
   saveSong(song) {
-    song.updatedAt = Date.now();
+    song.updatedAt = stamp(song.updatedAt);
+    delete this.db.deleted[`song:${song.id}`];
     const i = this.db.songs.findIndex((s) => s.id === song.id);
     if (i >= 0) this.db.songs[i] = song; else this.db.songs.push(song);
     this._persist();
     return song;
   }
   removeSong(id) {
+    const gone = this.song(id);
+    if (!gone) return;
+    this.db.deleted[`song:${id}`] = stamp(gone.updatedAt);
     this.db.songs = this.db.songs.filter((s) => s.id !== id);
-    this.db.setlists.forEach((l) => { l.items = l.items.filter((it) => it.songId !== id); });
+    this.db.setlists.forEach((l) => {
+      if (!l.items.some((it) => it.songId === id)) return;
+      l.items = l.items.filter((it) => it.songId !== id); l.updatedAt = stamp(l.updatedAt);
+    });
     this._persist();
   }
   duplicateSong(id) {
@@ -103,8 +117,13 @@ export class Store {
     const l = { id: uid(), name: '', date: localISO(), time: '', place: '', notes: '', items: [], team: [], createdAt: Date.now(), updatedAt: Date.now(), ...partial };
     this.db.setlists.push(l); this._persist(); return l;
   }
-  saveSetlist(l) { l.updatedAt = Date.now(); const i = this.db.setlists.findIndex((x) => x.id === l.id); if (i >= 0) this.db.setlists[i] = l; else this.db.setlists.push(l); this._persist(); return l; }
-  removeSetlist(id) { this.db.setlists = this.db.setlists.filter((l) => l.id !== id); this._persist(); }
+  saveSetlist(l) { l.updatedAt = stamp(l.updatedAt); delete this.db.deleted[`setlist:${l.id}`]; const i = this.db.setlists.findIndex((x) => x.id === l.id); if (i >= 0) this.db.setlists[i] = l; else this.db.setlists.push(l); this._persist(); return l; }
+  removeSetlist(id) {
+    const gone = this.setlist(id);
+    if (!gone) return;
+    this.db.deleted[`setlist:${id}`] = stamp(gone.updatedAt);
+    this.db.setlists = this.db.setlists.filter((l) => l.id !== id); this._persist();
+  }
 
   // Equipo (músicos)
   people() { return this.db.people; }
@@ -137,13 +156,80 @@ export class Store {
         else if ((it.updatedAt || 0) > (list[i].updatedAt || 0)) { list[i] = it; res[key]++; }
       }
     };
+    // Importar a propósito algo borrado lo recupera.
+    for (const [tipo, list] of [['song', b.songs], ['setlist', b.setlists]]) {
+      for (const it of list || []) {
+        const k = `${tipo}:${it.id}`;
+        if (this.db.deleted[k]) { it.updatedAt = stamp(this.db.deleted[k]); delete this.db.deleted[k]; }
+      }
+    }
     merge(this.db.songs, b.songs, 'songs');
     merge(this.db.setlists, b.setlists, 'setlists');
     merge(this.db.people, b.people, 'people');
     this._persist();
     return res;
   }
+  // Vacía solo este teléfono: no borra nada de la base, que vuelve a bajar en la próxima sincronización.
   clearAll() { this.db = { ...empty(), settings: this.db.settings }; this._persist(); }
+
+  // ---------- Base compartida (ver sync.js). Los músicos y sus teléfonos nunca salen del equipo. ----------
+  cursor() { return this.db.sync.cursor; }
+
+  /** Lo que cambió aquí y la base todavía no tiene. */
+  pending() {
+    const { sent } = this.db.sync;
+    const out = [];
+    for (const [tipo, name] of Object.entries(LISTS)) {
+      for (const x of this.db[name]) {
+        if (isLocalOnly(tipo, x) || sent[`${tipo}:${x.id}`] === x.updatedAt) continue;
+        const data = JSON.parse(JSON.stringify(x));
+        delete data.team;
+        out.push({ tipo, id: x.id, updated_at: x.updatedAt, deleted: false, data });
+      }
+    }
+    for (const [k, ts] of Object.entries(this.db.deleted)) {
+      if (sent[k] === ts) continue;
+      const i = k.indexOf(':');
+      out.push({ tipo: k.slice(0, i), id: k.slice(i + 1), updated_at: ts, deleted: true, data: null });
+    }
+    return out;
+  }
+  markSent(items) {
+    for (const it of items) this.db.sync.sent[`${it.tipo}:${it.id}`] = it.updated_at;
+    this.flush();
+  }
+
+  /** Aplica lo que llegó de la base; gana la versión más nueva. */
+  applyRemote(rows) {
+    let changed = false;
+    for (const r of rows) {
+      this.db.sync.cursor = Math.max(this.db.sync.cursor, r.seq);
+      const name = LISTS[r.tipo];
+      if (!name) continue;
+      const k = `${r.tipo}:${r.id}`;
+      const list = this.db[name];
+      const i = list.findIndex((x) => x.id === r.id);
+      const mine = i >= 0 ? list[i].updatedAt || 0 : this.db.deleted[k] || 0;
+      if (r.updated_at < mine) continue; // lo de aquí es más nuevo: se subirá
+      if (r.deleted) {
+        if (i >= 0) { list.splice(i, 1); changed = true; }
+        this.db.deleted[k] = r.updated_at;
+      } else {
+        if (!isValid(r.tipo, r.data)) continue;
+        delete this.db.deleted[k];
+        if (r.updated_at > mine || (i < 0 && !mine)) {
+          const next = { ...r.data, id: r.id, updatedAt: r.updated_at };
+          if (r.tipo === 'setlist') next.team = (i >= 0 && list[i].team) || [];
+          if (i >= 0) list[i] = next; else list.push(next);
+          changed = true;
+        }
+      }
+      this.db.sync.sent[k] = r.updated_at;
+    }
+    this.flush();
+    if (changed) this.emit();
+    return changed;
+  }
 }
 
 // ---------- Enlaces para compartir (sin servidor) ----------

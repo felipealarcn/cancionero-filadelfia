@@ -2,6 +2,8 @@
 // opciones: { storage, hashPrefix, onNavigate }
 import { Store, LocalStorageAdapter, decodeShare } from './store.js';
 import { Metronome, Pad } from './audio.js';
+import { startSync } from './sync.js';
+import { remoto } from './nube.js';
 import { h, icon, toast, sheet, confirmDialog } from './ui.js';
 import { libraryView } from './views/library.js';
 import { songView } from './views/song.js';
@@ -37,6 +39,11 @@ export function mountCancionero(container, opts = {}) {
     TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-current': on(p) ? 'page' : null }, icon(ic, 22), h('span', {}, l))));
   }
 
+  // Con un almacenamiento propio (app anfitriona) no se usa la base de la app.
+  const cloud = opts.cloud !== undefined ? opts.cloud : opts.storage ? null : remoto();
+  const busy = () => /^\/(song|set)\//.test(currentPath()) || !!root.querySelector('.cn-sheet');
+  if (cloud) app.sync = startSync(store, cloud, { busy, refresh: () => route() });
+
   let routeSeq = 0;
   async function route() {
     const mine = ++routeSeq;
@@ -67,11 +74,12 @@ export function mountCancionero(container, opts = {}) {
   }
 
   window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => app.sync?.schedule(300));
   app.applyTheme(); store.on(() => app.applyTheme());
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => app.applyTheme());
   window.addEventListener('pagehide', () => store.flush());
   route();
-  return { app, store, navigate: app.nav, destroy() { window.removeEventListener('hashchange', route); root.remove(); } };
+  return { app, store, navigate: app.nav, destroy() { app.sync?.stop(); window.removeEventListener('hashchange', route); root.remove(); } };
 }
 
 async function importView(app, code) {
