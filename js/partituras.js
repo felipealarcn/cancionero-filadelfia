@@ -1,0 +1,39 @@
+// Archivos de las partituras: se guardan en el teléfono (Cache API) para verlas sin internet.
+export const CACHE_PARTITURAS = 'cancionero-partituras';
+export const INSTRUMENTOS = ['Violín', 'Piano', 'Guitarra', 'Bajo', 'Flauta', 'Voz', 'Otro'];
+export const EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+export const MAX_BYTES = 5 * 1024 * 1024;
+
+const clave = (path) => new URL(`partituras-local/${path}`, location.href).href;
+const abrir = () => (globalThis.caches ? caches.open(CACHE_PARTITURAS) : null);
+
+export async function guardarLocal(path, blob) {
+  const c = await abrir();
+  await c?.put(clave(path), new Response(blob, { headers: { 'Content-Type': blob.type } }));
+}
+
+/** El archivo desde el teléfono; si no está, se baja una vez y queda guardado. */
+export async function obtener(path, api) {
+  const hit = await (await abrir())?.match(clave(path));
+  if (hit) return hit.blob();
+  if (!api) throw new Error('sin base');
+  const blob = await api.bajarArchivo(path);
+  await guardarLocal(path, blob).catch(() => {});
+  return blob;
+}
+
+/** Baja en segundo plano las que falten, para tenerlas a mano sin señal. */
+export async function descargarTodas(scores, api) {
+  for (const s of scores) await obtener(s.path, api).catch(() => {});
+}
+
+/** Las fotos grandes del teléfono se achican para que suban rápido. */
+export async function preparar(file) {
+  if (!file.type.startsWith('image/') || (file.size < 1.5e6 && EXT[file.type])) return file;
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 2200 / Math.max(img.width, img.height));
+  const cv = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('imagen'))), 'image/jpeg', 0.85));
+}

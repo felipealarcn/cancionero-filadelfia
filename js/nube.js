@@ -14,7 +14,16 @@ async function rpc(cfg, fn, body) {
   return r.json();
 }
 
+// Las partituras van a un depósito de lectura pública donde solo se puede agregar (ver supabase/partituras.sql).
+async function archivo(url, opts) {
+  const r = await fetch(url, { ...opts, signal: AbortSignal.timeout?.(60000) });
+  if (!r.ok) throw new Error(`archivo ${r.status}`);
+  return r;
+}
+
 export const remoto = (cfg = NUBE) => ({
+  subirArchivo: (path, blob) => archivo(`${cfg.url}/storage/v1/object/partituras/${path}`, { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': blob.type }, body: blob }),
+  bajarArchivo: async (path) => (await archivo(`${cfg.url}/storage/v1/object/public/partituras/${path}`)).blob(),
   leer: (desde) => rpc(cfg, 'leer_cancionero', { p_desde: desde }),
   subir: (items) => rpc(cfg, 'subir_cancionero', { p_items: items }),
 });

@@ -10,6 +10,8 @@ import { songView } from './views/song.js';
 import { editorView, newSongRoute } from './views/editor.js';
 import { setlistsView, setlistView, teamView } from './views/setlist.js';
 import { settingsView } from './views/settings.js';
+import { scoresView, scoreView } from './views/scores.js';
+import { descargarTodas } from './partituras.js';
 
 export function mountCancionero(container, opts = {}) {
   const prefix = opts.hashPrefix ?? '#';
@@ -30,7 +32,7 @@ export function mountCancionero(container, opts = {}) {
     applyTheme() { const t = store.settings().theme; root.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; },
   };
 
-  const TABS = [['/', 'Canciones', 'music'], ['/sets', 'Servicios', 'cal'], ['/team', 'Equipo', 'users'], ['/settings', 'Ajustes', 'gear']];
+  const TABS = [['/', 'Canciones', 'music'], ['/sets', 'Servicios', 'cal'], ['/scores', 'Partituras', 'book'], ['/team', 'Equipo', 'users'], ['/settings', 'Ajustes', 'gear']];
   const currentPath = () => (location.hash.startsWith(prefix) ? location.hash.slice(prefix.length) : '') || '/';
 
   function drawTabs(path) {
@@ -41,8 +43,11 @@ export function mountCancionero(container, opts = {}) {
 
   // Con un almacenamiento propio (app anfitriona) no se usa la base de la app.
   const cloud = opts.cloud !== undefined ? opts.cloud : opts.storage ? null : remoto();
-  const busy = () => /^\/(song|set)\//.test(currentPath()) || !!root.querySelector('.cn-sheet');
+  app.cloud = cloud;
+  const busy = () => /^\/(song|set|score)\//.test(currentPath()) || !!root.querySelector('.cn-sheet');
   if (cloud) app.sync = startSync(store, cloud, { busy, refresh: () => route() });
+  // Las partituras nuevas se bajan solas para tenerlas aunque después no haya señal.
+  app.sync?.on((st) => { if (st.state === 'ok') descargarTodas(store.scores(), cloud); });
 
   let routeSeq = 0;
   async function route() {
@@ -60,6 +65,8 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1]);
     else if (seg[0] === 'song') view = songView(app, seg[1]);
     else if (seg[0] === 'sets') view = setlistsView(app);
+    else if (seg[0] === 'scores') view = scoresView(app);
+    else if (seg[0] === 'score') view = scoreView(app, seg[1]);
     else if (seg[0] === 'set' && seg[2] === 'play') { const l = store.setlist(seg[1]); view = l && l.items[+seg[3]] ? songView(app, l.items[+seg[3]].songId, { setlist: l, index: +seg[3] }) : setlistView(app, seg[1]); }
     else if (seg[0] === 'set') view = setlistView(app, seg[1]);
     else if (seg[0] === 'team') view = teamView(app);
@@ -67,7 +74,7 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'import') { view = await importView(app, seg[1]); if (mine !== routeSeq) return; }
     else view = libraryView(app);
     main.innerHTML = ''; main.append(view);
-    const immersive = !['sets', 'team', 'settings'].includes(seg[0]) && seg.length > 0;
+    const immersive = !['sets', 'scores', 'team', 'settings'].includes(seg[0]) && seg.length > 0;
     root.classList.toggle('immersive', immersive);
     drawTabs(path);
     opts.onNavigate?.(path);

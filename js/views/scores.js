@@ -1,0 +1,112 @@
+import { h, icon, iconBtn, sheet, field, norm } from '../ui.js';
+import { uid } from '../chordpro.js';
+import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, descargarTodas } from '../partituras.js';
+import { brandHeader } from './library.js';
+
+export function scoresView(app) {
+  const { store } = app;
+  let q = '', inst = '';
+  const list = h('div', { class: 'cn-list' });
+  const chips = h('div', { class: 'cn-chips' });
+  const search = h('input', { type: 'search', placeholder: 'Buscar partitura', 'aria-label': 'Buscar', oninput: (e) => { q = norm(e.target.value); draw(); } });
+  const add = () => addScoreSheet(app, {});
+
+  function draw() {
+    const all = store.scores();
+    const used = INSTRUMENTOS.filter((i) => all.some((s) => s.instrument === i));
+    if (inst && !used.includes(inst)) inst = '';
+    chips.innerHTML = '';
+    if (used.length > 1) ['', ...used].forEach((i) => chips.append(h('button', { class: 'cn-pill' + (inst === i ? ' on' : ''), onclick: () => { inst = i; draw(); } }, i || 'Todas')));
+    const rows = all.filter((s) => (!inst || s.instrument === inst) && (!q || norm(`${s.title} ${s.instrument}`).includes(q))).sort((a, b) => a.title.localeCompare(b.title, 'es'));
+    list.innerHTML = '';
+    if (!all.length) list.append(h('div', { class: 'cn-empty' }, icon('book', 40), h('h3', {}, 'Todavía no hay partituras'), h('p', {}, 'Sube un PDF o una foto y queda para todo el equipo.'), h('button', { class: 'cn-btn primary', onclick: add }, 'Agregar partitura')));
+    else if (!rows.length) list.append(h('div', { class: 'cn-empty' }, h('p', {}, 'Nada coincide con tu búsqueda.')));
+    rows.forEach((s) => list.append(h('a', { class: 'cn-songrow', href: `#/score/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/score/${s.id}`); } },
+      icon('book', 22), h('div', { class: 'cn-songinfo' }, h('b', {}, s.title), h('small', {}, [s.instrument, store.song(s.songId)?.title].filter(Boolean).join(' · '))), icon('chevR', 18))));
+  }
+
+  const view = h('div', { class: 'cn-view' },
+    brandHeader('Partituras', 'Para leer mientras tocas', iconBtn('plus', 'Agregar partitura', add)),
+    h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search)), chips, list));
+  draw();
+  app.onCleanup(store.on(draw));
+  descargarTodas(store.scores(), app.cloud);
+  return view;
+}
+
+export function addScoreSheet(app, { songId = '' }) {
+  const { store } = app;
+  const linked = store.song(songId);
+  const title = h('input', { placeholder: 'Ej. Noche de Paz', autocomplete: 'off', value: linked?.title || '' });
+  const inst = h('select', {}, INSTRUMENTOS.map((i) => h('option', { value: i }, i)));
+  const songSel = h('select', {}, h('option', { value: '' }, 'Ninguna'),
+    [...store.songs()].sort((a, b) => a.title.localeCompare(b.title, 'es')).map((s) => h('option', { value: s.id, selected: s.id === songId }, s.title || 'Sin título')));
+  const file = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', onchange: () => {
+    const f = file.files[0];
+    if (f && !title.value) title.value = f.name.replace(/\.[^.]+$/, '');
+    const same = store.songs().find((s) => norm(s.title) === norm(title.value));
+    if (same && !songSel.value) songSel.value = same.id;
+  } });
+  const btn = h('button', { class: 'cn-btn primary', onclick: save }, 'Guardar');
+  const s = sheet(app.root, { title: 'Agregar partitura', content: h('div', { class: 'cn-stack' },
+    field('Archivo', file, 'PDF o foto, hasta 5 MB. Lo puede ver cualquiera que tenga la app.'),
+    field('Título', title), field('Instrumento', inst), field('Canción del cancionero', songSel, 'Así aparece un botón dentro de la canción'), btn) });
+
+  async function save() {
+    const f = file.files[0];
+    if (!f) { app.toast('Elige primero el archivo'); return; }
+    if (!title.value.trim()) { app.toast('Ponle un título'); return; }
+    if (!app.cloud) { app.toast('Esta copia no tiene base compartida'); return; }
+    btn.disabled = true; btn.textContent = 'Subiendo…';
+    try {
+      const blob = await preparar(f);
+      if (!EXT[blob.type]) { app.toast('Solo PDF, JPG o PNG'); return; }
+      if (blob.size > MAX_BYTES) { app.toast('El archivo pesa más de 5 MB'); return; }
+      const id = uid(), path = `${id}-${Date.now().toString(36)}.${EXT[blob.type]}`;
+      await app.cloud.subirArchivo(path, blob);
+      await guardarLocal(path, blob).catch(() => {});
+      store.saveScore({ id, title: title.value.trim(), instrument: inst.value, songId: songSel.value, path });
+      s.close(); app.toast('Partitura guardada');
+    } catch (e) {
+      console.warn('No se pudo subir la partitura', e);
+      app.toast('No se pudo subir. Revisa la conexión.');
+    } finally { btn.disabled = false; btn.textContent = 'Guardar'; }
+  }
+}
+
+export function scoreView(app, id) {
+  const { store } = app;
+  const sc = store.score(id);
+  if (!sc) return h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Partitura no encontrada.', h('button', { class: 'cn-btn', onclick: () => app.nav('/scores') }, 'Ver partituras')));
+  const host = h('div', { class: 'cn-scorehost' }, h('p', { class: 'cn-muted' }, 'Cargando…'));
+  const scroller = h('div', { class: 'cn-scroll cn-scorescroll' }, host);
+  let url = null, gone = false, lock = null;
+
+  const top = h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (history.length > 1 ? history.back() : app.nav('/scores'))),
+    h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, sc.title), h('div', { class: 'cn-sub' }, sc.instrument)),
+    iconBtn('full', 'Acercar o alejar', () => host.classList.toggle('zoom')),
+    iconBtn('trash', 'Eliminar partitura', async () => {
+      if (!(await app.confirm({ title: 'Eliminar partitura', text: `«${sc.title}» desaparecerá para todo el equipo.`, ok: 'Eliminar', danger: true }))) return;
+      store.removeScore(id); app.nav('/scores');
+    }));
+
+  obtener(sc.path, app.cloud).then((blob) => {
+    if (gone) return;
+    url = URL.createObjectURL(blob);
+    const isPdf = blob.type === 'application/pdf';
+    const open = h('a', { class: 'cn-btn', href: url, target: '_blank', rel: 'noopener' }, 'Abrir PDF completo');
+    // Safari (iPhone) dibuja la primera página de un PDF como imagen; los demás navegadores usan el botón.
+    const img = h('img', { class: 'cn-scoreimg', alt: `Partitura: ${sc.title}`, onerror: () => { img.remove(); if (isPdf) host.prepend(h('p', { class: 'cn-muted' }, 'Toca el botón para ver el PDF.')); } });
+    img.src = url;
+    host.innerHTML = '';
+    host.append(img);
+    if (isPdf) host.append(open);
+  }).catch(() => {
+    host.innerHTML = '';
+    host.append(h('p', { class: 'cn-muted' }, 'No pude cargarla. La primera vez se necesita internet.'));
+  });
+
+  navigator.wakeLock?.request('screen').then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {});
+  app.onCleanup(() => { gone = true; if (url) URL.revokeObjectURL(url); lock?.release?.().catch(() => {}); });
+  return h('div', { class: 'cn-view' }, top, scroller);
+}

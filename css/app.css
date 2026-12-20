@@ -190,3 +190,12 @@ body { background: #ffffff; overscroll-behavior: none; }
 /* Ajustes: etiqueta arriba, selector abajo */
 .cn-card .cn-stack > div > b { display: block; }
 .cn-next .cn-songinfo small { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* Partituras */
+.cn-scorescroll { background: #fff; }
+.cn-scorehost { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 0 24px; min-height: 100%; }
+.cn-scorehost > p { padding: 24px 16px 0; color: #555; }
+.cn-scoreimg { display: block; width: 100%; max-width: 900px; height: auto; background: #fff; }
+.cn-scorehost.zoom { align-items: flex-start; } .cn-scorehost.zoom .cn-scoreimg { width: 180%; max-width: none; }
+.cn-scorehost .cn-btn { color: #241619; background: #fff; border-color: #eadcd8; flex: none; align-self: center; }
+.cn-scorescroll:has(.zoom) { overflow: auto; }

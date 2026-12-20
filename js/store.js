@@ -23,13 +23,19 @@ export const DEFAULT_SETTINGS = {
 };
 
 // deleted: borrados por avisar a la base · sync: hasta dónde se bajó y qué versión de cada cosa ya está arriba.
-const empty = () => ({ v: DB_VERSION, songs: [], setlists: [], people: [], settings: { ...DEFAULT_SETTINGS }, deleted: {}, sync: { cursor: 0, sent: {} } });
+const empty = () => ({ v: DB_VERSION, songs: [], setlists: [], scores: [], people: [], settings: { ...DEFAULT_SETTINGS }, deleted: {}, sync: { cursor: 0, sent: {}, v: 2 } });
 
 // Siempre mayor que la versión anterior, aunque el reloj de otro teléfono vaya adelantado.
 const stamp = (prev) => Math.max(Date.now(), (prev || 0) + 1);
-const LISTS = { song: 'songs', setlist: 'setlists' };
+const LISTS = { song: 'songs', setlist: 'setlists', score: 'scores' };
 const isLocalOnly = (tipo, x) => tipo === 'song' && (x.tags || []).includes('ejemplo');
-const isValid = (tipo, d) => !!d && (tipo === 'song' ? typeof d.title === 'string' && Array.isArray(d.sections) && Array.isArray(d.arrangements) : Array.isArray(d.items));
+const VALID = {
+  song: (d) => typeof d.title === 'string' && Array.isArray(d.sections) && Array.isArray(d.arrangements),
+  setlist: (d) => Array.isArray(d.items),
+  // la ruta del archivo nunca puede salirse de su carpeta
+  score: (d) => typeof d.title === 'string' && /^[\w-]+\.(pdf|jpg|png)$/.test(d.path),
+};
+const isValid = (tipo, d) => !!d && VALID[tipo](d);
 
 export function newArrangement(song, name = 'Como la cantamos') {
   return {
@@ -60,6 +66,8 @@ export class Store {
     this._t = null;
     this.ready = Promise.resolve(adapter.load()).then((d) => {
       if (d && d.songs) this.db = { ...empty(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) }, sync: { ...empty().sync, ...(d.sync || {}) } };
+      // La versión anterior saltaba las partituras: se baja todo de nuevo una vez.
+      if (d && d.songs && d.sync?.v !== 2) { this.db.sync.cursor = 0; this.db.sync.v = 2; }
       this.emit();
     });
   }
@@ -92,6 +100,7 @@ export class Store {
       if (!l.items.some((it) => it.songId === id)) return;
       l.items = l.items.filter((it) => it.songId !== id); l.updatedAt = stamp(l.updatedAt);
     });
+    this.db.scores.forEach((p) => { if (p.songId === id) { p.songId = ''; p.updatedAt = stamp(p.updatedAt); } });
     this._persist();
   }
   duplicateSong(id) {
@@ -125,6 +134,18 @@ export class Store {
     this.db.setlists = this.db.setlists.filter((l) => l.id !== id); this._persist();
   }
 
+  // Partituras (aquí solo los datos; el archivo va aparte, ver partituras.js)
+  scores() { return this.db.scores; }
+  score(id) { return this.db.scores.find((p) => p.id === id) || null; }
+  scoresOf(songId) { return this.db.scores.filter((p) => p.songId === songId); }
+  saveScore(p) { p.updatedAt = stamp(p.updatedAt); delete this.db.deleted[`score:${p.id}`]; const i = this.db.scores.findIndex((x) => x.id === p.id); if (i >= 0) this.db.scores[i] = p; else this.db.scores.push(p); this._persist(); return p; }
+  removeScore(id) {
+    const gone = this.score(id);
+    if (!gone) return;
+    this.db.deleted[`score:${id}`] = stamp(gone.updatedAt);
+    this.db.scores = this.db.scores.filter((p) => p.id !== id); this._persist();
+  }
+
   // Equipo (músicos)
   people() { return this.db.people; }
   person(id) { return this.db.people.find((p) => p.id === id) || null; }
@@ -136,7 +157,7 @@ export class Store {
   setSetting(k, v) { this.db.settings[k] = v; this._persist(); }
 
   // Respaldo / compartir
-  exportAll() { return { kind: 'cancionero', v: DB_VERSION, exportedAt: new Date().toISOString(), songs: this.db.songs, setlists: this.db.setlists, people: this.db.people }; }
+  exportAll() { return { kind: 'cancionero', v: DB_VERSION, exportedAt: new Date().toISOString(), songs: this.db.songs, setlists: this.db.setlists, scores: this.db.scores, people: this.db.people }; }
   exportSong(id) { const s = this.song(id); return { kind: 'cancionero', v: DB_VERSION, songs: s ? [s] : [], setlists: [], people: [] }; }
   exportSetlist(id) {
     const l = this.setlist(id);
@@ -147,8 +168,8 @@ export class Store {
   /** mode: 'merge' (conserva lo más nuevo) o 'replace'. Devuelve conteos. */
   importBundle(b, mode = 'merge') {
     if (!b || b.kind !== 'cancionero') throw new Error('Archivo no reconocido');
-    const res = { songs: 0, setlists: 0, people: 0 };
-    if (mode === 'replace') { this.db.songs = []; this.db.setlists = []; this.db.people = []; }
+    const res = { songs: 0, setlists: 0, scores: 0, people: 0 };
+    if (mode === 'replace') { this.db.songs = []; this.db.setlists = []; this.db.scores = []; this.db.people = []; }
     const merge = (list, incoming, key) => {
       for (const it of incoming || []) {
         const i = list.findIndex((x) => x.id === it.id);
@@ -157,7 +178,7 @@ export class Store {
       }
     };
     // Importar a propósito algo borrado lo recupera.
-    for (const [tipo, list] of [['song', b.songs], ['setlist', b.setlists]]) {
+    for (const [tipo, list] of [['song', b.songs], ['setlist', b.setlists], ['score', b.scores]]) {
       for (const it of list || []) {
         const k = `${tipo}:${it.id}`;
         if (this.db.deleted[k]) { it.updatedAt = stamp(this.db.deleted[k]); delete this.db.deleted[k]; }
@@ -165,6 +186,7 @@ export class Store {
     }
     merge(this.db.songs, b.songs, 'songs');
     merge(this.db.setlists, b.setlists, 'setlists');
+    merge(this.db.scores, (b.scores || []).filter((p) => isValid('score', p)), 'scores');
     merge(this.db.people, b.people, 'people');
     this._persist();
     return res;

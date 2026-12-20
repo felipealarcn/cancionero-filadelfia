@@ -6,6 +6,8 @@ import { KEYS_MAJOR, KEYS_MINOR, keyInfo, transposeKey, formatKey, diatonic, sca
 import { TapTempo } from '../audio.js';
 import { encodeShare } from '../store.js';
 import { addToSetlistSheet } from './setlist.js';
+import { addScoreSheet } from './scores.js';
+import { descargarTodas } from '../partituras.js';
 
 /** ctx: {setlist, index} cuando se abre desde un servicio (modo presentar). */
 export function songView(app, id, ctx = {}) {
@@ -48,7 +50,7 @@ export function songView(app, id, ctx = {}) {
     capoChip.textContent = capo ? `Cejilla ${capo}` : 'Cejilla';
     capoChip.classList.toggle('on', !!capo);
     info.innerHTML = '';
-    const bits = [];
+    const bits = store.scoresOf(song.id).map((p) => h('button', { class: 'cn-tag cn-scoretag', onclick: () => app.nav(`/score/${p.id}`) }, icon('book', 14), `Partitura · ${p.instrument}`));
     if (song.arrangements.length > 1 || arr.name) bits.push(h('button', { class: 'cn-tag', onclick: () => openVersions() }, icon('list', 14), arr.name || 'Versión'));
     if (capo) bits.push(h('span', { class: 'cn-tag' }, `Formas en ${formatKey(chart.shapesKey, s.notation)}`));
     if (arr.lead) bits.push(h('span', { class: 'cn-tag' }, icon('mic', 14), arr.lead));
@@ -177,6 +179,7 @@ export function songView(app, id, ctx = {}) {
       title: song.title,
       content: h('div', { class: 'cn-list' },
         menu('edit', 'Editar canción', () => app.nav(`/song/${id}/edit`)),
+        menu('book', 'Agregar partitura', () => addScoreSheet(app, { songId: song.id })),
         menu('cal', 'Añadir a un servicio', () => addToSetlistSheet(app, song.id)),
         menu('copy', 'Copiar con acordes (texto)', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copyText(toPlainChart(c)); app.toast('Copiada'); }),
         menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
@@ -198,6 +201,8 @@ export function songView(app, id, ctx = {}) {
   }
 
   view.append(...[top, nav, scroller, bar].filter(Boolean));
+  app.onCleanup(store.on(draw));
+  descargarTodas(store.scoresOf(song.id), app.cloud);
   applyPrefs(); draw();
 
   // Teclado y pedal bluetooth (flechas / PageUp / PageDown / espacio)

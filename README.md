@@ -23,6 +23,7 @@ Logo propio (vino #5b1a2b + crema #f6e3d8: una "C" con una nota), distinto al de
 - `js/sync.js` + `js/nube.js` base compartida (Supabase `cancionero`, cuenta personal). Se sube y baja solo; gana la versión más nueva.
   Abierta sin clave; versiones anteriores en la tabla `cancionero_historial`. El equipo y sus teléfonos no se suben.
   El plan gratis pausa el proyecto tras una semana sin uso: se reactiva desde el panel de Supabase.
+- `js/partituras.js` + `js/views/scores.js` partituras (PDF o foto); el archivo va a Supabase Storage (`supabase/partituras.sql`) y queda guardado en cada teléfono.
 - `js/views/*` pantallas · `js/chart.js` dibujo de la canción · `js/audio.js` metrónomo y pads.
 - `docs/INTEGRACION.md` cómo meterla en la app de la iglesia.
 
