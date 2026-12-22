@@ -39,6 +39,8 @@ export function songView(app, id, ctx = {}) {
   if (follows()) key = live.estado.key;
   let sec = follows() ? live.estado.sec : null; // sección marcada en vivo
   const notation = () => store.settings().notation;
+  /** Posición de la canción anterior o siguiente que sí está en este teléfono; -1 si no hay. */
+  const vecina = (d) => { const l = ctx.setlist?.items || []; for (let i = ctx.index + d; i >= 0 && i < l.length; i += d) if (store.song(l[i].songId)) return i; return -1; };
 
   const title = h('div', { class: 'cn-title' });
   const sub = h('div', { class: 'cn-sub' });
@@ -137,7 +139,7 @@ export function songView(app, id, ctx = {}) {
   /** Al terminar la canción: cuál viene y en qué tono, para prepararse. */
   function drawSigue() {
     sigue.innerHTML = '';
-    const it = ctx.setlist?.items[ctx.index + 1], s = it && store.song(it.songId);
+    const it = ctx.setlist?.items[vecina(1)], s = it && store.song(it.songId);
     if (!s) return;
     const a = resolveArr(s, it.arrId), sabe = it.key || knowsKey(s);
     sigue.append(h('button', { class: 'cn-rowbtn', onclick: () => go(1) }, h('div', {}, h('small', {}, 'Sigue'), h('b', {}, s.title || 'Sin título'), it.note ? h('small', { class: 'cn-wraptext' }, it.note) : null),
@@ -293,13 +295,13 @@ export function songView(app, id, ctx = {}) {
   // ---- Modo presentar (en un servicio)
   let liveBtn = null;
   const nav = ctx.setlist ? h('div', { class: 'cn-playnav' },
-    h('button', { class: 'cn-btn', disabled: ctx.index === 0, 'aria-label': 'Anterior', onclick: () => go(-1) }, icon('chevL', 18), h('span', { class: 'cn-wide' }, 'Anterior')),
+    h('button', { class: 'cn-btn', disabled: vecina(-1) < 0, 'aria-label': 'Anterior', onclick: () => go(-1) }, icon('chevL', 18), h('span', { class: 'cn-wide' }, 'Anterior')),
     (liveBtn = h('button', { class: 'cn-btn', onclick: () => liveSheet(app, ctx.setlist, () => ({ item: item.id, key, sec: null })) })),
-    h('button', { class: 'cn-btn primary', disabled: ctx.index >= ctx.setlist.items.length - 1, onclick: () => go(1) }, 'Siguiente', icon('chevR', 18))) : null;
-  const navState = () => { if (nav) { nav.firstChild.disabled = ctx.index === 0; nav.lastChild.disabled = ctx.index >= ctx.setlist.items.length - 1; } };
+    h('button', { class: 'cn-btn primary', disabled: vecina(1) < 0, onclick: () => go(1) }, 'Siguiente', icon('chevR', 18))) : null;
+  const navState = () => { if (nav) { nav.firstChild.disabled = vecina(-1) < 0; nav.lastChild.disabled = vecina(1) < 0; } };
   function go(d) {
-    const i = ctx.index + d;
-    if (i >= 0 && i < ctx.setlist.items.length) app.nav(`/set/${ctx.setlist.id}/play/${i}`);
+    const i = vecina(d);
+    if (i >= 0) app.nav(`/set/${ctx.setlist.id}/play/${i}`);
   }
 
   const drawLive = () => {
@@ -349,6 +351,7 @@ export function songView(app, id, ctx = {}) {
   const pagina = (d) => { const y = d * scroller.clientHeight * 0.85; if (scrolling) { pos0 = Math.max(0, scroller.scrollTop + y); scroller.scrollTop = pos0; } else scroller.scrollBy({ top: y, behavior: 'smooth' }); };
   const onKey = (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (root.querySelector('.cn-sheet') || (e.key === ' ' && e.target.closest?.('button, a'))) return;
     if (ctx.setlist && (e.key === 'ArrowRight')) { e.preventDefault(); go(1); }
     else if (ctx.setlist && (e.key === 'ArrowLeft')) { e.preventDefault(); go(-1); }
     else if (ctx.setlist && e.key === 'PageDown' && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) { e.preventDefault(); if (!e.repeat) go(1); } // pedal: al final, pasa a la siguiente

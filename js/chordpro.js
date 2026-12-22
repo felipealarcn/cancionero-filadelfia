@@ -1,5 +1,5 @@
 // Formato de letra con acordes: [G]texto. Lectura, conversión desde texto plano y exportación.
-import { parseChord, renderChord, keyInfo } from './chords.js';
+import { parseChord, renderChord, keyInfo, semisBetween, transposeChordText } from './chords.js';
 
 export const uid = () =>
   (globalThis.crypto?.randomUUID?.() ?? 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -151,12 +151,13 @@ export function importChordPro(raw) {
     if (!cur) return;
     while (cur.lines.length && !cur.lines[cur.lines.length - 1].trim()) cur.lines.pop();
     if (cur.lines.length) {
-      sections.push({ id: cur.id, name: cur.name, text: cur.lines.join('\n') });
-      order.push({ s: cur.id, note: '' });
+      const text = cur.lines.join('\n'), igual = sections.find((s) => s.name === cur.name && s.text === text); // parte repetida
+      if (!igual) sections.push({ id: cur.id, name: cur.name, text });
+      order.push({ s: igual ? igual.id : cur.id, note: '' });
     }
     cur = null;
   };
-  const labelOf = (arg, fallback) => (arg && arg.trim()) || fallback;
+  const labelOf = (arg, fallback) => (arg && arg.trim().replace(/^label\s*=\s*["'](.*)["']$/i, '$1')) || fallback;
   let inBlock = false;
   for (const line of String(raw).replace(/\r/g, '').split('\n')) {
     const d = /^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i.exec(line);
@@ -201,16 +202,19 @@ export function exportChordPro(song, arr) {
   if (song.time) out.push(`{time: ${song.time}}`);
   if (arr?.capo) out.push(`{capo: ${arr.capo}}`);
   out.push('');
-  const seen = new Set();
+  // La letra está guardada en el tono original: se escribe en el de la versión, que es el que dice {key}.
+  const sube = arr?.key ? semisBetween(song.key, arr.key) : 0, bemoles = keyInfo(arr?.key || song.key)?.flats;
+  const enTono = (t) => (sube ? t.replace(/\[([^\]]+)\]/g, (_, c) => `[${transposeChordText(c, sube, bemoles, 'auto')}]`) : t);
+  let ultimoCoro = ''; // {chorus} repite el último coro escrito
   for (const o of arr?.order || song.sections.map((s) => ({ s: s.id }))) {
     const sec = song.sections.find((s) => s.id === o.s);
     if (!sec) continue;
     const kind = sectionKind(sec.name);
-    if (seen.has(sec.id) && kind === 'chorus') { out.push('{chorus}', ''); continue; }
-    seen.add(sec.id);
+    if (kind === 'chorus' && ultimoCoro === sec.id) { out.push('{chorus}', ''); continue; }
+    if (kind === 'chorus') ultimoCoro = sec.id;
     const tag = kind === 'chorus' ? 'soc' : kind === 'bridge' ? 'sob' : 'sov';
     const end = kind === 'chorus' ? 'eoc' : kind === 'bridge' ? 'eob' : 'eov';
-    out.push(`{${tag}: ${sec.name}}`, sec.text, `{${end}}`, '');
+    out.push(`{${tag}: ${sec.name}}`, enTono(sec.text), `{${end}}`, '');
   }
   return out.join('\n').trim() + '\n';
 }

@@ -65,3 +65,9 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - El orden de las canciones no se pierde si otro edita el servicio a la vez; restaurar un respaldo devuelve las canciones a sus servicios. Prueba al azar con tres teléfonos.
 - Los acordes puestos tocando la letra ya no se pueden perder al volver a «Escribir»; vaciar una canción existente no la borra.
 - La app ya no borra lo que otras apps del mismo sitio (filadelfia-web) guardan, y se repone sola si le borran lo suyo. Pendiente: corregir lo mismo en filadelfia-web (su `sw.js` borra todas las cachés ajenas).
+
+## Hecho el 22/12/2026 (versión 1.6)
+- Una canción que falta en un teléfono ya no traba el servicio: se salta al presentar y se avisa en la lista.
+- ChordPro: se exporta en el tono de la versión, los coros repetidos vuelven bien y se entienden las etiquetas nuevas. Se reconocen Cmi7, Co7 y C^7.
+- El pedal no actúa con una hoja abierta; «Deshacer» recupera la cejilla; mensajes de importación claros; botones legibles en oscuro y barra que cabe en 375 px.
+- Auditado: diagramas de guitarra y piano, cejilla y transposición suenan correctos. Por gusto se dejó F (y no E#) en F# mayor.

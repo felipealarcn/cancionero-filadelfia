@@ -44,3 +44,20 @@ test('ChordPro ida y vuelta', () => {
   assert.equal(back.sections.length, 2);
   assert.equal(back.order.length, 3);
 });
+
+test('exportar e importar ChordPro conserva tono, orden y coros', async () => {
+  const { exportChordPro, importChordPro } = await import('../js/chordpro.js');
+  const song = { title: 'T', key: 'G', sections: [{ id: 'v', name: 'Verso', text: '[G]hola [D/F#]mundo [Em]a' }, { id: 'c1', name: 'Coro', text: '[C]uno' }, { id: 'c2', name: 'Coro 2', text: '[D]dos' }] };
+  const arr = { key: 'A', capo: 2, order: ['v', 'c1', 'c1', 'c2', 'c1', 'v'].map((s) => ({ s })) };
+  const r = importChordPro(exportChordPro(song, arr));
+  assert.equal(r.meta.key, 'A');
+  assert.equal(r.sections[0].text, '[A]hola [E/G#]mundo [F#m]a');
+  assert.deepEqual(r.order.map((o) => r.sections.find((s) => s.id === o.s).name), ['Verso', 'Coro', 'Coro', 'Coro 2', 'Coro', 'Verso']);
+  assert.equal(r.sections.length, 3);
+  assert.equal(importChordPro('{start_of_verse: label="Verso 1"}\n[G]hola\n{end_of_verse}').sections[0].name, 'Verso 1');
+});
+test('cifrados Cmi7, Co7 y C^7 se entienden y tienen diagrama', async () => {
+  const { transposeChordText } = await import('../js/chords.js'); const { notasDe } = await import('../js/diagramas.js');
+  assert.equal(transposeChordText('Cmi7', 2, false, 'abc'), 'Dmi7');
+  for (const [a, b] of [['Cmi7', 'Cm7'], ['Co7', 'Cdim7'], ['C^7', 'Cmaj7'], ['Cmi', 'Cm']]) assert.deepEqual(notasDe(a), notasDe(b), a);
+});

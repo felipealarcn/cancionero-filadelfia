@@ -29,7 +29,7 @@ export function pasteSheet(app) {
 }
 
 export async function importFiles(app, files) {
-  let songs = 0, other = 0;
+  let songs = 0, other = 0; const malos = [];
   for (const f of files) {
     const text = await f.text();
     const name = f.name.replace(/\.[^.]+$/, '');
@@ -42,9 +42,10 @@ export async function importFiles(app, files) {
         song.arrangements[0].order = r.order; song.arrangements[0].key = song.key; song.arrangements[0].capo = r.meta.capo || 0;
         app.store.saveSong(song); songs++;
       } else { createFromText(app, name, text); songs++; }
-    } catch (e) { app.toast(`No pude leer ${f.name}`); }
+    } catch (e) { malos.push(f.name); }
   }
-  if (songs || other) app.toast(`${songs} canción(es) importada(s)`);
+  const partes = [songs ? `${songs} ${songs === 1 ? 'canción importada' : 'canciones importadas'}` : '', other ? `${other} servicios o músicos importados` : '', malos.length ? `No pude leer: ${malos.join(', ')}` : ''].filter(Boolean);
+  app.toast(partes.join(' · ') || 'No había nada nuevo que importar');
   return songs;
 }
 

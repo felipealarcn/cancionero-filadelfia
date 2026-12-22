@@ -96,7 +96,7 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'sets') view = setlistsView(app);
     else if (seg[0] === 'scores') view = scoresView(app);
     else if (seg[0] === 'score') view = scoreView(app, seg[1]);
-    else if (seg[0] === 'set' && seg[2] === 'play') { const l = store.setlist(seg[1]); view = l && l.items[+seg[3]] ? songView(app, l.items[+seg[3]].songId, { setlist: l, index: +seg[3] }) : setlistView(app, seg[1]); }
+    else if (seg[0] === 'set' && seg[2] === 'play') { const l = store.setlist(seg[1]); view = l && l.items[+seg[3]] && store.song(l.items[+seg[3]].songId) ? songView(app, l.items[+seg[3]].songId, { setlist: l, index: +seg[3] }) : setlistView(app, seg[1]); }
     else if (seg[0] === 'set' && seg[2] === 'ensayar') view = ensayarView(app, seg[1]);
     else if (seg[0] === 'set') view = setlistView(app, seg[1]);
     else if (seg[0] === 'team') view = teamView(app);

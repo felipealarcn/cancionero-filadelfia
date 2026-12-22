@@ -133,10 +133,15 @@ export function setlistView(app, id) {
       field('Notas', h('textarea', { rows: 2, value: l.notes || '', placeholder: 'Ensayo a las 9:00, tema del culto…', oninput: (e) => { l.notes = e.target.value; save(); } }))));
 
     const songs = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Canciones'),
-      l.items.length ? h('div', { class: 'cn-row' }, liveBtn(), h('button', { class: 'cn-btn primary sm', onclick: () => app.nav(`/set/${l.id}/play/0`) }, icon('play', 16), 'Presentar')) : null));
+      l.items.length ? h('div', { class: 'cn-row' }, liveBtn(), h('button', { class: 'cn-btn primary sm', onclick: () => app.nav(`/set/${l.id}/play/${Math.max(0, l.items.findIndex((x) => store.song(x.songId)))}`) }, icon('play', 16), 'Presentar')) : null));
     if (!l.items.length) songs.append(h('p', { class: 'cn-muted' }, 'Aún no hay canciones en este servicio.'));
     l.items.forEach((it, i) => {
-      const s = store.song(it.songId); if (!s) return;
+      const s = store.song(it.songId);
+      if (!s) {
+        songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1), h('span', { class: 'cn-itemmain cn-muted' }, 'Esta canción no está en este teléfono'),
+          iconBtn('x', 'Quitar', () => { quitarItems(l, (x) => x === it); store.saveSetlist(l); draw(); })));
+        return;
+      }
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
         h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
@@ -145,7 +150,10 @@ export function setlistView(app, id) {
           quitarItems(l, (x) => x === it); store.saveSetlist(l); draw();
           app.toast(`Quitaste «${s.title}»`, { texto: 'Deshacer', fn: () => {
             const v = store.setlist(l.id); if (!v) return;
-            v.items.splice(Math.min(i, v.items.length), 0, { ...it, id: uid() }); v.orderAt = Date.now(); store.saveSetlist(v); if (body.isConnected) draw();
+            const nid = uid(), cej = store.settings().cejillas || {};
+            v.items.splice(Math.min(i, v.items.length), 0, { ...it, id: nid });
+            if (it.id in cej) store.setSetting('cejillas', { ...cej, [nid]: cej[it.id] });
+            if (app.tonos.has(it.id)) app.tonos.set(nid, app.tonos.get(it.id)); v.orderAt = Date.now(); store.saveSetlist(v); if (body.isConnected) draw();
           } });
         })));
     });

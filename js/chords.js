@@ -7,7 +7,7 @@ const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const FLAT_MAJOR = new Set([5, 10, 3, 8, 1, 6]);
 const LATIN_IDX = { do: 0, re: 1, mi: 2, fa: 3, sol: 4, la: 5, si: 6 };
 const NASH = ['1', 'b2', '2', 'b3', '3', '4', 'b5', '5', 'b6', '6', 'b7', '7'];
-const SUFFIX_OK = /^(?:maj|min|dim|aug|sus|add|no|m|M|\+|°|ø|-|Δ|\d+|\(|\)|#|b|♯|♭|,|\.|\/\d+)*$/;
+const SUFFIX_OK = /^(?:maj|min|dim|aug|sus|add|no|mi|m|M|o(?=7)|\^|\+|°|ø|-|Δ|\d+|\(|\)|#|b|♯|♭|,|\.|\/\d+)*$/;
 
 export const KEYS_MAJOR = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const KEYS_MINOR = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
