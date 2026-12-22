@@ -13,6 +13,10 @@ y abrir http://localhost:8765. Para instalarla en el celular hay que publicarla 
 ## Pruebas
     node --test tests/*.mjs
 
+## Publicar
+Subir el número de `CACHE` en `sw.js` (y agregar ahí los archivos nuevos) antes de `git push origin HEAD:main`. La app abre siempre desde lo guardado en el teléfono;
+sin cambiar ese número, los teléfonos no se enteran de la versión nueva. En localhost no se usa lo guardado.
+
 ## Marca
 Logo propio (vino #5b1a2b + crema #f6e3d8: una "C" con una nota), distinto al de la iglesia a propósito. `assets/fuente/generar-logo.py` lo regenera en SVG; el logo de Filadelfia aparece solo en Ajustes > Acerca de y en la hoja impresa del servicio.
 
@@ -31,11 +35,12 @@ Logo propio (vino #5b1a2b + crema #f6e3d8: una "C" con una nota), distinto al de
 - `js/videos.js` + `js/views/videos.js` videos de YouTube por parte (voces, guitarra, bajo…) y pantalla «Para ensayar» de cada servicio, con lista por instrumento. Sin cuenta ni clave de YouTube.
 - `js/partituras.js` + `js/views/scores.js` partituras (PDF o foto); el archivo va a Supabase Storage (`supabase/partituras.sql`) y queda guardado en cada teléfono.
 - `js/views/*` pantallas · `js/chart.js` dibujo de la canción · `js/audio.js` metrónomo y pads.
+- `js/afinador.js` + `js/views/afinador.js` afinador con micrófono (el sonido no sale del teléfono) · `js/duracion.js` duración para el scroll.
 - `docs/INTEGRACION.md` cómo meterla en la app de la iglesia.
 
 ## Modelo de datos
 Canción: título, autor, tono original, bpm, compás, etiquetas, `sections[{id,name,text}]` y `arrangements[{name,key,capo,bpm,lead,notes,order:[{s,note}]}]`, `videos[{id,parte,vid,titulo,key,at,off}]` (`off` = quitado).
-Servicio: nombre, fecha, hora, lugar, notas, `items[{songId,arrId,key,keyAt,capo,note}]`, `team[{pid,role,status}]`. Equipo: `people[{name,role,phone}]`.
+Servicio: nombre, fecha, hora, lugar, notas, `items[{id,songId,arrId,key,keyAt,capo,note}]`, `quitados{itemId:fecha}` (para que no reaparezcan al juntar), `team[{pid,role,status}]`. Equipo: `people[{name,role,phone}]`.
 
 ## Pendiente / ideas
 Banda en vivo, proyección de letras para las pantallas, verificación en dispositivos reales.

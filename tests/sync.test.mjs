@@ -160,3 +160,36 @@ test('los teléfonos se quedan quietos: después de juntar no siguen reenviando'
   await rondas(espia, a, b);
   assert.equal(subidas, 0); assert.equal(avisos, 0);
 });
+
+// ---- Segunda revisión (22/12/2026)
+test('borrar una canción no se lleva lo que otro agregó al mismo servicio', async () => {
+  const { api, a, b, id } = await dos();
+  const n = b.saveSong(blankSong({ title: 'Tres' }));
+  const lb = b.setlist('L'); lb.items.push({ id: 'i3', songId: n.id, key: '' }); b.saveSetlist(lb); await syncOnce(b, api);
+  await new Promise((r) => setTimeout(r, 3)); a.removeSong(id);
+  await rondas(api, a, b);
+  for (const t of [a, b]) assert.deepEqual(t.setlist('L').items.map((x) => x.id).sort(), ['i2', 'i3']);
+  assert.equal(a.pending().length + b.pending().length, 0);
+});
+test('dos agregan a la vez y uno quita: queda lo agregado y no reaparece lo quitado', async () => {
+  const { quitarItems } = await import('../js/store.js');
+  const { api, a, b } = await dos();
+  const la = a.setlist('L'), lb = b.setlist('L'), s = la.items[0].songId;
+  la.items.push({ id: 'na', songId: s, key: '' }); a.saveSetlist(la);
+  quitarItems(lb, (x) => x.id === 'i1'); lb.items.push({ id: 'nb', songId: s, key: '' }); b.saveSetlist(lb);
+  await rondas(api, a, b);
+  for (const t of [a, b]) assert.deepEqual(t.setlist('L').items.map((x) => x.id).sort(), ['i2', 'na', 'nb']);
+});
+test('importar algo más nuevo conserva el equipo y los videos de aquí', async () => {
+  const { a, id } = await dos();
+  a.setlist('L').team = [{ pid: 'p1', status: 'yes' }]; agregarVideo(a.song(id), { parte: 'bajo', vid: 'jNQXAC9IVRw' });
+  const b = JSON.parse(JSON.stringify({ kind: 'cancionero', songs: [{ ...a.song(id), videos: [], updatedAt: Date.now() + 9999 }], setlists: [{ ...a.setlist('L'), team: [], updatedAt: Date.now() + 9999 }] }));
+  a.importBundle(b);
+  assert.equal(a.setlist('L').team.length, 1); assert.equal(videosDe(a.song(id)).length, 1);
+});
+test('un respaldo incompleto se completa en vez de romper la app', async () => {
+  const s = await phone(); const { knowsKey, resolveArr } = await import('../js/store.js');
+  s.importBundle({ kind: 'cancionero', songs: [{ id: 'o', title: 'Vieja' }, null, { id: 'x' }], setlists: [{ id: 'z' }] });
+  knowsKey(s.song('o')); assert.ok(resolveArr(s.song('o'))); assert.equal(s.songs().length, 1); assert.equal(s.pending().length, 2);
+  s.removeSong('o');
+});

@@ -50,16 +50,19 @@ export function lyricsOnly(text = '') {
 
 /** Primer acorde de un texto (para adivinar el tono). */
 export function firstChord(text = '') {
-  const m = /\[([^\]]+)\]/.exec(text);
-  return m ? parseChord(m[1]) : null;
+  for (const m of text.matchAll(/\[([^\]]+)\]/g)) { const c = parseChord(m[1]); if (c) return c; }
+  return null;
 }
 
 // ---------- Convertir texto con acordes encima de la letra ----------
 const HEADER = /^\s*[\[(]?\s*(intro(?:ducci[oó]n)?|verso|estrofa|pre[\s-]?coro|precoro|coro|estribillo|puente|final|outro|instrumental|interludio|solo|coda|verse|pre[\s-]?chorus|chorus|bridge|tag|refr[aá]n|cierre)\s*([0-9]+[a-z]?|[a-d])?\s*(?:x\s*\d+)?\s*[\])]?\s*:?\s*$/i;
 
+// Lo que suele ir entre los acordes sin ser uno: N.C., x2, (x4), %, -
+const RELLENO = /^(?:N\.?C\.?|\(?x\d+\)?|\(?\d+x\)?|%|-|–)$/i;
+
 function isChordLine(line) {
   const toks = line.split(/\s+/).filter((t) => t && t !== '|' && t !== '||');
-  return toks.length > 0 && toks.every((t) => parseChord(t, true));
+  return toks.some((t) => parseChord(t, true)) && toks.every((t) => RELLENO.test(t) || parseChord(t, true));
 }
 
 function headerName(line) {
@@ -94,6 +97,9 @@ export function importPlainText(raw) {
   for (const line of lines) {
     const hn = headerName(line);
     if (hn) { flush(); cur = { name: hn, lines: [] }; continue; }
+    // "Intro: G D Em C" en una sola línea
+    const enLinea = /^([^:]{2,25}):\s*(\S.*)$/.exec(line), hl = enLinea && isChordLine(enLinea[2]) && headerName(enLinea[1]);
+    if (hl) { flush(); cur = { name: hl, lines: [enLinea[2]] }; flush(); cur = { name: null, lines: [] }; continue; }
     if (!line.trim() && cur.lines.some((l) => l.trim()) && cur.name === null) { flush(); cur = { name: null, lines: [] }; continue; }
     cur.lines.push(line);
   }
@@ -128,7 +134,7 @@ export function importPlainText(raw) {
     order.push({ s: sec.id, note: '' });
   }
   const fc = firstChord(sections.map((s) => s.text).join('\n'));
-  const key = fc ? renderChord(fc, { notation: 'abc' }).replace(/[^A-G#b]/g, '') + (/^m(?!aj)/.test(fc.suffix) ? 'm' : '') : '';
+  const key = fc ? renderChord({ ...fc, suffix: '', bass: null }, { notation: 'abc' }) + (/^(?:m(?!aj)|min|-)/.test(fc.suffix) ? 'm' : '') : '';
   return { sections, order, key };
 }
 

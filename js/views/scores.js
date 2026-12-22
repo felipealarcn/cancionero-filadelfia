@@ -1,4 +1,4 @@
-import { h, icon, iconBtn, sheet, field, norm } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, norm, despierta } from '../ui.js';
 import { uid } from '../chordpro.js';
 import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, descargarTodas } from '../partituras.js';
 import { brandHeader } from './library.js';
@@ -106,7 +106,7 @@ export function scoreView(app, id) {
     host.append(h('p', { class: 'cn-muted' }, 'No pude cargarla. La primera vez se necesita internet.'));
   });
 
-  navigator.wakeLock?.request('screen').then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {});
-  app.onCleanup(() => { gone = true; if (url) URL.revokeObjectURL(url); lock?.release?.().catch(() => {}); });
+  despierta(app);
+  app.onCleanup(() => { gone = true; if (url) URL.revokeObjectURL(url); });
   return h('div', { class: 'cn-view' }, top, scroller);
 }

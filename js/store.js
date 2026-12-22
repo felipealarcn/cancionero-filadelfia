@@ -2,6 +2,7 @@
 // Hoy: localStorage. Mañana: Supabase u otro, sin tocar las vistas.
 import { uid } from './chordpro.js';
 import { localISO } from './dates.js';
+import { keyInfo } from './chords.js';
 import { juntarVideos } from './videos.js';
 
 export const DB_VERSION = 1;
@@ -61,12 +62,21 @@ export function combinar(tipo, gana, otra) {
   }
   if (tipo === 'setlist') {
     const o = new Map((otra.items || []).map((x) => [x.id, x]));
-    return { ...gana, items: gana.items.map((it) => { const b = o.get(it.id); return b && (b.keyAt || 0) > (it.keyAt || 0) ? { ...it, key: b.key, keyAt: b.keyAt, arrId: b.arrId } : it; }) };
+    const items = gana.items.map((it) => { const b = o.get(it.id); return b && (b.keyAt || 0) > (it.keyAt || 0) ? { ...it, key: b.key, keyAt: b.keyAt, arrId: b.arrId } : it; });
+    // Lo que el otro agregó también queda, salvo que alguien lo haya quitado a propósito.
+    const quitados = { ...otra.quitados, ...gana.quitados }, ya = new Set(items.map((x) => x.id));
+    const junta = items.filter((x) => !quitados[x.id]).concat((otra.items || []).filter((x) => x.id && !ya.has(x.id) && !quitados[x.id]));
+    return Object.keys(quitados).length ? { ...gana, items: junta, quitados } : { ...gana, items: junta };
   }
   return gana;
 }
 // La base devuelve los campos en otro orden: se compara el contenido, no el texto.
 const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => [k, orden(v[k])])) : v);
+/** Quita una canción de un servicio dejando constancia, para que no reaparezca al juntar con otro teléfono. */
+export function quitarItems(l, cuales) {
+  l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
+}
+const difiere = (a, b) => ['videos', 'items', 'quitados'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {
@@ -122,7 +132,7 @@ export class Store {
     this._t = setTimeout(() => this.flush(), 250);
     this.emit();
   }
-  flush() { clearTimeout(this._t); try { this.adapter.save(this.db); } catch (e) { console.error('No se pudo guardar', e); } }
+  flush() { clearTimeout(this._t); try { this.adapter.save(this.db); this.fallo = false; } catch (e) { console.error('No se pudo guardar', e); if (!this.fallo) { this.fallo = true; this.onFallo?.(); } } }
 
   // Canciones
   songs() { return this.db.songs; }
@@ -142,7 +152,7 @@ export class Store {
     this.db.songs = this.db.songs.filter((s) => s.id !== id);
     this.db.setlists.forEach((l) => {
       if (!l.items.some((it) => it.songId === id)) return;
-      l.items = l.items.filter((it) => it.songId !== id); l.updatedAt = stamp(l.updatedAt);
+      quitarItems(l, (it) => it.songId === id); l.updatedAt = stamp(l.updatedAt);
     });
     this.db.scores.forEach((p) => { if (p.songId === id) { p.songId = ''; p.updatedAt = stamp(p.updatedAt); } });
     this._persist();
@@ -213,12 +223,22 @@ export class Store {
   importBundle(b, mode = 'merge') {
     if (!b || b.kind !== 'cancionero') throw new Error('Archivo no reconocido');
     const res = { songs: 0, setlists: 0, scores: 0, people: 0 };
+    // Un respaldo viejo o incompleto no debe romper las pantallas.
+    const lista = (x) => (Array.isArray(x) ? x : []).filter((y) => y && typeof y === 'object' && y.id);
+    b = { ...b, people: lista(b.people), scores: lista(b.scores),
+      songs: lista(b.songs).filter((s) => typeof s.title === 'string').map((s) => blankSong({ ...s, sections: lista(s.sections).map((x) => ({ ...x, name: x.name || '', text: x.text || '' })), arrangements: lista(s.arrangements).map((a) => ({ ...a, order: Array.isArray(a.order) ? a.order : [] })), tags: Array.isArray(s.tags) ? s.tags : [], key: keyInfo(s.key) ? s.key : 'G', updatedAt: s.updatedAt || Date.now() })),
+      setlists: lista(b.setlists).map((l) => ({ name: '', date: localISO(), time: '', place: '', notes: '', team: [], ...l, items: lista(l.items), updatedAt: l.updatedAt || Date.now() })) };
     if (mode === 'replace') { this.db.songs = []; this.db.setlists = []; this.db.scores = []; this.db.people = []; }
     const merge = (list, incoming, key) => {
       for (const it of incoming || []) {
         const i = list.findIndex((x) => x.id === it.id);
         if (i < 0) { list.push(it); res[key]++; }
-        else if ((it.updatedAt || 0) > (list[i].updatedAt || 0)) { list[i] = it; res[key]++; }
+        else if ((it.updatedAt || 0) > (list[i].updatedAt || 0)) {
+          const mio = list[i], tipo = key.slice(0, -1), n = combinar(tipo, it, mio);
+          if (tipo === 'setlist' && !it.team?.length) n.team = mio.team || []; // los enlaces no traen el equipo
+          if (key !== 'people' && difiere(n, it)) n.updatedAt = stamp(it.updatedAt);
+          list[i] = n; res[key]++;
+        }
       }
     };
     // Importar a propósito algo borrado lo recupera.
@@ -279,7 +299,7 @@ export class Store {
       if (r.updated_at < mine) { // lo de aquí es más nuevo: se subirá, con lo que el otro haya agregado
         if (i >= 0 && !r.deleted && isValid(r.tipo, r.data)) {
           const junto = combinar(r.tipo, list[i], r.data);
-          if (!igual(junto.videos || [], list[i].videos || []) || !igual(junto.items, list[i].items)) { junto.updatedAt = stamp(mine); fundir(list[i], junto); claves.add(k); }
+          if (difiere(junto, list[i])) { junto.updatedAt = stamp(mine); fundir(list[i], junto); claves.add(k); }
         }
         continue;
       }
@@ -295,7 +315,7 @@ export class Store {
           let next = { ...r.data, id: r.id, updatedAt: r.updated_at };
           if (i >= 0) {
             const junto = combinar(r.tipo, next, list[i]);
-            if (!igual(junto.videos || [], next.videos || []) || !igual(junto.items, next.items)) junto.updatedAt = stamp(r.updated_at); // hay algo que la base no tiene
+            if (difiere(junto, next)) junto.updatedAt = stamp(r.updated_at); // hay algo que la base no tiene
             next = junto;
           }
           if (r.tipo === 'setlist') next.team = (i >= 0 && list[i].team) || [];

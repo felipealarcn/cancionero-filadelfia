@@ -52,3 +52,10 @@ Sigue pendiente: proyección y que cada músico confirme desde su teléfono.
 - Videos por parte en cada canción y pantalla «Para ensayar» en cada servicio: reproductor, lista en YouTube y compartir por WhatsApp.
 - El editor ya no guarda si no se cambió nada (antes podía pisar lo que otro acababa de guardar).
 - Por probar en un iPhone real: el reproductor y cómo abre la lista la app de YouTube.
+
+## Hecho el 22/12/2026 (versión 1.4)
+Referencias: Chord Collect (afinador), Planning Center Music Stand (notas personales).
+- Nuevo: afinador, «Mi nota» personal por canción, qué canción sigue y en qué tono, scroll según la duración de la canción, el pedal pasa a la canción siguiente al llegar al final.
+- Datos: agregar canciones a un servicio desde dos teléfonos conserva ambas; borrar o importar ya no se lleva cambios ajenos, el equipo ni los videos; aviso si el teléfono no tiene espacio.
+- Pegar canciones: tono bien detectado con acordes raros, N.C., x2, «Intro: G D Em C».
+- Uso: volver desde el editor al servicio, metrónomo sin ráfagas ni sonando fuera de la canción, partituras con pantalla encendida, abre rápido con mala señal y se actualiza sola.

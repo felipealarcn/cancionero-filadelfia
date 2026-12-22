@@ -2,17 +2,28 @@
 import { padFrequencies } from './chords.js';
 
 let ctx;
-export const audioCtx = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+/** iPhone: 'playback' suena aunque esté en silencio, pero bloquea el micrófono; el afinador pide 'play-and-record'. */
+export const modoAudio = (tipo) => { try { if (navigator.audioSession) navigator.audioSession.type = tipo; } catch {} };
+export const audioCtx = () => {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    modoAudio('playback');
+  }
+  return ctx;
+};
+export const reanudarAudio = () => { if (ctx && ctx.state !== 'running') ctx.resume?.().catch(() => {}); };
 
 export class Metronome {
   constructor() { this.bpm = 72; this.beats = 4; this.running = false; this.onBeat = null; this._n = 0; }
   start() {
     const c = audioCtx(); c.resume?.();
+    clearInterval(this._timer);
     this.running = true; this._n = 0; this._next = c.currentTime + 0.05;
     this._timer = setInterval(() => this._tick(), 25);
   }
   _tick() {
     const c = audioCtx();
+    if (this._next < c.currentTime) this._next = c.currentTime + 0.03; // si se atrasó, no recupera los golpes de una vez
     while (this._next < c.currentTime + 0.12) {
       const accent = this._n % this.beats === 0;
       const o = c.createOscillator(), g = c.createGain();

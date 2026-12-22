@@ -1,6 +1,6 @@
 import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, copyText, norm } from '../ui.js';
 import { brandHeader } from './library.js';
-import { resolveArr, encodeShare, knowsKey } from '../store.js';
+import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto } from '../historial.js';
 import { uid } from '../chordpro.js';
@@ -140,7 +140,7 @@ export function setlistView(app, id) {
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
         h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
         h('button', { class: 'cn-keybadge btn', 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || '?'),
-        iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => { l.items.splice(i, 1); store.saveSetlist(l); draw(); })));
+        iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => { quitarItems(l, (x) => x === it); store.saveSetlist(l); draw(); })));
     });
     songs.append(h('button', { class: 'cn-btn', onclick: () => pickSongsSheet(app, l, draw) }, icon('plus', 18), 'Agregar canciones'));
     page.append(songs);
@@ -199,7 +199,7 @@ export function setlistView(app, id) {
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
       row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = location.href.split('#')[0] + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: l.name, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
       row('book', 'Imprimir / guardar PDF', () => printSet(app, l)),
-      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); c.name += ' (copia)'; c.items.forEach((x) => { x.id = uid(); }); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); store.saveSetlist(c); app.nav(`/set/${c.id}`); }),
+      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; c.items.forEach((x) => { x.id = uid(); }); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); store.saveSetlist(c); app.nav(`/set/${c.id}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name}».`, ok: 'Eliminar', danger: true })) { store.removeSetlist(l.id); app.nav('/sets'); } }, true)) });
     function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   };
@@ -215,6 +215,7 @@ export function setlistView(app, id) {
 
 export function printSet(app, l) {
   const { store } = app; const n = store.settings().notation;
+  document.querySelectorAll('.cn-print').forEach((x) => x.remove());
   const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../assets/logo.svg', import.meta.url).href, height: 34, alt: 'Iglesia Bautista Filadelfia' }), h('div', {}, h('h1', {}, l.name), h('p', {}, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);

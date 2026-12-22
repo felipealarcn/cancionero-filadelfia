@@ -1,7 +1,7 @@
 // Punto de entrada. Uso: import { mountCancionero } from './js/index.js'; mountCancionero(elemento, opciones)
 // opciones: { storage, hashPrefix, onNavigate }
 import { Store, LocalStorageAdapter, decodeShare } from './store.js';
-import { Metronome, Pad } from './audio.js';
+import { Metronome, Pad, reanudarAudio } from './audio.js';
 import { startSync } from './sync.js';
 import { remoto } from './nube.js';
 import { h, icon, toast, sheet, confirmDialog } from './ui.js';
@@ -28,6 +28,7 @@ export function mountCancionero(container, opts = {}) {
   const app = {
     root, store, metro: new Metronome(), pad: new Pad(), live: new EnVivo(), tonos: new Map(), // tonos que probé en un servicio y aún no guardo para todos
     nav: (path) => { const t = prefix + path; if (location.hash === t) route(); else location.hash = t; },
+    reemplazar: (path) => location.replace(prefix + path), // sin dejar la pantalla actual en «Volver»
     toast: (m) => toast(root, m),
     confirm: (o) => confirmDialog(root, o),
     onCleanup: (fn) => cleanups.push(fn),
@@ -46,6 +47,7 @@ export function mountCancionero(container, opts = {}) {
   // Con un almacenamiento propio (app anfitriona) no se usa la base de la app.
   const cloud = opts.cloud !== undefined ? opts.cloud : opts.storage ? null : remoto();
   app.cloud = cloud;
+  store.onFallo = () => app.toast('Este teléfono no tiene espacio: tus cambios no se están guardando. Descarga un respaldo en Ajustes');
   // Se puede recibir cambios mirando una canción o un servicio, pero no mientras alguien escribe o elige algo.
   const enTexto = () => root.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'search';
   const escribiendo = () => !!app.editando?.() || enTexto();
@@ -79,7 +81,11 @@ export function mountCancionero(container, opts = {}) {
     cleanups.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); cleanups = [];
     app.metro.onBeat = null; app.editando = null;
     root.querySelectorAll('.cn-sheet, .cn-backdrop').forEach((n) => n.remove());
+    document.querySelectorAll('.cn-print').forEach((n) => n.remove()); // iOS a veces no avisa que terminó de imprimir
     const path = currentPath();
+    if (path !== app.ruta) { app.anterior = app.ruta; app.ruta = path; }
+    // Fuera de las canciones no hay cómo apagarlos.
+    if (!/^\/(song\/|set\/[^/]+\/play)/.test(path)) { app.metro.stop(); if (app.pad.on) app.pad.stop(); }
     const seg = path.split('/').filter(Boolean);
     let view;
     if (!seg.length) view = libraryView(app);
@@ -108,8 +114,11 @@ export function mountCancionero(container, opts = {}) {
   app.applyTheme(); store.on(() => app.applyTheme());
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => app.applyTheme());
   window.addEventListener('pagehide', () => store.flush());
+  // Tras una llamada o bloquear el teléfono, iOS deja el audio en pausa.
+  const sonar = () => { if (document.visibilityState === 'visible' && (app.metro.running || app.pad.on)) reanudarAudio(); };
+  document.addEventListener('visibilitychange', sonar); document.addEventListener('pointerdown', sonar);
   route();
-  return { app, store, navigate: app.nav, destroy() { app.live.salir(); avisos?.cerrar(); app.sync?.stop(); window.removeEventListener('hashchange', route); root.remove(); } };
+  return { app, store, navigate: app.nav, destroy() { app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop(); document.removeEventListener('visibilitychange', sonar); document.removeEventListener('pointerdown', sonar); window.removeEventListener('hashchange', route); root.remove(); } };
 }
 
 async function importView(app, code) {

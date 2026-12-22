@@ -1,4 +1,4 @@
-import { h, icon, iconBtn, sheet, segmented, toggle, copyText, download, field } from '../ui.js';
+import { h, icon, iconBtn, sheet, segmented, toggle, copyText, download, field, despierta } from '../ui.js';
 import { buildChart, renderChart } from '../chart.js';
 import { resolveArr, knowsKey, setSongKey } from '../store.js';
 import { exportChordPro, toPlainChart } from '../chordpro.js';
@@ -11,8 +11,10 @@ import { descargarTodas } from '../partituras.js';
 import { chordSheet } from './acorde.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { tieneAcordes } from '../historial.js';
+import { durTexto, leerDur } from '../duracion.js';
 import { videosDe, idYouTube } from '../videos.js';
 import { videosSheet } from './videos.js';
+import { afinadorSheet } from './afinador.js';
 
 /** ctx: {setlist, index} cuando se abre desde un servicio (modo presentar). */
 export function songView(app, id, ctx = {}) {
@@ -30,6 +32,7 @@ export function songView(app, id, ctx = {}) {
   let capo = (item && S.cejillas?.[item.id]) ?? item?.capo ?? arr.capo ?? 0;
   const setCapo = (n) => { capo = Math.min(11, Math.max(0, n)); if (item) store.setSetting('cejillas', { ...S.cejillas, [item.id]: capo }); draw(); };
   const setKey = (k) => { key = k; if (item) { if (mismo(k, deTodos())) app.tonos.delete(item.id); else app.tonos.set(item.id, k); } draw(); };
+  if (app.metro.running && app.metro.song !== song.id) app.metro.stop(); // otro tempo: que no siga con el anterior
   const live = app.live;
   const inLive = (rol) => !!item && live.rol === rol && live.setId === ctx.setlist.id;
   const follows = () => inLive('sigue') && live.estado?.item === item.id;
@@ -43,7 +46,8 @@ export function songView(app, id, ctx = {}) {
   const chartHost = h('div', { class: 'cn-chart-host' });
   const keyChip = h('button', { class: 'cn-chip-btn', onclick: () => openKey(), 'aria-label': 'Elegir tono' });
   const capoChip = h('button', { class: 'cn-chip-btn', onclick: () => openKey(), 'aria-label': 'Cejilla' });
-  const scroller = h('div', { class: 'cn-scroll' }, info, chartHost, h('div', { class: 'cn-endpad' }));
+  const sigue = h('div', { class: 'cn-sigue' });
+  const scroller = h('div', { class: 'cn-scroll' }, info, chartHost, sigue, h('div', { class: 'cn-endpad' }));
   const scrollBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Scroll automático', onclick: () => toggleScroll() }, icon('play'));
   const toolsBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Metrónomo y pad', onclick: () => openTools() }, icon('metro'));
   const view = h('div', { class: 'cn-view cn-songview' });
@@ -80,9 +84,11 @@ export function songView(app, id, ctx = {}) {
       h('button', { class: 'cn-btn sm', onclick: () => app.nav(`/song/${id}/edit/letra`) }, icon('edit', 16), 'Poner acordes')));
     const note = [item?.note, arr.notes, song.notes].filter(Boolean);
     if (s.showNotes && note.length) info.append(h('div', { class: 'cn-notebox' }, note.map((n) => h('p', {}, n))));
+    const mia = s.misNotas?.[id];
+    if (mia) info.append(h('button', { class: 'cn-notebox cn-minota', 'aria-label': 'Editar mi nota', onclick: () => openNota() }, h('small', {}, 'Mi nota · solo en este teléfono'), h('p', {}, mia)));
     if (app.pad.on) app.pad.start(key);
     posLabel();
-    drawMap(chart); drawTono();
+    drawMap(chart); drawTono(); drawSigue();
     if (inLive('dirige') && (live.estado?.item !== item.id || live.estado.key !== key)) live.publicar({ item: item.id, key, sec });
   }
 
@@ -128,6 +134,16 @@ export function songView(app, id, ctx = {}) {
         h('button', { class: 'cn-btn primary sm', onclick: guardarTono }, 'Guardar para todos')));
   }
 
+  /** Al terminar la canción: cuál viene y en qué tono, para prepararse. */
+  function drawSigue() {
+    sigue.innerHTML = '';
+    const it = ctx.setlist?.items[ctx.index + 1], s = it && store.song(it.songId);
+    if (!s) return;
+    const a = resolveArr(s, it.arrId), sabe = it.key || knowsKey(s);
+    sigue.append(h('button', { class: 'cn-rowbtn', onclick: () => go(1) }, h('div', {}, h('small', {}, 'Sigue'), h('b', {}, s.title || 'Sin título'), it.note ? h('small', { class: 'cn-wraptext' }, it.note) : null),
+      sabe ? h('span', { class: 'cn-keybadge' }, formatKey(app.tonos.get(it.id) || it.key || a.key || s.key, notation())) : null, icon('chevR', 18)));
+  }
+
   // ---- Barra superior
   const back = iconBtn('back', 'Volver', () => (ctx.setlist ? app.nav(`/set/${ctx.setlist.id}`) : history.length > 1 ? history.back() : app.nav('/')));
   const pos = h('span', { class: 'cn-pos' });
@@ -144,6 +160,8 @@ export function songView(app, id, ctx = {}) {
 
   // ---- Scroll automático
   let raf = 0, scrolling = false, pos0 = 0, last = 0;
+  /** Con la duración anotada, la letra llega al final junto con la canción; si no, la velocidad de este teléfono. */
+  const velocidad = () => (song.dur > 0 ? Math.max(2, (scroller.scrollHeight - scroller.clientHeight) / song.dur) : store.settings().scrollSpeed);
   function toggleScroll(force) {
     scrolling = force ?? !scrolling;
     scrollBtn.innerHTML = ''; scrollBtn.append(icon(scrolling ? 'pause' : 'play'));
@@ -153,7 +171,7 @@ export function songView(app, id, ctx = {}) {
     pos0 = scroller.scrollTop; last = performance.now();
     const loop = (t) => {
       const dt = (t - last) / 1000; last = t;
-      pos0 += store.settings().scrollSpeed * dt; scroller.scrollTop = pos0;
+      pos0 += velocidad() * dt; scroller.scrollTop = pos0;
       if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) { toggleScroll(false); return; }
       raf = requestAnimationFrame(loop);
     };
@@ -223,6 +241,7 @@ export function songView(app, id, ctx = {}) {
     const dots = h('div', { class: 'cn-dots' });
     const render = () => {
       body.innerHTML = '';
+      body.append(h('button', { class: 'cn-btn', onclick: () => { hoja.close(); afinadorSheet(app); } }, icon('mic', 18), 'Afinador'));
       dots.innerHTML = ''; for (let i = 0; i < m.beats; i++) dots.append(h('i', { class: 'cn-dot' }));
       m.onBeat = (i) => { dots.childNodes.forEach((d, j) => d.classList.toggle('on', j === i)); };
       body.append(
@@ -236,11 +255,22 @@ export function songView(app, id, ctx = {}) {
         h('div', { class: 'cn-card' }, h('b', {}, 'Pad de fondo'), h('p', { class: 'cn-muted' }, `Suena en el tono ${formatKey(key, notation())} y cambia solo con un cruce suave cuando cambias de tono o de canción.`),
           h('div', { class: 'cn-row between' }, h('button', { class: 'cn-btn ' + (pad.on ? 'danger' : 'primary'), onclick: () => { pad.on ? pad.stop() : pad.start(key); render(); } }, pad.on ? 'Apagar pad' : 'Encender pad'),
             h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: pad.volume, 'aria-label': 'Volumen del pad', oninput: (e) => pad.setVolume(+e.target.value) }))),
-        h('div', { class: 'cn-card' }, h('b', {}, 'Velocidad del scroll'),
-          h('input', { type: 'range', min: 8, max: 90, step: 1, value: store.settings().scrollSpeed, 'aria-label': 'Velocidad de scroll', oninput: (e) => store.setSetting('scrollSpeed', +e.target.value) })));
+        h('div', { class: 'cn-card' }, h('b', {}, 'Scroll automático'),
+          h('div', { class: 'cn-row between' }, h('span', {}, 'Duración de la canción'), h('input', { class: 'cn-dur', type: 'text', inputmode: 'numeric', placeholder: '4:30', 'aria-label': 'Duración, minutos y segundos', value: durTexto(song.dur),
+            onchange: (e) => { const d = leerDur(e.target.value); if (d == null) { app.toast('Escríbela así: 4:30'); return; } if (d) song.dur = d; else delete song.dur; store.saveSong(song); app.toast(d ? 'Duración guardada para todos' : 'Duración quitada'); render(); } })),
+          h('p', { class: 'cn-muted' }, song.dur ? 'La letra avanza sola y llega al final junto con la canción.' : 'Si la anotas, la letra avanza justo a ese ritmo. Sin duración usa esta velocidad:'),
+          song.dur ? null : h('input', { type: 'range', min: 8, max: 90, step: 1, value: store.settings().scrollSpeed, 'aria-label': 'Velocidad de scroll', oninput: (e) => store.setSetting('scrollSpeed', +e.target.value) })));
     };
     render();
-    sheet(root, { title: 'Metrónomo, pad y scroll', content: body, onClose: () => { if (!m.running) m.onBeat = null; } });
+    const hoja = sheet(root, { title: 'Metrónomo, pad y scroll', content: body, onClose: () => { if (!m.running) m.onBeat = null; } });
+  }
+
+  /** Apunte de cada músico («aquí entro yo»): no se comparte. */
+  function openNota() {
+    const t = h('textarea', { rows: 5, maxlength: 1000, value: store.settings().misNotas?.[id] || '', placeholder: 'Ej. Entro en el segundo verso. En el puente, solo bajo y voz.' });
+    const guardar = () => { const m = { ...store.settings().misNotas }; if (t.value.trim()) m[id] = t.value.trim(); else delete m[id]; store.setSetting('misNotas', m); };
+    sheet(root, { title: 'Mi nota', onClose: () => { guardar(); draw(); }, content: h('div', { class: 'cn-stack' }, field('Solo la ves tú, en este teléfono', t)) });
+    t.addEventListener('input', guardar);
   }
 
   function openMore() {
@@ -248,6 +278,7 @@ export function songView(app, id, ctx = {}) {
       title: song.title,
       content: h('div', { class: 'cn-list' },
         menu('edit', 'Editar canción', () => app.nav(`/song/${id}/edit`)),
+        menu('edit', 'Mi nota para esta canción', () => openNota()),
         menu('book', 'Agregar partitura', () => addScoreSheet(app, { songId: song.id })),
         menu('cal', 'Añadir a un servicio', () => addToSetlistSheet(app, song.id)),
         menu('copy', 'Copiar con acordes (texto)', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copyText(toPlainChart(c)); app.toast('Copiada'); }),
@@ -315,12 +346,15 @@ export function songView(app, id, ctx = {}) {
   if (sec != null) requestAnimationFrame(() => goSec(sec));
 
   // Teclado y pedal bluetooth (flechas / PageUp / PageDown / espacio)
+  const pagina = (d) => { const y = d * scroller.clientHeight * 0.85; if (scrolling) { pos0 = Math.max(0, scroller.scrollTop + y); scroller.scrollTop = pos0; } else scroller.scrollBy({ top: y, behavior: 'smooth' }); };
   const onKey = (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (ctx.setlist && (e.key === 'ArrowRight')) { e.preventDefault(); go(1); }
     else if (ctx.setlist && (e.key === 'ArrowLeft')) { e.preventDefault(); go(-1); }
-    else if (e.key === 'PageDown' || (!ctx.setlist && e.key === 'ArrowDown' && e.altKey)) { e.preventDefault(); scroller.scrollBy({ top: scroller.clientHeight * 0.85, behavior: 'smooth' }); }
-    else if (e.key === 'PageUp') { e.preventDefault(); scroller.scrollBy({ top: -scroller.clientHeight * 0.85, behavior: 'smooth' }); }
+    else if (ctx.setlist && e.key === 'PageDown' && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) { e.preventDefault(); if (!e.repeat) go(1); } // pedal: al final, pasa a la siguiente
+    else if (ctx.setlist && e.key === 'PageUp' && scroller.scrollTop <= 4) { e.preventDefault(); if (!e.repeat) go(-1); }
+    else if (e.key === 'PageDown' || (!ctx.setlist && e.key === 'ArrowDown' && e.altKey)) { e.preventDefault(); pagina(1); }
+    else if (e.key === 'PageUp') { e.preventDefault(); pagina(-1); }
     else if (e.key === ' ') { e.preventDefault(); toggleScroll(); }
   };
   document.addEventListener('keydown', onKey);
@@ -332,11 +366,7 @@ export function songView(app, id, ctx = {}) {
       if (Math.abs(dx) > 90 && Math.abs(dy) < 50) go(dx < 0 ? 1 : -1);
     }, { passive: true });
   }
-  let lock = null;
-  // El sistema suelta la pantalla encendida al salir de la app: se pide de nuevo al volver.
-  let gone = false;
-  const awake = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {}); };
-  awake(); document.addEventListener('visibilitychange', awake);
-  app.onCleanup(() => { gone = true; document.removeEventListener('visibilitychange', awake); document.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); lock?.release?.().catch(() => {}); });
+  despierta(app);
+  app.onCleanup(() => { document.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); });
   return view;
 }

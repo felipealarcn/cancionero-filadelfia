@@ -47,6 +47,14 @@ export function icon(name, size = 20) {
 export const iconBtn = (name, label, onClick, cls = '') =>
   h('button', { class: 'cn-iconbtn ' + cls, 'aria-label': label, title: label, onclick: onClick }, icon(name));
 
+/** Pantalla encendida mientras se mira una canción o partitura. El sistema la suelta al salir de la app: se pide de nuevo al volver. */
+export function despierta(app) {
+  let lock = null, fuera = false;
+  const pedir = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => { if (fuera) l.release(); else lock = l; }).catch(() => {}); };
+  pedir(); document.addEventListener('visibilitychange', pedir);
+  app.onCleanup(() => { fuera = true; document.removeEventListener('visibilitychange', pedir); lock?.release?.().catch(() => {}); });
+}
+
 export function toast(root, msg) {
   const t = h('div', { class: 'cn-toast', role: 'status' }, msg);
   root.append(t);

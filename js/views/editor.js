@@ -37,7 +37,9 @@ export function editorView(app, id, startTab) {
 
   function finish() {
     guardar();
-    app.nav(`/song/${song.id}`);
+    // Vuelve a donde estaba (la canción o el servicio), sin dejar el editor en el camino.
+    if (app.anterior === `/song/${song.id}` || /^\/set\/[^/]+\/play\//.test(app.anterior || '')) history.back();
+    else app.reemplazar(`/song/${song.id}`);
   }
 
   // ---------- Datos
