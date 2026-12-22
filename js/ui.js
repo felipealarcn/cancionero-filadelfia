@@ -55,11 +55,13 @@ export function despierta(app) {
   app.onCleanup(() => { fuera = true; document.removeEventListener('visibilitychange', pedir); lock?.release?.().catch(() => {}); });
 }
 
-export function toast(root, msg) {
-  const t = h('div', { class: 'cn-toast', role: 'status' }, msg);
+/** accion: {texto, fn}, p. ej. «Deshacer». */
+export function toast(root, msg, accion) {
+  root.querySelectorAll('.cn-toast').forEach((x) => x.remove()); // uno a la vez
+  const t = h('div', { class: 'cn-toast' + (accion ? ' accion' : ''), role: 'status' }, msg, accion ? h('button', { onclick: () => { t.remove(); accion.fn(); } }, accion.texto) : null);
   root.append(t);
   requestAnimationFrame(() => t.classList.add('in'));
-  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, 2600);
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, accion ? 7000 : 2600);
 }
 
 /** Hoja inferior. content: nodo. Devuelve {close}. */

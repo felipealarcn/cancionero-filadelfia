@@ -24,6 +24,9 @@ export function editorView(app, id, startTab) {
   const luego = debounce(guardar, 350);
   const save = () => { sucio = true; luego(); };
   app.editando = () => sucio;
+  const nueva = !song.title.trim() && !song.sections.some((s) => s.text.trim());
+  // Se abrió directo en el editor y recién llegó la canción de la base: se muestra lo nuevo.
+  app.onCleanup(store.onRemote((claves) => { if (claves.has(`song:${id}`) && !sucio) setTimeout(() => app.recargar()); }));
   const body = h('div', { class: 'cn-scroll' });
   const n = () => store.settings().notation;
 
@@ -182,12 +185,12 @@ export function editorView(app, id, startTab) {
     body.append(h('div', { class: 'cn-page' }, h('p', { class: 'cn-muted' }, `Versión «${curArr.name}» en ${formatKey(chart.playKey, n())}`), renderChart(chart, { showChords: true })));
   }
 
-  function render() { copyDraws = []; drawTabs(); body.innerHTML = ''; ({ datos: renderDatos, letra: renderLetra, orden: renderOrden, vista: renderVista })[tab](); }
+  function render() { activeTa = null; copyDraws = []; drawTabs(); body.innerHTML = ''; ({ datos: renderDatos, letra: renderLetra, orden: renderOrden, vista: renderVista })[tab](); }
   const view = h('div', { class: 'cn-view cn-editor' }, top, tabs, body);
   render();
   app.onCleanup(() => {
     const empty = !song.title.trim() && !song.sections.some((s) => s.text.trim());
-    if (empty) store.removeSong(song.id); else guardar();
+    if (empty && nueva) store.removeSong(song.id); else guardar();
   });
   return view;
 }

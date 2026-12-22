@@ -40,7 +40,7 @@ Logo propio (vino #5b1a2b + crema #f6e3d8: una "C" con una nota), distinto al de
 
 ## Modelo de datos
 Canción: título, autor, tono original, bpm, compás, etiquetas, `sections[{id,name,text}]` y `arrangements[{name,key,capo,bpm,lead,notes,order:[{s,note}]}]`, `videos[{id,parte,vid,titulo,key,at,off}]` (`off` = quitado).
-Servicio: nombre, fecha, hora, lugar, notas, `items[{id,songId,arrId,key,keyAt,capo,note}]`, `quitados{itemId:fecha}` (para que no reaparezcan al juntar), `team[{pid,role,status}]`. Equipo: `people[{name,role,phone}]`.
+Servicio: nombre, fecha, hora, lugar, notas, `items[{id,songId,arrId,key,keyAt,capo,note}]`, `quitados{itemId:fecha}` (para que no reaparezcan al juntar), `orderAt` (último que ordenó la lista), `team[{pid,role,status}]`. Equipo: `people[{name,role,phone}]`.
 
 ## Pendiente / ideas
 Banda en vivo, proyección de letras para las pantallas, verificación en dispositivos reales.

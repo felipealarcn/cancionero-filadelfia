@@ -66,7 +66,7 @@ export function songView(app, id, ctx = {}) {
     title.textContent = song.title || 'Sin título';
     const meta = [song.artist, song.time].filter(Boolean).join(' · ');
     sub.textContent = meta;
-    keyChip.textContent = 'Tono ' + (knowsKey(song) || item?.key ? formatKey(key, s.notation) : '?');
+    keyChip.textContent = knowsKey(song) || item?.key || !mismo(key, deTodos()) ? 'Tono ' + formatKey(key, s.notation) : 'Elegir tono';
     capoChip.textContent = capo ? `Cejilla ${capo}` : 'Cejilla';
     capoChip.classList.toggle('on', !!capo);
     info.innerHTML = '';

@@ -29,7 +29,8 @@ export function mountCancionero(container, opts = {}) {
     root, store, metro: new Metronome(), pad: new Pad(), live: new EnVivo(), tonos: new Map(), // tonos que probé en un servicio y aún no guardo para todos
     nav: (path) => { const t = prefix + path; if (location.hash === t) route(); else location.hash = t; },
     reemplazar: (path) => location.replace(prefix + path), // sin dejar la pantalla actual en «Volver»
-    toast: (m) => toast(root, m),
+    recargar: () => route(),
+    toast: (m, accion) => toast(root, m, accion),
     confirm: (o) => confirmDialog(root, o),
     onCleanup: (fn) => cleanups.push(fn),
     applyTheme() { const t = store.settings().theme; root.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; },

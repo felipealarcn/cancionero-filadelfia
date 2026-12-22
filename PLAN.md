@@ -59,3 +59,9 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Datos: agregar canciones a un servicio desde dos teléfonos conserva ambas; borrar o importar ya no se lleva cambios ajenos, el equipo ni los videos; aviso si el teléfono no tiene espacio.
 - Pegar canciones: tono bien detectado con acordes raros, N.C., x2, «Intro: G D Em C».
 - Uso: volver desde el editor al servicio, metrónomo sin ráfagas ni sonando fuera de la canción, partituras con pantalla encendida, abre rápido con mala señal y se actualiza sola.
+
+## Hecho el 22/12/2026 (versión 1.5)
+- «Deshacer» al quitar una canción de un servicio y duración total de la música.
+- El orden de las canciones no se pierde si otro edita el servicio a la vez; restaurar un respaldo devuelve las canciones a sus servicios. Prueba al azar con tres teléfonos.
+- Los acordes puestos tocando la letra ya no se pueden perder al volver a «Escribir»; vaciar una canción existente no la borra.
+- La app ya no borra lo que otras apps del mismo sitio (filadelfia-web) guardan, y se repone sola si le borran lo suyo. Pendiente: corregir lo mismo en filadelfia-web (su `sw.js` borra todas las cachés ajenas).

@@ -62,11 +62,17 @@ export function combinar(tipo, gana, otra) {
   }
   if (tipo === 'setlist') {
     const o = new Map((otra.items || []).map((x) => [x.id, x]));
-    const items = gana.items.map((it) => { const b = o.get(it.id); return b && (b.keyAt || 0) > (it.keyAt || 0) ? { ...it, key: b.key, keyAt: b.keyAt, arrId: b.arrId } : it; });
+    const items = gana.items.map((it) => { const b = o.get(it.id); return b && (b.keyAt || 0) > (it.keyAt || 0) ? { ...it, key: b.key, keyAt: b.keyAt, arrId: b.arrId || '' } : it; });
     // Lo que el otro agregó también queda, salvo que alguien lo haya quitado a propósito.
     const quitados = { ...otra.quitados, ...gana.quitados }, ya = new Set(items.map((x) => x.id));
     const junta = items.filter((x) => !quitados[x.id]).concat((otra.items || []).filter((x) => x.id && !ya.has(x.id) && !quitados[x.id]));
-    return Object.keys(quitados).length ? { ...gana, items: junta, quitados } : { ...gana, items: junta };
+    // El orden es el del último que ordenó la lista, aunque el otro haya guardado otra cosa después.
+    const orden = Math.max(gana.orderAt || 0, otra.orderAt || 0);
+    if ((otra.orderAt || 0) > (gana.orderAt || 0)) {
+      const pos = new Map((otra.items || []).map((x, i) => [x.id, i]));
+      junta.sort((a, b) => (pos.get(a.id) ?? 1e6) - (pos.get(b.id) ?? 1e6));
+    }
+    return { ...gana, items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
   }
   return gana;
 }
@@ -76,7 +82,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => ['videos', 'items', 'quitados'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => ['videos', 'items', 'quitados', 'orderAt'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {
@@ -241,7 +247,8 @@ export class Store {
         }
       }
     };
-    // Importar a propósito algo borrado lo recupera.
+    // Importar a propósito algo borrado lo recupera, y también su lugar en los servicios.
+    const vuelven = new Set(b.songs.filter((s) => this.db.deleted[`song:${s.id}`]).map((s) => s.id));
     for (const [tipo, list] of [['song', b.songs], ['setlist', b.setlists], ['score', b.scores]]) {
       for (const it of list || []) {
         const k = `${tipo}:${it.id}`;
@@ -250,6 +257,15 @@ export class Store {
     }
     merge(this.db.songs, b.songs, 'songs');
     merge(this.db.setlists, b.setlists, 'setlists');
+    if (vuelven.size) for (const r of b.setlists) {
+      const l = this.setlist(r.id); if (!l || l === r) continue;
+      let n = 0;
+      r.items.forEach((it, i) => {
+        if (!vuelven.has(it.songId) || !l.quitados?.[it.id]) return;
+        l.items.splice(i, 0, { ...it, id: uid() }); n++; // id nuevo: el anterior quedó marcado como quitado
+      });
+      if (n) { l.orderAt = Date.now(); l.updatedAt = stamp(l.updatedAt); }
+    }
     merge(this.db.scores, (b.scores || []).filter((p) => isValid('score', p)), 'scores');
     merge(this.db.people, b.people, 'people');
     this._persist();

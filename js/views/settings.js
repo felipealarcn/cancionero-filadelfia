@@ -23,13 +23,13 @@ export function settingsView(app) {
         h('div', { class: 'cn-row wrap' },
           h('button', { class: 'cn-btn primary', onclick: () => download(`cancionero-filadelfia-${localISO()}.json`, JSON.stringify(store.exportAll(), null, 2), 'application/json') }, icon('download', 18), 'Descargar respaldo'),
           h('button', { class: 'cn-btn', onclick: () => file.click() }, icon('upload', 18), 'Importar archivos'), file)),
-      sect('Importar con enlace', h('p', { class: 'cn-muted' }, 'La app instalada y Safari guardan datos por separado. Si te pasaron un enlace de canciones, pégalo aquí para importarlo dentro de esta app.'),
+      sect('Importar con enlace', h('p', { class: 'cn-muted' }, 'Si te pasaron un enlace de canciones, pégalo aquí y toca Importar.'),
         linkBox(app)),
       sect('Datos', h('div', { class: 'cn-row wrap' },
         h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
         h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${store.pending().length} cambio(s) que aún no se suben y se perderían. Conéctate a internet antes. ` : '') + 'Se vacía solo este teléfono, incluido el equipo. Las canciones y servicios compartidos vuelven a bajar.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Cancionero vaciado'); } } }, 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../assets/logo.svg', import.meta.url).href, alt: 'Iglesia Bautista Filadelfia' }),
-        h('p', { class: 'cn-muted' }, 'Cancionero del equipo de alabanza. Funciona sin internet una vez abierta. Pensada para integrarse después en la app de la iglesia (ver docs/INTEGRACION.md). Versión 1.4.')))));
+        h('p', { class: 'cn-muted' }, 'Cancionero del equipo de alabanza. Funciona sin internet una vez abierta. Versión 1.5.')))));
 }
 
 function syncBox(app) {

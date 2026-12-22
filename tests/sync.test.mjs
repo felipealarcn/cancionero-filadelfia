@@ -97,7 +97,7 @@ const { agregarVideo, videosDe } = await import('../js/videos.js');
 async function dos() {
   const api = fakeApi(), a = await phone(), b = await phone();
   const s1 = a.saveSong(blankSong({ title: 'Una' })), s2 = a.saveSong(blankSong({ title: 'Dos' }));
-  a.newSetlist({ id: 'L', name: 'Culto', items: [{ id: 'i1', songId: s1.id, key: '' }, { id: 'i2', songId: s2.id, key: '' }] });
+  a.newSetlist({ id: 'L', name: 'Culto', items: [{ id: 'i1', songId: s1.id, key: '', arrId: '' }, { id: 'i2', songId: s2.id, key: '', arrId: '' }] });
   await syncOnce(a, api); await syncOnce(b, api);
   return { api, a, b, id: s1.id };
 }
@@ -192,4 +192,41 @@ test('un respaldo incompleto se completa en vez de romper la app', async () => {
   s.importBundle({ kind: 'cancionero', songs: [{ id: 'o', title: 'Vieja' }, null, { id: 'x' }], setlists: [{ id: 'z' }] });
   knowsKey(s.song('o')); assert.ok(resolveArr(s.song('o'))); assert.equal(s.songs().length, 1); assert.equal(s.pending().length, 2);
   s.removeSong('o');
+});
+
+test('ordenar en un teléfono y editar en otro: se conserva el orden y el nombre', async () => {
+  const { api, a, b } = await dos();
+  const lb = b.setlist('L'); lb.items.reverse(); lb.orderAt = Date.now(); b.saveSetlist(lb);
+  await new Promise((r) => setTimeout(r, 3)); const la = a.setlist('L'); la.name = 'Otro'; a.saveSetlist(la);
+  await rondas(api, a, b);
+  for (const t of [a, b]) { assert.equal(t.setlist('L').name, 'Otro'); assert.deepEqual(t.setlist('L').items.map((x) => x.id), ['i2', 'i1']); }
+});
+test('restaurar un respaldo devuelve la canción a su servicio, también en el otro teléfono', async () => {
+  const { api, a, b, id } = await dos();
+  const r = JSON.parse(JSON.stringify(a.exportAll())); a.removeSong(id); await rondas(api, a, b);
+  assert.equal(b.setlist('L').items.length, 1);
+  a.importBundle(r); await rondas(api, a, b);
+  for (const t of [a, b]) assert.equal(t.setlist('L').items[0].songId, id);
+});
+test('tres teléfonos haciendo de todo en cualquier orden terminan iguales y se quedan quietos', async () => {
+  const { quitarItems } = await import('../js/store.js');
+  for (let semilla = 1; semilla <= (+process.env.SEMILLAS || 60); semilla++) {
+    let x = semilla * 7919; const azar = (n) => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor(x / 65536) % n; };
+    const { api, a, b, id } = await dos(); const c = await phone(); await syncOnce(c, api);
+    const T = [a, b, c]; let n = 0;
+    for (let p = 0; p < 25; p++) {
+      const t = T[azar(3)], l = t.setlist('L'), que = azar(7);
+      if (que === 0) l.items.push({ id: `n${semilla}-${n++}`, songId: id, key: '', arrId: '' });
+      else if (que === 1 && l.items.length) { const q = l.items[azar(l.items.length)]; quitarItems(l, (y) => y === q); }
+      else if (que === 2) { l.items.reverse(); l.orderAt = Date.now() + p; }
+      else if (que === 3 && l.items.length) { const q = l.items[azar(l.items.length)]; q.key = 'ABCDE'[azar(5)]; q.keyAt = Date.now() + p; }
+      else if (que === 4) l.name = `N${p}`;
+      else { await syncOnce(t, api, { pull: azar(3) > 0 }); continue; }
+      t.saveSetlist(l);
+    }
+    for (let i = 0; i < 6; i++) for (const t of T) await syncOnce(t, api);
+    const ver = (t) => { const { team, ...l } = t.setlist('L'); return revuelto(l); };
+    assert.deepEqual(ver(b), ver(a), `semilla ${semilla}`); assert.deepEqual(ver(c), ver(a), `semilla ${semilla}`);
+    assert.equal(T.reduce((s, t) => s + t.pending().length, 0), 0, `semilla ${semilla}`);
+  }
 });

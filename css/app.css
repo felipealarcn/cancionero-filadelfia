@@ -330,3 +330,6 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-afi-error:empty { display: none; }
 .cn-afi-privado { font-size: 13px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .cn-afi-aguja { transition: none; } }
+
+.cn-toast.accion { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 4px 6px 4px 16px; width: max-content; max-width: 92%; }
+.cn-toast.accion button { background: none; border: 0; color: #f3b9c9; font-weight: 800; min-height: 44px; padding: 0 12px; cursor: pointer; flex: none; }

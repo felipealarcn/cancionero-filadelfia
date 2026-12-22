@@ -4,6 +4,7 @@ import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto } from '../historial.js';
 import { uid } from '../chordpro.js';
+import { durTexto } from '../duracion.js';
 import { localISO } from '../dates.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { buildChart, renderChart } from '../chart.js';
@@ -140,9 +141,18 @@ export function setlistView(app, id) {
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
         h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
         h('button', { class: 'cn-keybadge btn', 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || '?'),
-        iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => { quitarItems(l, (x) => x === it); store.saveSetlist(l); draw(); })));
+        iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
+          quitarItems(l, (x) => x === it); store.saveSetlist(l); draw();
+          app.toast(`Quitaste «${s.title}»`, { texto: 'Deshacer', fn: () => {
+            const v = store.setlist(l.id); if (!v) return;
+            v.items.splice(Math.min(i, v.items.length), 0, { ...it, id: uid() }); v.orderAt = Date.now(); store.saveSetlist(v); if (body.isConnected) draw();
+          } });
+        })));
     });
     songs.append(h('button', { class: 'cn-btn', onclick: () => pickSongsSheet(app, l, draw) }, icon('plus', 18), 'Agregar canciones'));
+    // Cuánto dura la música, con las canciones que tienen la duración anotada.
+    const cs = l.items.map((x) => store.song(x.songId)).filter(Boolean), con = cs.filter((x) => x.dur > 0);
+    if (con.length) songs.append(h('p', { class: 'cn-muted' }, `Duración: ${durTexto(con.reduce((a, x) => a + x.dur, 0))}${con.length < cs.length ? ` (falta anotarla en ${cs.length - con.length})` : ''}`));
     page.append(songs);
     if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/ensayar`) }, icon('play'), h('div', {}, h('b', {}, 'Para ensayar'), h('small', { class: 'cn-wraptext' }, 'Los videos de estas canciones para voces, guitarra, bajo, batería y teclado')), icon('chevR', 18)));
 
@@ -157,7 +167,7 @@ export function setlistView(app, id) {
         iconBtn('wa', 'Enviar convocatoria por WhatsApp', () => wa(p, t)), iconBtn('x', 'Quitar', () => { l.team = l.team.filter((x) => x !== t); store.saveSetlist(l); draw(); })));
     });
     if (l.team.length) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
-      h('small', { class: 'cn-muted' }, 'Por ahora el estado se marca a mano; cuando haya sincronización cada uno podrá confirmar solo.')));
+      h('small', { class: 'cn-muted' }, 'El estado lo marcas tú según te respondan.')));
     page.append(team);
     body.append(page);
   }
@@ -170,13 +180,13 @@ export function setlistView(app, id) {
     b.className = 'cn-btn sm cn-livebtn' + (s.on ? ' live' : '') + (s.warn ? ' warn' : ''); b.innerHTML = ''; b.append(icon('live', 16), s.text);
   }
   app.onCleanup(app.live.on(() => { const b = body.querySelector('.cn-livebtn'); if (b) paintLive(b); }));
-  function mv(i, d) { const j = i + d; if (j < 0 || j >= l.items.length) return; [l.items[i], l.items[j]] = [l.items[j], l.items[i]]; store.saveSetlist(l); draw(); }
+  function mv(i, d) { const j = i + d; if (j < 0 || j >= l.items.length) return; [l.items[i], l.items[j]] = [l.items[j], l.items[i]]; l.orderAt = Date.now(); store.saveSetlist(l); draw(); }
 
   function convocatoria(p, t) {
     const when = [fmtDate(l.date), l.time && `a las ${l.time}`, l.place && `en ${l.place}`].filter(Boolean).join(' ');
     const hi = p ? `Hola ${p.name.split(' ')[0]}, ` : 'Hola equipo, ';
     const role = t?.role || p?.role;
-    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Respóndeme Sí o No 🙏`;
+    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Responde «Sí» o «No» a este mensaje 🙏`;
   }
   function wa(p, t) {
     const phone = (p.phone || '').replace(/[^\d]/g, '');
