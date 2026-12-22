@@ -26,7 +26,7 @@ export function libraryView(app) {
 
   function drawNext() {
     const t = localISO();
-    const next = [...store.setlists()].filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const next = [...store.setlists()].filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))[0];
     nextBox.innerHTML = '';
     if (!next) return;
     const team = next.team || [], yes = team.filter((x) => x.status === 'yes').length;
@@ -53,7 +53,7 @@ export function libraryView(app) {
     }
     let rows = all.filter((s) => (!tag || (tag === SIN ? !tieneAcordes(s) : (s.tags || []).includes(tag))) && (!q || norm([s.title, s.artist, ...(s.tags || [])].join(' ')).includes(q) || buscarEnLetra(s, q)));
     const last = (s) => uso.get(s.id)?.ultima || '';
-    rows.sort(sort === 'rest' ? (a, b) => last(a).localeCompare(last(b)) || a.title.localeCompare(b.title, 'es') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (a.key || '').localeCompare(b.key || '') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
+    rows.sort(sort === 'rest' ? (a, b) => last(a).localeCompare(last(b)) || a.title.localeCompare(b.title, 'es') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (knowsKey(a) ? a.key : 'Z').localeCompare(knowsKey(b) ? b.key : 'Z') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
     list.innerHTML = '';
     if (!all.length) {
       list.append(h('div', { class: 'cn-empty' }, icon('music', 40), h('h3', {}, 'Tu cancionero está vacío'), h('p', {}, 'Agrega tu primera canción, pega una con acordes o importa un archivo.'),

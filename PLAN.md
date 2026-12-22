@@ -76,3 +76,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Al terminar el modo en vivo, quien seguía ve si quedó en un tono distinto al del equipo y puede volver.
 - El pad y el metrónomo siguen sonando al abrir una partitura.
 - Reponer lo guardado sin conexión ya no se puede cortar a medias; importar archivos con partes sin identificador conserva la letra.
+
+## Hecho el 22/12/2026 (versión 1.8)
+- Dos servicios el mismo día se ordenan por hora; el encabezado cambia al cambiar la fecha.
+- Restaurar un respaldo devuelve el equipo convocado; duplicar un servicio conserva tu cejilla; al ordenar por tono, las canciones sin tono van al final.

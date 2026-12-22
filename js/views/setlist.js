@@ -39,7 +39,7 @@ export function setlistsView(app) {
   function draw() {
     const t = todayISO();
     const all = [...store.setlists()];
-    const up = all.filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+    const up = all.filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     const past = all.filter((l) => l.date < t).sort((a, b) => b.date.localeCompare(a.date));
     list.innerHTML = '';
     if (!all.length) { list.append(h('div', { class: 'cn-empty' }, icon('cal', 40), h('h3', {}, 'Aún no hay servicios'), h('p', {}, 'Arma la lista del próximo culto, elige el tono de cada canción y convoca a tu equipo.'), h('button', { class: 'cn-btn primary', onclick: create }, 'Nuevo servicio'))); return; }
@@ -122,13 +122,14 @@ export function setlistView(app, id) {
   const save = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
   const titleEl = h('div', { class: 'cn-title' });
 
+  const subEl = h('div', { class: 'cn-sub' });
   function draw() {
-    titleEl.textContent = l.name || 'Servicio';
+    titleEl.textContent = l.name || 'Servicio'; subEl.textContent = fmtDate(l.date);
     body.innerHTML = '';
     const page = h('div', { class: 'cn-page cn-stack' });
     page.append(h('div', { class: 'cn-card cn-stack' },
       field('Nombre', h('input', { value: l.name, oninput: (e) => { l.name = e.target.value; titleEl.textContent = l.name || 'Servicio'; save(); } })),
-      h('div', { class: 'cn-grid2' }, field('Fecha', h('input', { type: 'date', value: l.date, onchange: (e) => { l.date = e.target.value; save(); } })), field('Hora', h('input', { type: 'time', value: l.time || '', onchange: (e) => { l.time = e.target.value; save(); } }))),
+      h('div', { class: 'cn-grid2' }, field('Fecha', h('input', { type: 'date', value: l.date, onchange: (e) => { l.date = e.target.value; subEl.textContent = fmtDate(l.date); save(); } })), field('Hora', h('input', { type: 'time', value: l.time || '', onchange: (e) => { l.time = e.target.value; save(); } }))),
       field('Lugar', h('input', { value: l.place || '', placeholder: 'Templo', oninput: (e) => { l.place = e.target.value; save(); } })),
       field('Notas', h('textarea', { rows: 2, value: l.notes || '', placeholder: 'Ensayo a las 9:00, tema del culto…', oninput: (e) => { l.notes = e.target.value; save(); } }))));
 
@@ -217,7 +218,7 @@ export function setlistView(app, id) {
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
       row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = location.href.split('#')[0] + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: l.name, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
       row('book', 'Imprimir / guardar PDF', () => printSet(app, l)),
-      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; c.items.forEach((x) => { x.id = uid(); }); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); store.saveSetlist(c); app.nav(`/set/${c.id}`); }),
+      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); store.saveSetlist(c); app.nav(`/set/${c.id}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name}».`, ok: 'Eliminar', danger: true })) { store.removeSetlist(l.id); app.nav('/sets'); } }, true)) });
     function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   };
@@ -226,7 +227,7 @@ export function setlistView(app, id) {
     if (![...claves].some((k) => k === `setlist:${l.id}` || k.startsWith('song:'))) return;
     const y = body.scrollTop; draw(); body.scrollTop = y;
   }));
-  const view = h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Servicios', () => app.nav('/sets')), h('div', { class: 'cn-titlewrap' }, titleEl, h('div', { class: 'cn-sub' }, fmtDate(l.date))), iconBtn('more', 'Más opciones', menu)), body);
+  const view = h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Servicios', () => app.nav('/sets')), h('div', { class: 'cn-titlewrap' }, titleEl, subEl), iconBtn('more', 'Más opciones', menu)), body);
   draw();
   return view;
 }

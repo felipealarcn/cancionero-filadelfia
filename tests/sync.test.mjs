@@ -236,3 +236,10 @@ test('importar un archivo con partes sin id conserva la letra', async () => {
   t.importBundle({ kind: 'cancionero', songs: [{ id: 'sinid', title: 'X', sections: [{ name: 'Verso', text: '[G]hola' }] }] });
   const s = t.song('sinid'); assert.equal(s.sections[0].text, '[G]hola'); assert.ok(s.sections[0].id);
 });
+
+test('restaurar un respaldo devuelve el equipo de un servicio que ya bajó de la base', async () => {
+  const { a } = await dos();
+  const l = a.setlist('L'); l.team = [{ personId: 'p', role: 'Bajo', status: 'yes' }]; a.saveSetlist(l);
+  const r = JSON.parse(JSON.stringify(a.exportAll())); a.setlist('L').team = [];
+  a.importBundle(r); assert.equal(a.setlist('L').team[0].status, 'yes');
+});

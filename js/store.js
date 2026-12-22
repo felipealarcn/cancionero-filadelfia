@@ -245,7 +245,7 @@ export class Store {
           if (tipo === 'setlist' && !it.team?.length) n.team = mio.team || []; // los enlaces no traen el equipo
           if (key !== 'people' && difiere(n, it)) n.updatedAt = stamp(it.updatedAt);
           list[i] = n; res[key]++;
-        }
+        } else if (key === 'setlists' && !list[i].team?.length && it.team?.length) { list[i].team = it.team; res[key]++; } // la base no guarda el equipo: vuelve del respaldo
       }
     };
     // Importar a propósito algo borrado lo recupera, y también su lugar en los servicios.
