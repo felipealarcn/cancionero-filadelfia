@@ -230,3 +230,9 @@ test('tres teléfonos haciendo de todo en cualquier orden terminan iguales y se 
     assert.equal(T.reduce((s, t) => s + t.pending().length, 0), 0, `semilla ${semilla}`);
   }
 });
+
+test('importar un archivo con partes sin id conserva la letra', async () => {
+  const t = await phone();
+  t.importBundle({ kind: 'cancionero', songs: [{ id: 'sinid', title: 'X', sections: [{ name: 'Verso', text: '[G]hola' }] }] });
+  const s = t.song('sinid'); assert.equal(s.sections[0].text, '[G]hola'); assert.ok(s.sections[0].id);
+});

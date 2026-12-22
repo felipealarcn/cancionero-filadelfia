@@ -231,8 +231,9 @@ export class Store {
     const res = { songs: 0, setlists: 0, scores: 0, people: 0 };
     // Un respaldo viejo o incompleto no debe romper las pantallas.
     const lista = (x) => (Array.isArray(x) ? x : []).filter((y) => y && typeof y === 'object' && y.id);
+    const conId = (x) => lista((Array.isArray(x) ? x : []).map((y) => (y && typeof y === 'object' && !y.id ? { ...y, id: uid() } : y)));
     b = { ...b, people: lista(b.people), scores: lista(b.scores),
-      songs: lista(b.songs).filter((s) => typeof s.title === 'string').map((s) => blankSong({ ...s, sections: lista(s.sections).map((x) => ({ ...x, name: x.name || '', text: x.text || '' })), arrangements: lista(s.arrangements).map((a) => ({ ...a, order: Array.isArray(a.order) ? a.order : [] })), tags: Array.isArray(s.tags) ? s.tags : [], key: keyInfo(s.key) ? s.key : 'G', updatedAt: s.updatedAt || Date.now() })),
+      songs: lista(b.songs).filter((s) => typeof s.title === 'string').map((s) => blankSong({ ...s, sections: conId(s.sections).map((x) => ({ ...x, name: x.name || '', text: x.text || '' })), arrangements: conId(s.arrangements).map((a) => ({ ...a, order: Array.isArray(a.order) ? a.order : [] })), tags: Array.isArray(s.tags) ? s.tags : [], key: keyInfo(s.key) ? s.key : 'G', updatedAt: s.updatedAt || Date.now() })),
       setlists: lista(b.setlists).map((l) => ({ name: '', date: localISO(), time: '', place: '', notes: '', team: [], ...l, items: lista(l.items), updatedAt: l.updatedAt || Date.now() })) };
     if (mode === 'replace') { this.db.songs = []; this.db.setlists = []; this.db.scores = []; this.db.people = []; }
     const merge = (list, incoming, key) => {

@@ -127,7 +127,7 @@ export function songView(app, id, ctx = {}) {
   }
   function drawTono() {
     const t = deTodos();
-    tonoBar.hidden = mismo(key, t) || inLive('sigue');
+    tonoBar.hidden = mismo(key, t) || follows();
     if (tonoBar.hidden) return;
     const n = notation(), sabe = item?.key || knowsKey(song);
     tonoBar.innerHTML = '';
@@ -312,7 +312,7 @@ export function songView(app, id, ctx = {}) {
   };
   app.onCleanup(live.on((tipo) => {
     drawLive();
-    if (tipo === 'rol' || tipo === 'relevo' || tipo === 'fin') { sec = null; markSec(); }
+    if (tipo === 'rol' || tipo === 'relevo' || tipo === 'fin') { sec = null; markSec(); drawTono(); }
     if (tipo === 'rol' && inLive('dirige')) draw();
     if (tipo !== 'estado' || !follows()) return;
     const e = live.estado;
@@ -337,7 +337,7 @@ export function songView(app, id, ctx = {}) {
     }
     arr = resolveArr(song, item ? item.arrId : arr.id);
     const antes = compartido; compartido = deTodos();
-    if (mismo(antes, compartido) || inLive('sigue')) return;
+    if (mismo(antes, compartido) || follows()) return;
     const mio = item ? app.tonos.has(item.id) : !mismo(key, antes);
     if (!mio || mismo(key, compartido)) { key = compartido; if (item) app.tonos.delete(item.id); }
     app.toast(`Nuevo tono del equipo: ${formatKey(compartido, notation())}`);

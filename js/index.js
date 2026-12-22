@@ -86,7 +86,7 @@ export function mountCancionero(container, opts = {}) {
     const path = currentPath();
     if (path !== app.ruta) { app.anterior = app.ruta; app.ruta = path; }
     // Fuera de las canciones no hay cómo apagarlos.
-    if (!/^\/(song\/|set\/[^/]+\/play)/.test(path)) { app.metro.stop(); if (app.pad.on) app.pad.stop(); }
+    if (!/^\/(song\/|score\/|set\/[^/]+\/play)/.test(path)) { app.metro.stop(); if (app.pad.on) app.pad.stop(); }
     const seg = path.split('/').filter(Boolean);
     let view;
     if (!seg.length) view = libraryView(app);

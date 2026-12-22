@@ -71,3 +71,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - ChordPro: se exporta en el tono de la versión, los coros repetidos vuelven bien y se entienden las etiquetas nuevas. Se reconocen Cmi7, Co7 y C^7.
 - El pedal no actúa con una hoja abierta; «Deshacer» recupera la cejilla; mensajes de importación claros; botones legibles en oscuro y barra que cabe en 375 px.
 - Auditado: diagramas de guitarra y piano, cejilla y transposición suenan correctos. Por gusto se dejó F (y no E#) en F# mayor.
+
+## Hecho el 22/12/2026 (versión 1.7)
+- Al terminar el modo en vivo, quien seguía ve si quedó en un tono distinto al del equipo y puede volver.
+- El pad y el metrónomo siguen sonando al abrir una partitura.
+- Reponer lo guardado sin conexión ya no se puede cortar a medias; importar archivos con partes sin identificador conserva la letra.
