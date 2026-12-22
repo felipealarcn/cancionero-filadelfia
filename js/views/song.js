@@ -1,6 +1,6 @@
 import { h, icon, iconBtn, sheet, segmented, toggle, copyText, download, field } from '../ui.js';
 import { buildChart, renderChart } from '../chart.js';
-import { resolveArr } from '../store.js';
+import { resolveArr, knowsKey, setSongKey } from '../store.js';
 import { exportChordPro, toPlainChart } from '../chordpro.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, transposeKey, formatKey, diatonic, scaleNotes } from '../chords.js';
 import { TapTempo } from '../audio.js';
@@ -8,6 +8,11 @@ import { encodeShare } from '../store.js';
 import { addToSetlistSheet } from './setlist.js';
 import { addScoreSheet } from './scores.js';
 import { descargarTodas } from '../partituras.js';
+import { chordSheet } from './acorde.js';
+import { liveSheet, liveLabel } from './envivo.js';
+import { tieneAcordes } from '../historial.js';
+import { videosDe, idYouTube } from '../videos.js';
+import { videosSheet } from './videos.js';
 
 /** ctx: {setlist, index} cuando se abre desde un servicio (modo presentar). */
 export function songView(app, id, ctx = {}) {
@@ -17,8 +22,19 @@ export function songView(app, id, ctx = {}) {
   const item = ctx.setlist ? ctx.setlist.items[ctx.index] : null;
   let arr = resolveArr(song, item?.arrId);
   const S = store.settings();
-  let key = item?.key || arr.key || song.key;
-  let capo = item?.capo ?? arr.capo ?? 0;
+  // Tono del equipo (el guardado) y el mío: si pruebo otro, solo cambia aquí hasta guardarlo para todos.
+  const deTodos = () => item?.key || arr.key || song.key;
+  const mismo = (a, b) => keyInfo(a)?.semi === keyInfo(b)?.semi;
+  let key = (item && app.tonos.get(item.id)) || deTodos();
+  // La cejilla es de cada guitarrista: en un servicio se recuerda solo en este teléfono.
+  let capo = (item && S.cejillas?.[item.id]) ?? item?.capo ?? arr.capo ?? 0;
+  const setCapo = (n) => { capo = Math.min(11, Math.max(0, n)); if (item) store.setSetting('cejillas', { ...S.cejillas, [item.id]: capo }); draw(); };
+  const setKey = (k) => { key = k; if (item) { if (mismo(k, deTodos())) app.tonos.delete(item.id); else app.tonos.set(item.id, k); } draw(); };
+  const live = app.live;
+  const inLive = (rol) => !!item && live.rol === rol && live.setId === ctx.setlist.id;
+  const follows = () => inLive('sigue') && live.estado?.item === item.id;
+  if (follows()) key = live.estado.key;
+  let sec = follows() ? live.estado.sec : null; // sección marcada en vivo
   const notation = () => store.settings().notation;
 
   const title = h('div', { class: 'cn-title' });
@@ -34,7 +50,7 @@ export function songView(app, id, ctx = {}) {
 
   const applyPrefs = () => {
     const s = store.settings();
-    view.style.setProperty('--cn-fs', s.fontSize + 'px');
+    view.style.setProperty('--fs', s.fontSize + 'px');
     view.classList.toggle('cols2', s.columns === 2);
   };
 
@@ -46,7 +62,7 @@ export function songView(app, id, ctx = {}) {
     title.textContent = song.title || 'Sin título';
     const meta = [song.artist, song.time].filter(Boolean).join(' · ');
     sub.textContent = meta;
-    keyChip.textContent = 'Tono ' + formatKey(key, s.notation);
+    keyChip.textContent = 'Tono ' + (knowsKey(song) || item?.key ? formatKey(key, s.notation) : '?');
     capoChip.textContent = capo ? `Cejilla ${capo}` : 'Cejilla';
     capoChip.classList.toggle('on', !!capo);
     info.innerHTML = '';
@@ -56,11 +72,60 @@ export function songView(app, id, ctx = {}) {
     if (arr.lead) bits.push(h('span', { class: 'cn-tag' }, icon('mic', 14), arr.lead));
     const bpm = arr.bpm || song.bpm;
     if (bpm) bits.push(h('span', { class: 'cn-tag' }, `♩ ${bpm}`));
+    if (/^https?:\/\//i.test(song.link || '') && !idYouTube(song.link)) bits.push(h('a', { class: 'cn-tag', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 14), 'Escuchar'));
+    const nv = videosDe(song).length;
+    bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Videos · ${nv}` : 'Agregar video'));
     info.append(...bits);
+    if (!tieneAcordes(song) && song.sections.length) info.append(h('div', { class: 'cn-notebox cn-row between wrap' }, h('p', {}, 'Todavía no tiene acordes.'),
+      h('button', { class: 'cn-btn sm', onclick: () => app.nav(`/song/${id}/edit/letra`) }, icon('edit', 16), 'Poner acordes')));
     const note = [item?.note, arr.notes, song.notes].filter(Boolean);
     if (s.showNotes && note.length) info.append(h('div', { class: 'cn-notebox' }, note.map((n) => h('p', {}, n))));
     if (app.pad.on) app.pad.start(key);
     posLabel();
+    drawMap(chart); drawTono();
+    if (inLive('dirige') && (live.estado?.item !== item.id || live.estado.key !== key)) live.publicar({ item: item.id, key, sec });
+  }
+
+  // ---- Mapa de la canción: tocar una parte salta a ella; si dirijo en vivo, lleva a todos
+  const map = h('div', { class: 'cn-map', role: 'navigation', 'aria-label': 'Partes de la canción' });
+  const secEl = (i) => chartHost.querySelector(`.cn-sec[data-idx="${i}"]`);
+  function drawMap(chart) {
+    map.innerHTML = '';
+    map.hidden = chart.sections.length < 2;
+    chart.sections.forEach((s) => map.append(h('button', { class: 'cn-mapbtn', 'data-idx': s.idx, onclick: () => { if (inLive('dirige')) live.publicar({ sec: s.idx }); if (inLive('dirige')) sec = s.idx; markSec(); goSec(s.idx); } }, s.label)));
+    markSec();
+  }
+  function markSec() {
+    const on = inLive('dirige') || inLive('sigue') ? sec : null;
+    view.querySelectorAll('.cn-mapbtn, .cn-sec').forEach((e) => e.classList.toggle('now', on != null && +e.dataset.idx === on));
+    const b = on == null ? null : map.querySelector('.now');
+    if (b) map.scrollTo({ left: b.offsetLeft - map.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' });
+  }
+  function goSec(i) {
+    let el = secEl(i); if (!el) return;
+    // Una repetición muestra solo el título: se va a donde está la letra completa.
+    if (el.classList.contains('collapsed')) { const o = arr.order[i]?.s; const first = arr.order.findIndex((x) => x.s === o); el = secEl(first) || el; }
+    toggleScroll(false);
+    scroller.scrollTo({ top: el.offsetTop - scroller.offsetTop - 8, behavior: 'smooth' });
+  }
+
+  // ---- Tono sin guardar: siempre a la vista
+  const tonoBar = h('div', { class: 'cn-tonobar', role: 'status' });
+  function guardarTono() {
+    if (item) { item.key = key; item.keyAt = Date.now(); if (arr.id !== resolveArr(song, item.arrId).id) item.arrId = arr.id; app.tonos.delete(item.id); store.saveSetlist(ctx.setlist); }
+    else { if (!tieneAcordes(song)) setSongKey(song, key); arr.key = key; song.keyOk = true; store.saveSong(song); }
+    app.sync?.schedule(0);
+    app.toast(navigator.onLine === false ? 'Guardado. Le llegará a todos cuando vuelva la señal' : `Tono ${formatKey(key, notation())} para todos${item ? ' en este servicio' : ''}`);
+  }
+  function drawTono() {
+    const t = deTodos();
+    tonoBar.hidden = mismo(key, t) || inLive('sigue');
+    if (tonoBar.hidden) return;
+    const n = notation(), sabe = item?.key || knowsKey(song);
+    tonoBar.innerHTML = '';
+    tonoBar.append(h('span', {}, h('b', {}, `Estás en ${formatKey(key, n)}`), inLive('dirige') ? ' · lo ven quienes te siguen' : ' · solo lo ves tú'),
+      h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', onclick: () => setKey(t) }, sabe ? `Volver a ${formatKey(t, n)}` : 'Deshacer'),
+        h('button', { class: 'cn-btn primary sm', onclick: guardarTono }, 'Guardar para todos')));
   }
 
   // ---- Barra superior
@@ -71,7 +136,7 @@ export function songView(app, id, ctx = {}) {
     iconBtn('edit', 'Editar', () => app.nav(`/song/${id}/edit`)), iconBtn('more', 'Más opciones', () => openMore()));
 
   // ---- Barra inferior
-  const step = (d) => { key = transposeKey(key, d); draw(); };
+  const step = (d) => setKey(transposeKey(key, d));
   const fs = (d) => { store.setSetting('fontSize', Math.min(44, Math.max(13, store.settings().fontSize + d))); applyPrefs(); };
   const bar = h('footer', { class: 'cn-bar' },
     iconBtn('minus', 'Bajar un semitono', () => step(-1)), keyChip, iconBtn('plus', 'Subir un semitono', () => step(1)), capoChip,
@@ -105,16 +170,16 @@ export function songView(app, id, ctx = {}) {
       body.innerHTML = '';
       const s = store.settings();
       const cur = keyInfo(key);
-      const grid = h('div', { class: 'cn-keygrid' }, list.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === cur.semi ? ' on' : ''), onclick: () => { key = k; draw(); render(); } }, formatKey(k, s.notation))));
+      const grid = h('div', { class: 'cn-keygrid' }, list.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === cur.semi ? ' on' : ''), onclick: () => { setKey(k); render(); } }, formatKey(k, s.notation))));
       const capoRow = h('div', { class: 'cn-row between' }, h('b', {}, 'Cejilla'),
-        h('div', { class: 'cn-stepper' }, iconBtn('minus', 'Menos', () => { capo = Math.max(0, capo - 1); draw(); render(); }), h('span', {}, capo || 'Sin'), iconBtn('plus', 'Más', () => { capo = Math.min(11, capo + 1); draw(); render(); })));
+        h('div', { class: 'cn-stepper' }, iconBtn('minus', 'Menos', () => { setCapo(capo - 1); render(); }), h('span', {}, capo || 'Sin'), iconBtn('plus', 'Más', () => { setCapo(capo + 1); render(); })));
       const shapes = transposeKey(key, -capo);
       const sc = diatonic(key, s.notation);
       const scale = h('div', { class: 'cn-scale' }, sc.map((d) => h('div', { class: 'cn-deg' }, h('small', {}, d.deg), h('b', {}, d.chord))));
       const save = h('button', { class: 'cn-btn primary', onclick: () => {
-        if (item) { item.key = key; item.capo = capo; store.saveSetlist(ctx.setlist); app.toast('Tono guardado en este servicio'); }
-        else { arr.key = key; arr.capo = capo; store.saveSong(song); app.toast('Tono guardado en esta versión'); }
-      } }, item ? 'Guardar en este servicio' : 'Guardar en esta versión');
+        if (!item) arr.capo = capo;
+        guardarTono(); render();
+      } }, 'Guardar tono para todos');
       body.append(
         h('p', { class: 'cn-muted' }, `Original en ${formatKey(song.key, s.notation)}. Tocas en ${formatKey(key, s.notation)}${capo ? ` con cejilla ${capo} (formas en ${formatKey(shapes, s.notation)})` : ''}.`),
         grid, capoRow,
@@ -144,13 +209,16 @@ export function songView(app, id, ctx = {}) {
   }
 
   function openVersions() {
-    const s = sheet(root, { title: 'Versiones', content: h('div', { class: 'cn-list' }, song.arrangements.map((a) => h('button', { class: 'cn-rowbtn' + (a.id === arr.id ? ' on' : ''), onclick: () => { arr = a; key = a.key || song.key; capo = a.capo || 0; draw(); s.close(); } },
+    const s = sheet(root, { title: 'Versiones', content: h('div', { class: 'cn-list' }, song.arrangements.map((a) => h('button', { class: 'cn-rowbtn' + (a.id === arr.id ? ' on' : ''), onclick: () => { arr = a; if (!item) capo = a.capo || 0; setKey(a.key || song.key); s.close(); } },
       h('div', {}, h('b', {}, a.name), h('small', {}, [formatKey(a.key || song.key, notation()), a.lead].filter(Boolean).join(' · '))), a.id === arr.id ? icon('check') : null))) });
   }
 
   function openTools() {
     const m = app.metro, pad = app.pad, tap = new TapTempo();
-    m.bpm = arr.bpm || song.bpm || m.bpm;
+    if (m.song !== song.id) {
+      m.song = song.id; m.setBpm(arr.bpm || song.bpm || m.bpm);
+      m.beats = parseInt(song.time, 10) || 4; if (m.beats === 12) m.beats = 6;
+    }
     const body = h('div', { class: 'cn-stack' });
     const dots = h('div', { class: 'cn-dots' });
     const render = () => {
@@ -161,9 +229,10 @@ export function songView(app, id, ctx = {}) {
         h('div', { class: 'cn-card' }, h('b', {}, 'Metrónomo'),
           h('div', { class: 'cn-row between' }, h('div', { class: 'cn-stepper' }, iconBtn('minus', 'Menos', () => { m.setBpm(m.bpm - 1); render(); }), h('span', { class: 'cn-bpm' }, m.bpm), iconBtn('plus', 'Más', () => { m.setBpm(m.bpm + 1); render(); })),
             h('button', { class: 'cn-btn', onclick: () => { const t = tap.tap(); if (t) { m.setBpm(t); render(); } } }, 'Tap tempo')),
-          h('div', { class: 'cn-row between' }, h('span', {}, 'Tiempos'), segmented([[3, '3'], [4, '4'], [6, '6']], m.beats, (v) => { m.beats = v; render(); })),
+          h('div', { class: 'cn-row between' }, h('span', {}, 'Tiempos'), segmented([[2, '2'], [3, '3'], [4, '4'], [6, '6']], m.beats, (v) => { m.beats = v; render(); })),
           dots,
-          h('button', { class: 'cn-btn ' + (m.running ? 'danger' : 'primary'), onclick: () => { m.running ? m.stop() : m.start(); render(); } }, m.running ? 'Detener' : 'Iniciar')),
+          h('button', { class: 'cn-btn ' + (m.running ? 'danger' : 'primary'), onclick: () => { m.running ? m.stop() : m.start(); render(); } }, m.running ? 'Detener' : 'Iniciar'),
+          m.bpm !== (arr.bpm || song.bpm) ? h('button', { class: 'cn-btn', onclick: () => { arr.bpm = m.bpm; song.bpm ||= m.bpm; store.saveSong(song); app.toast('Tempo guardado'); render(); } }, `Guardar ♩ ${m.bpm} en la canción`) : null),
         h('div', { class: 'cn-card' }, h('b', {}, 'Pad de fondo'), h('p', { class: 'cn-muted' }, `Suena en el tono ${formatKey(key, notation())} y cambia solo con un cruce suave cuando cambias de tono o de canción.`),
           h('div', { class: 'cn-row between' }, h('button', { class: 'cn-btn ' + (pad.on ? 'danger' : 'primary'), onclick: () => { pad.on ? pad.stop() : pad.start(key); render(); } }, pad.on ? 'Apagar pad' : 'Encender pad'),
             h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: pad.volume, 'aria-label': 'Volumen del pad', oninput: (e) => pad.setVolume(+e.target.value) }))),
@@ -191,19 +260,59 @@ export function songView(app, id, ctx = {}) {
   }
 
   // ---- Modo presentar (en un servicio)
+  let liveBtn = null;
   const nav = ctx.setlist ? h('div', { class: 'cn-playnav' },
-    h('button', { class: 'cn-btn', disabled: ctx.index === 0, onclick: () => go(-1) }, icon('chevL', 18), 'Anterior'),
-    h('button', { class: 'cn-btn', onclick: () => app.nav(`/set/${ctx.setlist.id}`) }, icon('list', 18), 'Lista'),
+    h('button', { class: 'cn-btn', disabled: ctx.index === 0, 'aria-label': 'Anterior', onclick: () => go(-1) }, icon('chevL', 18), h('span', { class: 'cn-wide' }, 'Anterior')),
+    (liveBtn = h('button', { class: 'cn-btn', onclick: () => liveSheet(app, ctx.setlist, () => ({ item: item.id, key, sec: null })) })),
     h('button', { class: 'cn-btn primary', disabled: ctx.index >= ctx.setlist.items.length - 1, onclick: () => go(1) }, 'Siguiente', icon('chevR', 18))) : null;
+  const navState = () => { if (nav) { nav.firstChild.disabled = ctx.index === 0; nav.lastChild.disabled = ctx.index >= ctx.setlist.items.length - 1; } };
   function go(d) {
     const i = ctx.index + d;
     if (i >= 0 && i < ctx.setlist.items.length) app.nav(`/set/${ctx.setlist.id}/play/${i}`);
   }
 
-  view.append(...[top, nav, scroller, bar].filter(Boolean));
-  app.onCleanup(store.on(draw));
+  const drawLive = () => {
+    if (!liveBtn) return;
+    const l = live.setId === ctx.setlist.id ? liveLabel(live) : { text: 'En vivo', on: false };
+    liveBtn.innerHTML = ''; liveBtn.append(icon('live', 18), l.text);
+    liveBtn.classList.toggle('live', l.on); liveBtn.classList.toggle('warn', !!l.warn);
+  };
+  app.onCleanup(live.on((tipo) => {
+    drawLive();
+    if (tipo === 'rol' || tipo === 'relevo' || tipo === 'fin') { sec = null; markSec(); }
+    if (tipo === 'rol' && inLive('dirige')) draw();
+    if (tipo !== 'estado' || !follows()) return;
+    const e = live.estado;
+    if (e.key !== key) { key = e.key; draw(); }
+    if (e.sec !== sec) { sec = e.sec; markSec(); if (sec != null) goSec(sec); }
+  }));
+  chartHost.addEventListener('click', (e) => {
+    const c = e.target.closest('.cn-ch');
+    if (c?.textContent.trim() && !store.settings().nashville) chordSheet(app, c.textContent.trim());
+  });
+
+  view.append(...[top, nav, map, tonoBar, scroller, bar].filter(Boolean));
+  drawLive();
+  // Llegó un cambio de otro teléfono: los objetos son los mismos, pero el orden, la versión o el tono pueden ser otros.
+  let compartido = deTodos();
+  app.onCleanup(store.onRemote((claves) => {
+    if (!store.song(id)) { app.toast('Alguien eliminó esta canción'); app.nav(ctx.setlist ? `/set/${ctx.setlist.id}` : '/'); return; }
+    if (item) {
+      const i = store.setlist(ctx.setlist.id)?.items.indexOf(item) ?? -1;
+      if (i < 0) { app.toast('Quitaron esta canción del servicio'); app.nav(`/set/${ctx.setlist.id}`); return; }
+      ctx.index = i; navState();
+    }
+    arr = resolveArr(song, item ? item.arrId : arr.id);
+    const antes = compartido; compartido = deTodos();
+    if (mismo(antes, compartido) || inLive('sigue')) return;
+    const mio = item ? app.tonos.has(item.id) : !mismo(key, antes);
+    if (!mio || mismo(key, compartido)) { key = compartido; if (item) app.tonos.delete(item.id); }
+    app.toast(`Nuevo tono del equipo: ${formatKey(compartido, notation())}`);
+  }));
+  app.onCleanup(store.on(() => { compartido = deTodos(); draw(); }));
   descargarTodas(store.scoresOf(song.id), app.cloud);
   applyPrefs(); draw();
+  if (sec != null) requestAnimationFrame(() => goSec(sec));
 
   // Teclado y pedal bluetooth (flechas / PageUp / PageDown / espacio)
   const onKey = (e) => {
@@ -224,7 +333,10 @@ export function songView(app, id, ctx = {}) {
     }, { passive: true });
   }
   let lock = null;
-  navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {});
-  app.onCleanup(() => { document.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); lock?.release?.().catch(() => {}); });
+  // El sistema suelta la pantalla encendida al salir de la app: se pide de nuevo al volver.
+  let gone = false;
+  const awake = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {}); };
+  awake(); document.addEventListener('visibilitychange', awake);
+  app.onCleanup(() => { gone = true; document.removeEventListener('visibilitychange', awake); document.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); lock?.release?.().catch(() => {}); });
   return view;
 }

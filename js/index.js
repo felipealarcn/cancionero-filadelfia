@@ -12,6 +12,8 @@ import { setlistsView, setlistView, teamView } from './views/setlist.js';
 import { settingsView } from './views/settings.js';
 import { scoresView, scoreView } from './views/scores.js';
 import { descargarTodas } from './partituras.js';
+import { EnVivo, canalRealtime } from './envivo.js';
+import { ensayarView } from './views/videos.js';
 
 export function mountCancionero(container, opts = {}) {
   const prefix = opts.hashPrefix ?? '#';
@@ -24,7 +26,7 @@ export function mountCancionero(container, opts = {}) {
 
   let cleanups = [];
   const app = {
-    root, store, metro: new Metronome(), pad: new Pad(),
+    root, store, metro: new Metronome(), pad: new Pad(), live: new EnVivo(), tonos: new Map(), // tonos que probé en un servicio y aún no guardo para todos
     nav: (path) => { const t = prefix + path; if (location.hash === t) route(); else location.hash = t; },
     toast: (m) => toast(root, m),
     confirm: (o) => confirmDialog(root, o),
@@ -44,10 +46,30 @@ export function mountCancionero(container, opts = {}) {
   // Con un almacenamiento propio (app anfitriona) no se usa la base de la app.
   const cloud = opts.cloud !== undefined ? opts.cloud : opts.storage ? null : remoto();
   app.cloud = cloud;
-  const busy = () => /^\/(song|set|score)\//.test(currentPath()) || !!root.querySelector('.cn-sheet');
-  if (cloud) app.sync = startSync(store, cloud, { busy, refresh: () => route() });
+  // Se puede recibir cambios mirando una canción o un servicio, pero no mientras alguien escribe o elige algo.
+  const enTexto = () => root.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'search';
+  const escribiendo = () => !!app.editando?.() || enTexto();
+  const busy = () => escribiendo() || /^\/song\/[^/]+\/edit/.test(currentPath()) || !!root.querySelector('.cn-sheet') || !!document.querySelector('.cn-print');
+  let avisos = null;
+  if (cloud) {
+    // refresh: se abrió un enlace directo a algo que aún no había bajado
+    app.sync = startSync(store, cloud, { busy, escribiendo, refresh: () => { if (main.querySelector('.cn-empty')) route(); }, onPushed: () => avisos?.enviar({ nuevo: true }) });
+    // Quien guarda algo avisa por aquí, y los demás lo bajan al instante (sin esto tardaría hasta 2 minutos).
+    avisos = (opts.canal || canalRealtime)('cancionero-cambios', { onMsg: () => app.sync.hayNuevo() });
+  }
   // Las partituras nuevas se bajan solas para tenerlas aunque después no haya señal.
   app.sync?.on((st) => { if (st.state === 'ok') descargarTodas(store.scores(), cloud); });
+
+  // En vivo: el que sigue va a la canción del que dirige mientras esté dentro de ese servicio.
+  app.live.on((tipo, v) => {
+    if (tipo === 'relevo') app.toast('Otra persona tomó la dirección: ahora la sigues');
+    if (tipo === 'fin') app.toast('Terminó el modo en vivo');
+    if (tipo !== 'estado' || v.rol !== 'sigue' || !currentPath().startsWith(`/set/${v.setId}`)) return;
+    const i = store.setlist(v.setId)?.items.findIndex((x) => x.id === v.estado.item) ?? -1;
+    if (i < 0) { app.toast('Esa canción aún no llega a este teléfono'); return; }
+    const dest = `/set/${v.setId}/play/${i}`;
+    if (currentPath() !== dest) app.nav(dest);
+  });
 
   let routeSeq = 0;
   async function route() {
@@ -55,19 +77,20 @@ export function mountCancionero(container, opts = {}) {
     await store.ready;
     if (mine !== routeSeq) return; // llegó una navegación más nueva
     cleanups.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); cleanups = [];
-    app.metro.onBeat = null;
+    app.metro.onBeat = null; app.editando = null;
     root.querySelectorAll('.cn-sheet, .cn-backdrop').forEach((n) => n.remove());
     const path = currentPath();
     const seg = path.split('/').filter(Boolean);
     let view;
     if (!seg.length) view = libraryView(app);
     else if (seg[0] === 'song' && seg[1] === 'new') { const id = newSongRoute(app); location.replace(prefix + `/song/${id}/edit`); return; }
-    else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1]);
+    else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1], seg[3]);
     else if (seg[0] === 'song') view = songView(app, seg[1]);
     else if (seg[0] === 'sets') view = setlistsView(app);
     else if (seg[0] === 'scores') view = scoresView(app);
     else if (seg[0] === 'score') view = scoreView(app, seg[1]);
     else if (seg[0] === 'set' && seg[2] === 'play') { const l = store.setlist(seg[1]); view = l && l.items[+seg[3]] ? songView(app, l.items[+seg[3]].songId, { setlist: l, index: +seg[3] }) : setlistView(app, seg[1]); }
+    else if (seg[0] === 'set' && seg[2] === 'ensayar') view = ensayarView(app, seg[1]);
     else if (seg[0] === 'set') view = setlistView(app, seg[1]);
     else if (seg[0] === 'team') view = teamView(app);
     else if (seg[0] === 'settings') view = settingsView(app);
@@ -86,7 +109,7 @@ export function mountCancionero(container, opts = {}) {
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => app.applyTheme());
   window.addEventListener('pagehide', () => store.flush());
   route();
-  return { app, store, navigate: app.nav, destroy() { app.sync?.stop(); window.removeEventListener('hashchange', route); root.remove(); } };
+  return { app, store, navigate: app.nav, destroy() { app.live.salir(); avisos?.cerrar(); app.sync?.stop(); window.removeEventListener('hashchange', route); root.remove(); } };
 }
 
 async function importView(app, code) {

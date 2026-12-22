@@ -199,3 +199,99 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-scorehost.zoom { align-items: flex-start; } .cn-scorehost.zoom .cn-scoreimg { width: 180%; max-width: none; }
 .cn-scorehost .cn-btn { color: #241619; background: #fff; border-color: #eadcd8; flex: none; align-self: center; }
 .cn-scorescroll:has(.zoom) { overflow: auto; }
+
+/* Mapa de la canción y modo en vivo */
+.cn-map { display: flex; gap: 6px; padding: 7px 12px; overflow-x: auto; scrollbar-width: none; background: var(--surface); border-bottom: 1px solid var(--line); position: relative; flex: none; }
+.cn-map[hidden] { display: none; }
+.cn-mapbtn { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 0 12px; min-height: 36px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; flex: none; }
+.cn-mapbtn.now { background: var(--brand); border-color: var(--brand); color: #fff; } .cn-app[data-theme="dark"] .cn-mapbtn.now { color: #150c0f; }
+.cn-sec.now { border-left: 4px solid var(--brand-2); padding-left: 10px; margin-left: -14px; }
+.cn-btn.live { background: var(--brand-2); border-color: var(--brand-2); color: #fff; } .cn-app[data-theme="dark"] .cn-btn.live { color: #150c0f; }
+.cn-btn.live.warn { background: var(--surface); color: var(--danger); border-color: var(--danger); } .cn-app[data-theme="dark"] .cn-btn.live.warn { color: var(--danger); }
+.cn-wraptext { white-space: normal !important; }
+.cn-keybadge.none { color: var(--muted); }
+.cn-chart-host .cn-ch { cursor: pointer; }
+.cn-diagrow { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+
+/* Acordes tocando la letra */
+/* Poner acordes tocando la letra */
+.cn-tap { display: flex; flex-direction: column; min-width: 0; }
+.cn-tap-lines { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 12px; }
+.cn-tap-line { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 4px; font-size: 18px; }
+.cn-tap-word { display: inline-flex; align-items: flex-end; max-width: 100%; }
+.cn-tap-sp { display: inline-block; min-width: .5em; white-space: pre-wrap; }
+.cn-tap .cn-tap-u { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 46px; min-width: 22px; margin: 0; padding: 2px 1px 4px; border: 0; border-bottom: 2px solid var(--line); border-radius: 4px 4px 0 0; background: transparent; cursor: pointer; }
+.cn-tap .cn-tap-u + .cn-tap-u { margin-left: 2px; }
+.cn-tap .cn-tap-u.on { background: var(--brand-soft); border-bottom-color: var(--chord); }
+.cn-tap-ch { color: var(--chord); font-weight: 800; font-size: .85em; line-height: 1.2; min-height: 1.2em; padding-right: 4px; white-space: pre; }
+.cn-tap-ly { line-height: 1.3; white-space: pre; }
+.cn-tap .cn-tap-end { min-height: 40px; margin-left: 8px; padding: 4px 10px; border: 1px dashed var(--line); border-radius: 10px; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.cn-tap .cn-tap-end.on { border: 1px solid var(--chord); background: var(--brand-soft); color: var(--chord); }
+.cn-tap-special { color: var(--muted); font-size: 14px; font-style: italic; white-space: pre-wrap; }
+.cn-tap-gap { height: 10px; }
+.cn-tap-empty { color: var(--muted); font-size: 14px; }
+
+.cn-tap-pal { position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 6px; padding: 8px 0 calc(env(safe-area-inset-bottom) * .35 + 8px); background: var(--bg); border-top: 1px solid var(--line); max-height: 60vh; overflow-y: auto; }
+.cn-tap-pal[hidden] { display: none; }
+.cn-tap-row { display: flex; gap: 6px; align-items: stretch; overflow-x: auto; flex: none; scrollbar-width: none; }
+.cn-tap .cn-tap-btn { display: inline-flex; flex: none; flex-direction: column; align-items: center; justify-content: center; min-width: 44px; min-height: 42px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 700; line-height: 1.15; cursor: pointer; white-space: nowrap; }
+.cn-tap .cn-tap-btn small { font-size: 10px; font-weight: 600; color: var(--muted); }
+.cn-tap [data-row="tono"] .cn-tap-btn { flex: 1 0 auto; min-width: 42px; padding-inline: 4px; color: var(--chord); font-weight: 800; }
+.cn-tap .cn-tap-btn.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.cn-tap .cn-tap-btn.on small { color: inherit; }
+.cn-app[data-theme="dark"] .cn-tap .cn-tap-btn.on { color: #150c0f; }
+.cn-tap .cn-tap-btn:disabled { opacity: .4; cursor: default; }
+.cn-tap .cn-tap-custom .cn-tap-input { flex: 1; width: auto; min-width: 0; min-height: 42px; box-shadow: none; }
+.cn-tap .cn-tap-custom .cn-tap-input:focus { border-color: var(--brand-2); box-shadow: none; outline: 2px solid var(--brand-2); outline-offset: -2px; }
+.cn-tap-error { color: var(--danger); font-size: 13px; }
+.cn-tap-error:empty { display: none; }
+.cn-tap .cn-tap-actions .cn-tap-done { margin-left: auto; }
+.cn-editor .cn-scroll { padding-bottom: 0; }
+.cn-tap .cn-tap-end { min-width: 40px; justify-content: center; }
+.cn-toolrow select { max-width: 108px; text-overflow: ellipsis; }
+
+/* Diagramas de acordes */
+.cn-diag-guitarra, .cn-diag-piano { display: block; max-width: 100%; height: auto; color: var(--text); font-family: var(--font); }
+.cn-diag-guitarra { width: 120px; }
+.cn-diag-piano { width: 260px; }
+@media (max-width: 480px) { .cn-playnav .cn-wide { display: none; } }
+.cn-card > .cn-btn + .cn-btn { margin: 8px 0 0 8px; }
+
+/* Tono que solo ve este teléfono */
+.cn-tonobar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--brand-soft); border-bottom: 1px solid var(--line); font-size: 14px; flex: none; }
+.cn-tonobar[hidden] { display: none; }
+
+/* Videos para ensayar */
+/* Videos para ensayar (js/views/videos.js) */
+.cn-vid-h4 { margin: 0 4px 6px; }
+.cn-vid-partes { position: relative; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.cn-vid-partes .cn-pill { flex: none; min-height: 40px; font-variant-numeric: tabular-nums; }
+.cn-vid-red { margin: 0; padding: 10px 12px; border: 1px solid var(--danger); border-radius: 12px; color: var(--danger); font-size: 14px; }
+.cn-vid-red[hidden], .cn-vid-acciones[hidden], .cn-vid-player:empty { display: none; }
+.cn-vid-player { position: sticky; top: 0; z-index: 4; background: var(--bg); padding: 4px 0; }
+.cn-vid-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; }
+@media (max-height: 500px) { .cn-vid-player { position: static; } }
+.cn-vid-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.cn-vid-acciones .cn-btn { flex: 1 1 auto; }
+.cn-vid-acciones .cn-vid-todas { flex-basis: 100%; }
+.cn-vid-lista { display: flex; flex-direction: column; gap: 10px; }
+.cn-vid-cancion { display: flex; flex-direction: column; gap: 8px; }
+.cn-app button.cn-vid-tocar { cursor: pointer; }
+.cn-vid-tocar { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.cn-vid-cab { display: flex; align-items: center; gap: 10px; }
+.cn-vid-cab b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cn-vid-enlace { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.cn-vid-thumb { flex: none; width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--brand-soft); }
+.cn-vid-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.cn-vid-info > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cn-vid-info small { color: var(--muted); }
+.cn-vid-cancion p { margin: 0; }
+.cn-vid-tono { color: var(--chord); font-weight: 700; font-size: 14px; }
+.cn-vid-falta { color: var(--muted); font-weight: 700; font-size: 14px; }
+.cn-vid-botones { gap: 8px; }
+.cn-vid-grupo { display: flex; flex-direction: column; gap: 8px; }
+.cn-vid-fila { display: flex; align-items: center; gap: 4px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.cn-vid-previa .cn-vid-thumb { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
+.cn-vid-previa:empty, .cn-vid-error:empty { display: none; }
+.cn-vid-error { margin: 0; color: var(--danger); font-size: 14px; }
+.cn-sheet.cn-vid-atras { z-index: 19; }

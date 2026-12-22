@@ -41,3 +41,14 @@ secuenciador de pistas (solo Pro), click.
 Núcleo sólido sin servidor + (a) agenda de servicios con músicos por instrumento, estado confirmado/pendiente/no puede y convocatoria por WhatsApp (wa.me; estados se marcan a mano hasta tener sync),
 (b) pads de fondo por tono (sintetizados con WebAudio, cruce suave al cambiar de tono) y metrónomo con tap tempo, (c) escala diatónica con grados I–VII en C D E / Do Re Mi.
 Banda en vivo (Supabase) y proyección quedan para después, con el almacenamiento ya desacoplado.
+
+## Hecho el 22/12/2026 (versión 1.3)
+Acordes tocando la letra (y copiar de un verso a otro), modo en vivo (dirigir/seguir canción, tono y parte), mapa de partes,
+diagramas de guitarra y piano, búsqueda por letra, última vez cantada, filtro «Sin acordes», guardar tempo, enlace «Escuchar».
+Sigue pendiente: proyección y que cada músico confirme desde su teléfono.
+
+### Tono del equipo y videos para ensayar (22/12/2026, también en la 1.3)
+- Tono: al probar otro aparece «Estás en E · solo lo ves tú», con «Guardar para todos» y «Volver a D». Lo guardado llega al instante a los demás teléfonos. La cejilla es personal.
+- Videos por parte en cada canción y pantalla «Para ensayar» en cada servicio: reproductor, lista en YouTube y compartir por WhatsApp.
+- El editor ya no guarda si no se cambió nada (antes podía pisar lo que otro acababa de guardar).
+- Por probar en un iPhone real: el reproductor y cómo abre la lista la app de YouTube.

@@ -4,12 +4,14 @@ import { Store, MemoryAdapter, blankSong } from '../js/store.js';
 import { syncOnce } from '../js/sync.js';
 
 // Base falsa con las mismas reglas que la real: gana el updated_at mayor y cada cambio toma un seq nuevo.
+// Como jsonb: devuelve los campos en otro orden.
+const revuelto = (v) => (Array.isArray(v) ? v.map(revuelto) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().reverse().map((k) => [k, revuelto(v[k])])) : v);
 function fakeApi() {
   const rows = new Map();
   let seq = 0;
   return {
     rows,
-    leer: async (desde) => structuredClone([...rows.values()].filter((r) => r.seq > desde).sort((a, b) => a.seq - b.seq)),
+    leer: async (desde) => structuredClone([...rows.values()].filter((r) => r.seq > desde).sort((a, b) => a.seq - b.seq).map(revuelto)),
     subir: async (items) => {
       for (const it of items) {
         const k = `${it.tipo}:${it.id}`;
@@ -88,4 +90,73 @@ test('vaciar un teléfono no borra la base', async () => {
   a.clearAll();
   await syncOnce(a, api);
   assert.equal(a.songs().length, 1);
+});
+
+// ---- Cambios simultáneos (22/12/2026)
+const { agregarVideo, videosDe } = await import('../js/videos.js');
+async function dos() {
+  const api = fakeApi(), a = await phone(), b = await phone();
+  const s1 = a.saveSong(blankSong({ title: 'Una' })), s2 = a.saveSong(blankSong({ title: 'Dos' }));
+  a.newSetlist({ id: 'L', name: 'Culto', items: [{ id: 'i1', songId: s1.id, key: '' }, { id: 'i2', songId: s2.id, key: '' }] });
+  await syncOnce(a, api); await syncOnce(b, api);
+  return { api, a, b, id: s1.id };
+}
+const rondas = async (api, ...t) => { for (let i = 0; i < 3; i++) for (const x of t) await syncOnce(x, api); };
+
+test('dos personas agregan video a la misma canción: quedan los dos en ambos teléfonos', async () => {
+  const { api, a, b, id } = await dos();
+  const sa = a.song(id), sb = b.song(id);
+  agregarVideo(sa, { parte: 'bajo', vid: 'jNQXAC9IVRw' }); a.saveSong(sa);
+  agregarVideo(sb, { parte: 'voces', vid: 'aqz-KE-bpKQ' }); b.saveSong(sb);
+  await rondas(api, a, b);
+  for (const t of [a, b]) assert.deepEqual(videosDe(t.song(id)).map((v) => v.parte).sort(), ['bajo', 'voces']);
+  assert.equal(a.pending().length + b.pending().length, 0);
+});
+test('un teléfono que sube sin haber bajado antes no borra el video del otro', async () => {
+  const { api, a, b, id } = await dos();
+  const sa = a.song(id); agregarVideo(sa, { parte: 'bajo', vid: 'jNQXAC9IVRw' }); a.saveSong(sa); await syncOnce(a, api);
+  const sb = b.song(id); sb.title = 'Una (editada)'; await new Promise((r) => setTimeout(r, 3)); b.saveSong(sb); await syncOnce(b, api, { pull: false });
+  await rondas(api, a, b);
+  for (const t of [a, b]) { assert.equal(t.song(id).title, 'Una (editada)'); assert.equal(videosDe(t.song(id)).length, 1); }
+});
+test('dos tonos cambiados a la vez en canciones distintas se conservan', async () => {
+  const { api, a, b } = await dos();
+  const la = a.setlist('L'), lb = b.setlist('L');
+  la.items[0].key = 'A'; la.items[0].keyAt = 10; a.saveSetlist(la);
+  lb.items[1].key = 'E'; lb.items[1].keyAt = 11; b.saveSetlist(lb);
+  await rondas(api, a, b);
+  for (const t of [a, b]) assert.deepEqual(t.setlist('L').items.map((i) => i.key), ['A', 'E']);
+});
+test('lo que está en pantalla sigue siendo el mismo objeto y se avisa qué llegó', async () => {
+  const { api, a, b } = await dos();
+  const lb = b.setlist('L'), it = lb.items[0]; let llego;
+  b.onRemote((k) => { llego = [...k]; });
+  const la = a.setlist('L'); la.items[0].key = 'A'; la.items[0].keyAt = 5; a.saveSetlist(la);
+  await rondas(api, a, b);
+  assert.equal(b.setlist('L'), lb); assert.equal(lb.items[0], it); assert.equal(it.key, 'A');
+  assert.deepEqual(llego, ['setlist:L']);
+});
+test('si alguien empieza a escribir mientras llega la respuesta, no se aplica ni se salta', async () => {
+  const { api, a, b, id } = await dos();
+  const s = a.song(id); s.title = 'Nueva'; a.saveSong(s); await syncOnce(a, api);
+  await syncOnce(b, api, { canApply: () => false });
+  assert.equal(b.song(id).title, 'Una');
+  await syncOnce(b, api); assert.equal(b.song(id).title, 'Nueva');
+});
+test('el aviso sale solo después de subir algo', async () => {
+  const { api, a, id } = await dos(); let n = 0; const onPushed = () => n++;
+  await syncOnce(a, api, { onPushed }); assert.equal(n, 0);
+  a.saveSong(a.song(id)); await syncOnce(a, api, { onPushed }); assert.equal(n, 1);
+  a.saveSong(a.song(id)); await assert.rejects(syncOnce(a, { ...api, subir: async () => { throw new Error('x'); } }, { onPushed })); assert.equal(n, 1);
+});
+
+test('los teléfonos se quedan quietos: después de juntar no siguen reenviando', async () => {
+  const { api, a, b, id } = await dos();
+  agregarVideo(a.song(id), { parte: 'bajo', vid: 'jNQXAC9IVRw' }); a.saveSong(a.song(id));
+  agregarVideo(b.song(id), { parte: 'voces', vid: 'aqz-KE-bpKQ' }); b.saveSong(b.song(id));
+  await rondas(api, a, b);
+  let subidas = 0; const espia = { ...api, subir: (x) => { subidas++; return api.subir(x); } };
+  let avisos = 0; a.onRemote(() => avisos++); b.onRemote(() => avisos++);
+  await rondas(espia, a, b);
+  assert.equal(subidas, 0); assert.equal(avisos, 0);
 });

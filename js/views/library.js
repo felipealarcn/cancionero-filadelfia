@@ -3,6 +3,8 @@ import { formatKey } from '../chords.js';
 import { newSongSheet } from './import.js';
 import { sampleSongs } from '../seed.js';
 import { localISO } from '../dates.js';
+import { knowsKey } from '../store.js';
+import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra } from '../historial.js';
 
 const MARK = (n = 30) => h('img', { class: 'cn-mark', src: new URL('../../assets/marca.svg', import.meta.url).href, width: n, height: n, alt: '' });
 
@@ -10,15 +12,17 @@ export function brandHeader(title, sub, actions) {
   return h('header', { class: 'cn-top home' }, MARK(), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
 }
 
+const SIN = '\0sin-acordes';
+
 export function libraryView(app) {
   const { store } = app;
   let q = '', tag = '', sort = 'title';
   const list = h('div', { class: 'cn-list songs' });
   const chips = h('div', { class: 'cn-chips' });
   const nextBox = h('div', { class: 'cn-nextwrap' });
-  const search = h('input', { type: 'search', placeholder: 'Buscar canción, autor o etiqueta', 'aria-label': 'Buscar', oninput: (e) => { q = norm(e.target.value); draw(); } });
+  const search = h('input', { type: 'search', placeholder: 'Título, autor o parte de la letra', 'aria-label': 'Buscar', oninput: (e) => { q = norm(e.target.value); draw(); } });
   const sortSel = h('select', { 'aria-label': 'Ordenar', onchange: (e) => { sort = e.target.value; draw(); } },
-    h('option', { value: 'title' }, 'A–Z'), h('option', { value: 'recent' }, 'Recientes'), h('option', { value: 'key' }, 'Tono'));
+    h('option', { value: 'title' }, 'A–Z'), h('option', { value: 'recent' }, 'Recientes'), h('option', { value: 'key' }, 'Tono'), h('option', { value: 'rest' }, 'Menos cantadas'));
 
   function drawNext() {
     const t = localISO();
@@ -37,14 +41,19 @@ export function libraryView(app) {
   function draw() {
     drawNext();
     const all = store.songs();
+    const today = localISO(), uso = usoDeCanciones(store.setlists(), today);
+    const sin = all.filter((s) => !tieneAcordes(s)).length;
+    if (tag === SIN && !sin) tag = '';
     const tags = [...new Set(all.flatMap((s) => s.tags || []))].sort();
     chips.innerHTML = '';
-    if (tags.length) {
+    if (tags.length || sin) {
       chips.append(h('button', { class: 'cn-pill' + (tag ? '' : ' on'), onclick: () => { tag = ''; draw(); } }, 'Todas'));
+      if (sin) chips.append(h('button', { class: 'cn-pill' + (tag === SIN ? ' on' : ''), onclick: () => { tag = tag === SIN ? '' : SIN; draw(); } }, `Sin acordes · ${sin}`));
       tags.forEach((t) => chips.append(h('button', { class: 'cn-pill' + (tag === t ? ' on' : ''), onclick: () => { tag = tag === t ? '' : t; draw(); } }, t)));
     }
-    let rows = all.filter((s) => (!tag || (s.tags || []).includes(tag)) && (!q || norm([s.title, s.artist, ...(s.tags || [])].join(' ')).includes(q)));
-    rows.sort(sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (a.key || '').localeCompare(b.key || '') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
+    let rows = all.filter((s) => (!tag || (tag === SIN ? !tieneAcordes(s) : (s.tags || []).includes(tag))) && (!q || norm([s.title, s.artist, ...(s.tags || [])].join(' ')).includes(q) || buscarEnLetra(s, q)));
+    const last = (s) => uso.get(s.id)?.ultima || '';
+    rows.sort(sort === 'rest' ? (a, b) => last(a).localeCompare(last(b)) || a.title.localeCompare(b.title, 'es') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (a.key || '').localeCompare(b.key || '') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
     list.innerHTML = '';
     if (!all.length) {
       list.append(h('div', { class: 'cn-empty' }, icon('music', 40), h('h3', {}, 'Tu cancionero está vacío'), h('p', {}, 'Agrega tu primera canción, pega una con acordes o importa un archivo.'),
@@ -54,9 +63,15 @@ export function libraryView(app) {
     }
     if (!rows.length) { list.append(h('div', { class: 'cn-empty' }, h('p', {}, 'Nada coincide con tu búsqueda.'))); return; }
     const n = store.settings().notation;
+    const detail = (s) => {
+      const hit = q && !norm(s.title).includes(q) && buscarEnLetra(s, q);
+      if (hit) return `«${hit}»`;
+      const u = uso.get(s.id);
+      return [s.artist, (s.tags || []).slice(0, 2).join(', '), u ? `cantada ${haceCuanto(u.ultima, today)}` : ''].filter(Boolean).join(' · ');
+    };
     rows.forEach((s) => list.append(h('a', { class: 'cn-songrow', href: `#/song/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/song/${s.id}`); } },
-      h('div', { class: 'cn-songinfo' }, h('b', {}, s.title || 'Sin título'), h('small', {}, [s.artist, (s.tags || []).slice(0, 2).join(', ')].filter(Boolean).join(' · '))),
-      h('span', { class: 'cn-keybadge' }, formatKey(s.key, n)), s.bpm ? h('small', { class: 'cn-bpmsm' }, `${s.bpm}`) : null)));
+      h('div', { class: 'cn-songinfo' }, h('b', {}, s.title || 'Sin título'), h('small', {}, detail(s))),
+      knowsKey(s) ? h('span', { class: 'cn-keybadge' }, formatKey(s.key, n)) : h('span', { class: 'cn-keybadge none', title: 'Falta el tono' }, '?'), s.bpm ? h('small', { class: 'cn-bpmsm' }, `${s.bpm}`) : null)));
   }
 
   const view = h('div', { class: 'cn-view' },

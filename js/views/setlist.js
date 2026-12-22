@@ -1,6 +1,8 @@
 import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, copyText, norm } from '../ui.js';
 import { brandHeader } from './library.js';
-import { resolveArr, encodeShare } from '../store.js';
+import { resolveArr, encodeShare, knowsKey } from '../store.js';
+import { liveSheet, liveLabel } from './envivo.js';
+import { usoDeCanciones, haceCuanto } from '../historial.js';
 import { uid } from '../chordpro.js';
 import { localISO } from '../dates.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
@@ -12,10 +14,14 @@ const todayISO = () => localISO();
 
 const itemKey = (song, item) => item.key || resolveArr(song, item.arrId).key || song.key;
 
+/** Tono para mostrar, o '' si nadie lo ha definido todavía. */
+const itemKeyText = (song, item, n) => (item.key || knowsKey(song) ? formatKey(itemKey(song, item), n) : '');
+const isLink = (u) => /^https?:\/\//i.test(u || '');
+
 export function setlistText(app, l) {
   const n = app.store.settings().notation;
   const lines = [`*${l.name || 'Servicio'}*`, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')];
-  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) lines.push(`${i + 1}. ${s.title} — ${formatKey(itemKey(s, it), n)}${it.note ? ` (${it.note})` : ''}`); });
+  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) { const k = itemKeyText(s, it, n); lines.push(`${i + 1}. ${s.title}${k ? ` — ${k}` : ''}${it.note ? ` (${it.note})` : ''}`); if (isLink(s.link)) lines.push(`   ${s.link}`); } });
   if (l.notes) lines.push('', l.notes);
   return lines.filter((x, i) => x || i > 1).join('\n');
 }
@@ -70,7 +76,7 @@ export function addToSetlistSheet(app, songId) {
 }
 
 function pickSongsSheet(app, l, onDone) {
-  const { store } = app; const chosen = new Set();
+  const { store } = app; const chosen = new Set(); const uso = usoDeCanciones(store.setlists(), localISO());
   const q = h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar', oninput: draw });
   const list = h('div', { class: 'cn-list pick' });
   function draw() {
@@ -79,7 +85,7 @@ function pickSongsSheet(app, l, onDone) {
     store.songs().filter((s) => !t || norm(s.title + ' ' + s.artist).includes(t)).sort((a, b) => a.title.localeCompare(b.title, 'es')).forEach((s) => {
       const on = chosen.has(s.id);
       list.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), onclick: () => { on ? chosen.delete(s.id) : chosen.add(s.id); draw(); } },
-        h('div', {}, h('b', {}, s.title), h('small', {}, [s.artist, formatKey(s.key, store.settings().notation)].filter(Boolean).join(' · '))), on ? icon('check') : null));
+        h('div', {}, h('b', {}, s.title), h('small', {}, [s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · '))), on ? icon('check') : null));
     });
     if (!list.children.length) list.append(h('p', { class: 'cn-muted' }, 'No hay canciones. Agrégalas en la pestaña Canciones.'));
   }
@@ -95,11 +101,12 @@ function editItemSheet(app, l, it, onDone) {
   const render = () => {
     body.innerHTML = '';
     const arr = resolveArr(song, it.arrId); const cur = it.key || arr.key || song.key;
-    body.append(
-      song.arrangements.length > 1 ? field('Versión', h('select', { onchange: (e) => { it.arrId = e.target.value; it.key = ''; store.saveSetlist(l); render(); } }, song.arrangements.map((a) => h('option', { value: a.id, selected: a.id === arr.id }, a.name)))) : null,
-      h('div', {}, h('b', {}, 'Tono en este servicio'), h('div', { class: 'cn-keygrid' }, keys.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === keyInfo(cur).semi ? ' on' : ''), onclick: () => { it.key = k; store.saveSetlist(l); render(); } }, formatKey(k, n))))),
-      field('Cejilla', h('select', { onchange: (e) => { it.capo = +e.target.value; store.saveSetlist(l); } }, Array.from({ length: 8 }, (_, i) => h('option', { value: i, selected: i === (it.capo ?? arr.capo ?? 0) }, i || 'Sin')))),
-      field('Nota para este servicio', h('input', { value: it.note || '', placeholder: 'Ej. Entra Ana en el 2.º verso', oninput: (e) => { it.note = e.target.value; store.saveSetlist(l); } })));
+    body.append(...[
+      song.arrangements.length > 1 ? field('Versión', h('select', { onchange: (e) => { it.arrId = e.target.value; it.key = ''; it.keyAt = Date.now(); store.saveSetlist(l); render(); } }, song.arrangements.map((a) => h('option', { value: a.id, selected: a.id === arr.id }, a.name)))) : null,
+      h('div', {}, h('b', {}, 'Tono en este servicio (para todos)'), h('div', { class: 'cn-keygrid' }, keys.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === keyInfo(cur).semi ? ' on' : ''), onclick: () => { it.key = k; it.keyAt = Date.now(); app.tonos.delete(it.id); store.saveSetlist(l); app.sync?.schedule(0); render(); } }, formatKey(k, n))))),
+      isLink(song.link) ? h('a', { class: 'cn-btn', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 18), 'Escuchar para ensayar') : null,
+      field('Cejilla sugerida', h('select', { onchange: (e) => { it.capo = +e.target.value; store.saveSetlist(l); } }, Array.from({ length: 8 }, (_, i) => h('option', { value: i, selected: i === (it.capo ?? arr.capo ?? 0) }, i || 'Sin')))),
+      field('Nota para este servicio', h('input', { value: it.note || '', placeholder: 'Ej. Entra Ana en el 2.º verso', oninput: (e) => { it.note = e.target.value; store.saveSetlist(l); } }))].filter(Boolean));
   };
   render();
   sheet(app.root, { title: song.title, content: body, onClose: onDone });
@@ -111,7 +118,7 @@ export function setlistView(app, id) {
   if (!l) return h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Servicio no encontrado.', h('button', { class: 'cn-btn', onclick: () => app.nav('/sets') }, 'Volver')));
   const n = () => store.settings().notation;
   const body = h('div', { class: 'cn-scroll' });
-  const save = debounce(() => store.saveSetlist(l), 350);
+  const save = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
   const titleEl = h('div', { class: 'cn-title' });
 
   function draw() {
@@ -125,18 +132,19 @@ export function setlistView(app, id) {
       field('Notas', h('textarea', { rows: 2, value: l.notes || '', placeholder: 'Ensayo a las 9:00, tema del culto…', oninput: (e) => { l.notes = e.target.value; save(); } }))));
 
     const songs = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Canciones'),
-      l.items.length ? h('button', { class: 'cn-btn primary sm', onclick: () => app.nav(`/set/${l.id}/play/0`) }, icon('play', 16), 'Presentar') : null));
+      l.items.length ? h('div', { class: 'cn-row' }, liveBtn(), h('button', { class: 'cn-btn primary sm', onclick: () => app.nav(`/set/${l.id}/play/0`) }, icon('play', 16), 'Presentar')) : null));
     if (!l.items.length) songs.append(h('p', { class: 'cn-muted' }, 'Aún no hay canciones en este servicio.'));
     l.items.forEach((it, i) => {
       const s = store.song(it.songId); if (!s) return;
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
         h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
-        h('button', { class: 'cn-keybadge btn', 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, formatKey(itemKey(s, it), n())),
+        h('button', { class: 'cn-keybadge btn', 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || '?'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => { l.items.splice(i, 1); store.saveSetlist(l); draw(); })));
     });
     songs.append(h('button', { class: 'cn-btn', onclick: () => pickSongsSheet(app, l, draw) }, icon('plus', 18), 'Agregar canciones'));
     page.append(songs);
+    if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/ensayar`) }, icon('play'), h('div', {}, h('b', {}, 'Para ensayar'), h('small', { class: 'cn-wraptext' }, 'Los videos de estas canciones para voces, guitarra, bajo, batería y teclado')), icon('chevR', 18)));
 
     const team = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Equipo'), h('button', { class: 'cn-btn sm', onclick: () => addMember() }, icon('plus', 16), 'Músico')));
     l.team ||= [];
@@ -153,13 +161,22 @@ export function setlistView(app, id) {
     page.append(team);
     body.append(page);
   }
+  function liveBtn() {
+    const b = h('button', { class: 'cn-btn sm', onclick: () => liveSheet(app, l) });
+    paintLive(b); return b;
+  }
+  function paintLive(b) {
+    const s = app.live.setId === l.id ? liveLabel(app.live) : { text: 'En vivo', on: false };
+    b.className = 'cn-btn sm cn-livebtn' + (s.on ? ' live' : '') + (s.warn ? ' warn' : ''); b.innerHTML = ''; b.append(icon('live', 16), s.text);
+  }
+  app.onCleanup(app.live.on(() => { const b = body.querySelector('.cn-livebtn'); if (b) paintLive(b); }));
   function mv(i, d) { const j = i + d; if (j < 0 || j >= l.items.length) return; [l.items[i], l.items[j]] = [l.items[j], l.items[i]]; store.saveSetlist(l); draw(); }
 
   function convocatoria(p, t) {
     const when = [fmtDate(l.date), l.time && `a las ${l.time}`, l.place && `en ${l.place}`].filter(Boolean).join(' ');
     const hi = p ? `Hola ${p.name.split(' ')[0]}, ` : 'Hola equipo, ';
     const role = t?.role || p?.role;
-    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title} (${formatKey(itemKey(s, it), n())})` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Respóndeme Sí o No 🙏`;
+    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Respóndeme Sí o No 🙏`;
   }
   function wa(p, t) {
     const phone = (p.phone || '').replace(/[^\d]/g, '');
@@ -186,6 +203,11 @@ export function setlistView(app, id) {
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name}».`, ok: 'Eliminar', danger: true })) { store.removeSetlist(l.id); app.nav('/sets'); } }, true)) });
     function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   };
+  app.onCleanup(store.onRemote((claves) => {
+    if (!store.setlist(l.id)) { app.toast('Alguien eliminó este servicio'); app.nav('/sets'); return; }
+    if (![...claves].some((k) => k === `setlist:${l.id}` || k.startsWith('song:'))) return;
+    const y = body.scrollTop; draw(); body.scrollTop = y;
+  }));
   const view = h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Servicios', () => app.nav('/sets')), h('div', { class: 'cn-titlewrap' }, titleEl, h('div', { class: 'cn-sub' }, fmtDate(l.date))), iconBtn('more', 'Más opciones', menu)), body);
   draw();
   return view;
@@ -197,7 +219,7 @@ export function printSet(app, l) {
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
     const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });
-    box.append(h('article', { class: 'cn-print-song' }, h('h2', {}, s.title, h('small', {}, ` · ${formatKey(chart.playKey, n)}${chart.capo ? ` · cejilla ${chart.capo}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
+    box.append(h('article', { class: 'cn-print-song' }, h('h2', {}, s.title, h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
   });
   document.body.append(box); document.documentElement.classList.add('cn-printing');
   const done = () => { box.remove(); document.documentElement.classList.remove('cn-printing'); window.removeEventListener('afterprint', done); };

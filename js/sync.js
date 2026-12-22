@@ -3,11 +3,12 @@
 const LOTE = 50;
 
 /** Una pasada: baja lo nuevo (si se puede) y sube lo pendiente. */
-export async function syncOnce(store, api, { pull = true } = {}) {
+export async function syncOnce(store, api, { pull = true, canApply = () => true, onPushed = () => {} } = {}) {
   let changed = false;
   if (pull) {
     for (;;) {
       const rows = await api.leer(store.cursor());
+      if (!canApply()) break; // mientras llegaba la respuesta alguien empezó a escribir: queda para la próxima
       if (rows.length) changed = store.applyRemote(rows) || changed;
       if (rows.length < 500) break;
     }
@@ -18,13 +19,15 @@ export async function syncOnce(store, api, { pull = true } = {}) {
     await api.subir(lote);
     store.markSent(lote);
   }
+  if (pend.length) onPushed();
   return changed;
 }
 
 /** Mantiene la sincronización andando. busy(): true mientras se edita o se toca, para no cambiar nada bajo los pies. */
-export function startSync(store, api, { busy = () => false, refresh = () => {} } = {}) {
+export function startSync(store, api, { busy = () => false, escribiendo = () => false, refresh = () => {}, onPushed } = {}) {
   const listeners = new Set();
   const status = { state: 'idle', at: null };
+  let avisado = false; // otro teléfono dijo que hay algo nuevo
   let timer = null, running = false, again = false, stopped = false;
 
   const set = (state) => {
@@ -42,8 +45,11 @@ export function startSync(store, api, { busy = () => false, refresh = () => {} }
       await store.ready;
       // La primera vez se baja siempre (aún no se ha tocado nada) y se redibuja si hacía falta.
       const first = !status.at;
-      const changed = await syncOnce(store, api, { pull: first || !busy() });
-      if (first && changed && busy()) refresh();
+      const libre = () => (first ? !escribiendo() : !busy());
+      const pull = libre();
+      const changed = await syncOnce(store, api, { pull, canApply: libre, onPushed });
+      if (first && changed) refresh();
+      if (pull && libre()) avisado = false; else if (avisado) schedule(3000);
       set('ok');
     } catch (e) {
       console.warn('No se pudo sincronizar', e);
@@ -65,6 +71,7 @@ export function startSync(store, api, { busy = () => false, refresh = () => {} }
     status,
     now: run,
     schedule,
+    hayNuevo() { avisado = true; schedule(300); },
     on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     stop() { stopped = true; off(); clearTimeout(timer); clearInterval(every); window.removeEventListener('online', wake); document.removeEventListener('visibilitychange', wake); },
   };

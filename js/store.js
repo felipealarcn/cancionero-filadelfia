@@ -2,6 +2,7 @@
 // Hoy: localStorage. Mañana: Supabase u otro, sin tocar las vistas.
 import { uid } from './chordpro.js';
 import { localISO } from './dates.js';
+import { juntarVideos } from './videos.js';
 
 export const DB_VERSION = 1;
 
@@ -37,11 +38,51 @@ const VALID = {
 };
 const isValid = (tipo, d) => !!d && VALID[tipo](d);
 
+/** Pone los datos de src en dst sin cambiar los objetos (ni los de adentro, por id): lo que está en pantalla sigue siendo válido. */
+export function fundir(dst, src) {
+  for (const k of Object.keys(dst)) if (!(k in src)) delete dst[k];
+  for (const [k, v] of Object.entries(src)) {
+    if (Array.isArray(v) && Array.isArray(dst[k])) {
+      const antes = new Map(dst[k].filter((x) => x?.id).map((x) => [x.id, x]));
+      dst[k] = v.map((x) => (x?.id && antes.has(x.id) ? fundir(antes.get(x.id), x) : x));
+    } else dst[k] = v;
+  }
+  return dst;
+}
+
+/**
+ * Gana la versión más nueva, pero se rescata de la otra lo que dos personas suelen cambiar a la vez:
+ * los videos de una canción y el tono de cada canción del servicio.
+ */
+export function combinar(tipo, gana, otra) {
+  if (tipo === 'song') {
+    const videos = juntarVideos(gana.videos, otra.videos);
+    return videos.length ? { ...gana, videos } : gana;
+  }
+  if (tipo === 'setlist') {
+    const o = new Map((otra.items || []).map((x) => [x.id, x]));
+    return { ...gana, items: gana.items.map((it) => { const b = o.get(it.id); return b && (b.keyAt || 0) > (it.keyAt || 0) ? { ...it, key: b.key, keyAt: b.keyAt, arrId: b.arrId } : it; }) };
+  }
+  return gana;
+}
+// La base devuelve los campos en otro orden: se compara el contenido, no el texto.
+const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => [k, orden(v[k])])) : v);
+const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
+
 export function newArrangement(song, name = 'Como la cantamos') {
   return {
     id: uid(), name, key: song.key || 'G', capo: 0, bpm: song.bpm || 0, lead: '', notes: '',
     order: song.sections.map((s) => ({ s: s.id, note: '' })),
   };
+}
+
+/** El tono «G» viene puesto de fábrica: sin acordes y sin que nadie lo haya elegido, todavía no se sabe. */
+export const knowsKey = (song) => !!song.keyOk || (song.key || 'G') !== 'G' || song.arrangements.some((a) => (a.key || 'G') !== 'G') || song.sections.some((s) => /\[[A-GDRMFSL]/.test(s.text));
+
+/** Cambia el tono original; las versiones que iban en ese tono lo siguen. */
+export function setSongKey(song, key) {
+  song.arrangements.forEach((a) => { if (!a.key || a.key === song.key) a.key = key; });
+  song.key = key; song.keyOk = true;
 }
 
 export function blankSong(partial = {}) {
@@ -63,6 +104,7 @@ export class Store {
     this.adapter = adapter;
     this.db = empty();
     this.listeners = new Set();
+    this.remotos = new Set();
     this._t = null;
     this.ready = Promise.resolve(adapter.load()).then((d) => {
       if (d && d.songs) this.db = { ...empty(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) }, sync: { ...empty().sync, ...(d.sync || {}) } };
@@ -72,6 +114,8 @@ export class Store {
     });
   }
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  /** fn(claves): avisa qué llegó de la base ('song:id', 'setlist:id'…), antes de redibujar. */
+  onRemote(fn) { this.remotos.add(fn); return () => this.remotos.delete(fn); }
   emit() { this.listeners.forEach((f) => f()); }
   _persist() {
     clearTimeout(this._t);
@@ -223,7 +267,7 @@ export class Store {
 
   /** Aplica lo que llegó de la base; gana la versión más nueva. */
   applyRemote(rows) {
-    let changed = false;
+    const claves = new Set();
     for (const r of rows) {
       this.db.sync.cursor = Math.max(this.db.sync.cursor, r.seq);
       const name = LISTS[r.tipo];
@@ -232,25 +276,38 @@ export class Store {
       const list = this.db[name];
       const i = list.findIndex((x) => x.id === r.id);
       const mine = i >= 0 ? list[i].updatedAt || 0 : this.db.deleted[k] || 0;
-      if (r.updated_at < mine) continue; // lo de aquí es más nuevo: se subirá
+      if (r.updated_at < mine) { // lo de aquí es más nuevo: se subirá, con lo que el otro haya agregado
+        if (i >= 0 && !r.deleted && isValid(r.tipo, r.data)) {
+          const junto = combinar(r.tipo, list[i], r.data);
+          if (!igual(junto.videos || [], list[i].videos || []) || !igual(junto.items, list[i].items)) { junto.updatedAt = stamp(mine); fundir(list[i], junto); claves.add(k); }
+        }
+        continue;
+      }
       if (r.deleted) {
-        if (i >= 0) { list.splice(i, 1); changed = true; }
+        if (i >= 0) { list.splice(i, 1); claves.add(k); }
         this.db.deleted[k] = r.updated_at;
       } else {
         if (!isValid(r.tipo, r.data)) continue;
         delete this.db.deleted[k];
-        if (r.updated_at > mine || (i < 0 && !mine)) {
-          const next = { ...r.data, id: r.id, updatedAt: r.updated_at };
+        // Misma hora y distinto contenido: dos guardaron en el mismo instante y la base se quedó con el otro.
+        const { team, ...local } = i >= 0 ? list[i] : {};
+        if (r.updated_at > mine || (i < 0 && !mine) || (i >= 0 && !igual(local, { ...r.data, id: r.id, updatedAt: r.updated_at }))) {
+          let next = { ...r.data, id: r.id, updatedAt: r.updated_at };
+          if (i >= 0) {
+            const junto = combinar(r.tipo, next, list[i]);
+            if (!igual(junto.videos || [], next.videos || []) || !igual(junto.items, next.items)) junto.updatedAt = stamp(r.updated_at); // hay algo que la base no tiene
+            next = junto;
+          }
           if (r.tipo === 'setlist') next.team = (i >= 0 && list[i].team) || [];
-          if (i >= 0) list[i] = next; else list.push(next);
-          changed = true;
+          if (i >= 0) fundir(list[i], next); else list.push(next);
+          claves.add(k);
         }
       }
       this.db.sync.sent[k] = r.updated_at;
     }
     this.flush();
-    if (changed) this.emit();
-    return changed;
+    if (claves.size) { this.remotos.forEach((f) => f(claves)); this.emit(); }
+    return claves.size > 0;
   }
 }
 
