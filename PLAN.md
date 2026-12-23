@@ -196,3 +196,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.22)
 - «Imprimir o guardar PDF» también en cada canción, con el tono y la cejilla que se están viendo.
 - Al crear una canción, el editor dice «Canción nueva».
+
+## Hecho el 22/12/2026 (versión 3.23)
+- Corregido: cerrar la app con una canción nueva en blanco dejaba una canción sin nombre para todo el equipo. Ya no se sube y se descarta al volver.

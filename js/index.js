@@ -118,6 +118,7 @@ export function mountCancionero(container, opts = {}) {
   // Tras una llamada o bloquear el teléfono, iOS deja el audio en pausa.
   const sonar = () => { if (document.visibilityState === 'visible' && (app.metro.running || app.pad.on)) reanudarAudio(); };
   document.addEventListener('visibilitychange', sonar); document.addEventListener('pointerdown', sonar);
+  store.ready.then(() => store.quitarEnBlanco(currentPath().match(/^\/song\/([^/]+)\/edit/)?.[1]));
   route();
   return { app, store, navigate: app.nav, destroy() { app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop(); document.removeEventListener('visibilitychange', sonar); document.removeEventListener('pointerdown', sonar); window.removeEventListener('hashchange', route); root.remove(); } };
 }

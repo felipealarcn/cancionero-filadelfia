@@ -31,6 +31,8 @@ const empty = () => ({ v: DB_VERSION, songs: [], setlists: [], scores: [], peopl
 const stamp = (prev) => Math.max(Date.now(), (prev || 0) + 1);
 const LISTS = { song: 'songs', setlist: 'setlists', score: 'scores' };
 const isLocalOnly = (tipo, x) => tipo === 'song' && (x.tags || []).includes('ejemplo');
+/** Canción recién creada en la que nadie alcanzó a escribir nada. */
+export const enBlanco = (s) => ![s.title, s.artist, s.link, s.notes, ...(s.sections || []).map((x) => x.text)].some((t) => (t || '').trim()) && !s.videos?.length;
 const VALID = {
   song: (d) => typeof d.title === 'string' && Array.isArray(d.sections) && Array.isArray(d.arrangements),
   setlist: (d) => Array.isArray(d.items),
@@ -150,6 +152,12 @@ export class Store {
     if (i >= 0) this.db.songs[i] = song; else this.db.songs.push(song);
     this._persist();
     return song;
+  }
+  /** Si la app se cerró con una canción nueva sin escribir, se descarta al volver (salvo la que está abierta). */
+  quitarEnBlanco(salvo = '') {
+    const antes = this.db.songs.length;
+    this.db.songs = this.db.songs.filter((s) => s.id === salvo || this.db.sync.sent[`song:${s.id}`] || !enBlanco(s));
+    if (this.db.songs.length !== antes) this._persist();
   }
   removeSong(id) {
     const gone = this.song(id);
@@ -289,7 +297,7 @@ export class Store {
     const out = [];
     for (const [tipo, name] of Object.entries(LISTS)) {
       for (const x of this.db[name]) {
-        if (isLocalOnly(tipo, x) || sent[`${tipo}:${x.id}`] === x.updatedAt) continue;
+        if (isLocalOnly(tipo, x) || (tipo === 'song' && !sent[`song:${x.id}`] && enBlanco(x)) || sent[`${tipo}:${x.id}`] === x.updatedAt) continue;
         const data = JSON.parse(JSON.stringify(x));
         delete data.team;
         out.push({ tipo, id: x.id, updated_at: x.updatedAt, deleted: false, data });
