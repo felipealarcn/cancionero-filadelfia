@@ -257,7 +257,11 @@ export function toPlainChart(chart, { chords = true } = {}) {
   for (const sec of chart.sections) {
     out.push(sec.label.toUpperCase() + (sec.note ? ` (${sec.note})` : ''));
     if (sec.collapsed) { out.push(''); continue; }
+    let antes = '';
     for (const l of sec.lines) {
+      // Acordes solos y después letra sin acordes: sin este espacio parecerían los acordes de esa letra.
+      if (chords && antes === 'chords' && l.t === 'lyric' && !l.segs.some((x) => x.chord)) out.push('');
+      antes = l.t;
       if (l.t === 'blank') { out.push(''); continue; }
       if (l.t === 'note') { out.push(`(${l.text})`); continue; }
       let chordRow = '', lyric = '';
@@ -266,7 +270,7 @@ export function toPlainChart(chart, { chords = true } = {}) {
         const start = lyric.length;
         if (c) { chordRow = chordRow.padEnd(start, ' ') + c; }
         lyric += s.text;
-        if (c && lyric.length < chordRow.length) lyric = lyric.padEnd(chordRow.length + 1, ' ');
+        if (c && lyric.length <= chordRow.length) lyric = lyric.padEnd(chordRow.length + 1, ' '); // siempre un espacio entre dos acordes
       }
       if (chords && chordRow.trim()) out.push(chordRow.replace(/\s+$/, ''));
       if (l.t === 'lyric') out.push(lyric.replace(/\s+$/, ''));

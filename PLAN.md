@@ -278,3 +278,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.43)
 - Dos personas pueden trabajar en partes distintas de la misma canción: al juntar queda lo último que se escribió en cada parte (`juntarPartes`, `marcarParte`, `quitarSeccion`). Antes ganaba entera la última guardada.
 - `tests/azar-sync.test.mjs`: tres teléfonos con relojes distintos editan al azar; siempre deben terminar iguales y sin perder nada. Con `AZAR=1500` corre más veces.
+
+## Hecho el 22/12/2026 (versión 3.44)
+- Copiar con acordes: dos acordes seguidos ya no salen pegados («G C» y no «GC»). `tests/ida-y-vuelta.test.mjs` copia y vuelve a pegar canciones al azar.
