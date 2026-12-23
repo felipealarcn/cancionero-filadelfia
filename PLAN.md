@@ -111,3 +111,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 2.6)
 - Agregar canciones: marca las que ya están, el botón queda siempre a la vista y dice cuántas van.
 - Celular acostado: «En vivo» con nombre largo ya no pisa el título.
+
+## Hecho el 22/12/2026 (versión 2.7)
+- La convocatoria y la lista que se comparten llevan un enlace que abre el servicio con sus tonos y videos.

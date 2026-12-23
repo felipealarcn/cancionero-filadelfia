@@ -20,11 +20,15 @@ const itemKey = (song, item) => item.key || resolveArr(song, item.arrId).key || 
 const itemKeyText = (song, item, n) => (item.key || knowsKey(song) ? formatKey(itemKey(song, item), n) : '');
 const isLink = (u) => /^https?:\/\//i.test(u || '');
 
+/** Dirección que abre este servicio en cualquier teléfono (solo si la base compartida está activa). */
+const enlaceServicio = (app, l, antes = '') => (app.sync ? `${antes}${location.href.split(/[?#]/)[0]}#/set/${l.id}` : '');
+
 export function setlistText(app, l) {
   const n = app.store.settings().notation;
   const lines = [`*${l.name || 'Servicio'}*`, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')];
   l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) { const k = itemKeyText(s, it, n); lines.push(`${i + 1}. ${s.title}${k ? ` — ${k}` : ''}${it.note ? ` (${it.note})` : ''}`); if (isLink(s.link)) lines.push(`   ${s.link}`); } });
   if (l.notes) lines.push('', l.notes);
+  const enlace = enlaceServicio(app, l); if (enlace) lines.push('', enlace);
   return lines.filter((x, i) => x || i > 1).join('\n');
 }
 
@@ -208,7 +212,7 @@ export function setlistView(app, id) {
     const when = [fmtDate(l.date), l.time && `a las ${l.time}`, l.place && `en ${l.place}`].filter(Boolean).join(' ');
     const hi = p ? `Hola ${p.name.split(' ')[0]}, ` : 'Hola equipo, ';
     const role = t?.role || p?.role;
-    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Responde «Sí» o «No» a este mensaje 🙏`;
+    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Responde «Sí» o «No» a este mensaje 🙏${enlaceServicio(app, l, '\n\nLista, tonos y videos:\n')}`;
   }
   function wa(p, t) {
     const phone = telWhatsApp(p.phone);
