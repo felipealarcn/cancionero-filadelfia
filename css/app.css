@@ -308,27 +308,6 @@ body { background: #ffffff; overscroll-behavior: none; }
 @media (orientation: landscape) { .cn-main, .cn-sheet-body, .cn-tabbar { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } }
 
 /* Afinador */
-.cn-afi { display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; }
-.cn-afi > .cn-seg { align-self: center; margin: 0; }
-.cn-afi-nota { font-size: 88px; line-height: 1.1; font-weight: 800; color: var(--text); }
-.cn-afi-nota small { font-size: 24px; color: var(--muted); margin-left: 4px; }
-.cn-afi.bien .cn-afi-nota { color: var(--brand); }
-.cn-afi-detalle { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; min-height: 20px; }
-.cn-afi-barra { position: relative; height: 44px; margin: 0 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.cn-afi-zona { position: absolute; top: 0; bottom: 0; left: 45%; width: 10%; background: var(--brand-soft); border-left: 1px solid var(--brand); border-right: 1px solid var(--brand); }
-.cn-afi-aguja { position: absolute; top: 3px; bottom: 3px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--chord); transition: left .1s linear; }
-.cn-afi-aguja[hidden] { display: none; }
-.cn-afi.bien .cn-afi-aguja { background: var(--brand); width: 10px; margin-left: -5px; }
-.cn-afi-escala { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin: -6px 6px 0; }
-.cn-afi-estado { font-size: 20px; font-weight: 700; min-height: 30px; }
-.cn-afi-cuerdas { display: flex; justify-content: center; gap: 6px; }
-.cn-afi-cuerdas:empty { display: none; }
-.cn-afi-cuerdas span { flex: 1; max-width: 56px; padding: 9px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 700; font-size: 15px; }
-.cn-afi-cuerdas span.on { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 1px var(--brand); }
-.cn-afi-cuerdas small { font-size: 10px; color: var(--muted); }
-.cn-afi-error { color: var(--danger); margin: 0; }
-.cn-afi-error:empty { display: none; }
-.cn-afi-privado { font-size: 13px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .cn-afi-aguja { transition: none; } }
 
 .cn-toast.accion { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 4px 6px 4px 16px; width: max-content; max-width: 92%; }
@@ -336,3 +315,49 @@ body { background: #ffffff; overscroll-behavior: none; }
 
 .cn-app[data-theme="dark"] .cn-iconbtn.on { color: #150c0f; }
 @media (max-width: 400px) { .cn-bar { padding-left: 4px; padding-right: 4px; gap: 0; } .cn-bar .cn-chip-btn { padding: 8px; font-size: 13px; } }
+
+/* ---------- Aspecto 2.0: editorial, vino y crema, todo plano ---------- */
+@font-face { font-family: 'Instrument Serif'; src: url('../fonts/InstrumentSerif-Regular.woff2') format('woff2'); font-display: swap; }
+.cn-app { --serif: 'Instrument Serif', 'New York', Georgia, serif; --crema: #f6e3d8; }
+.cn-top { color: var(--crema); }
+.cn-title { font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.12; }
+.cn-editor .cn-title { font-size: 21px; }
+.cn-top.home { padding-top: calc(env(safe-area-inset-top) + 12px); padding-bottom: 12px; }
+.cn-top.home .cn-title { font-size: 29px; line-height: 1.05; }
+.cn-top.home .cn-mark { width: 40px; height: 40px; }
+.cn-antes { font-size: 12.5px; font-weight: 600; opacity: .85; line-height: 1.2; }
+.cn-card h3, .cn-sheet h3, .cn-empty h3 { font-family: var(--serif); font-weight: 400; font-size: 23px; line-height: 1.15; }
+
+/* Próximo servicio: continúa el bloque vino de la cabecera */
+.cn-nextwrap { max-width: none; padding: 4px 14px 18px; background: var(--brand); }
+.cn-app[data-theme="dark"] .cn-nextwrap { background: #26121a; border-bottom: 1px solid var(--line); }
+.cn-app[data-theme="dark"] .cn-top.home:has(+ .cn-scroll > .cn-nextwrap:not(:empty)) { border-bottom-color: transparent; }
+.cn-next { max-width: 732px; margin: 0 auto; gap: 16px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--crema); color: #5b1a2b; }
+.cn-next .cn-songinfo { gap: 1px; }
+.cn-next .cn-songinfo b { font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.1; color: #241619; white-space: normal; }
+.cn-next .cn-songinfo small { color: #6a4a50; }
+.cn-fecha { flex: none; min-width: 52px; text-align: center; padding-right: 16px; border-right: 1px solid #dfc2b6; }
+.cn-fecha b { display: block; font-family: var(--serif); font-weight: 400; font-size: 50px; line-height: .88; }
+.cn-fecha span { font-size: 13px; font-weight: 700; }
+
+/* Lista de canciones: un solo bloque con líneas finas */
+.cn-scroll > .cn-list.songs { gap: 0; padding-bottom: 88px; }
+.cn-list.songs .cn-songrow { border-radius: 0; border-bottom-width: 0; min-height: 64px; }
+.cn-list.songs .cn-songrow:first-child { border-radius: 18px 18px 0 0; }
+.cn-list.songs .cn-songrow:last-child { border-radius: 0 0 18px 18px; border-bottom-width: 1px; }
+.cn-list.songs .cn-songrow:only-child { border-radius: 18px; }
+.cn-list.songs .cn-songinfo b { font-size: 16.5px; }
+.cn-keybadge { font-size: 16px; }
+.cn-keybadge.none { background: none; border: 1px dashed var(--line); }
+.cn-card { border-radius: 18px; }
+.cn-num { background: none; font-family: var(--serif); font-weight: 400; font-size: 22px; width: 24px; }
+.cn-fab { border-radius: 50%; }
+
+/* Barra de secciones */
+.cn-tabbar a { padding: 6px 2px; }
+.cn-tabbar a svg { box-sizing: content-box; padding: 4px 15px; border-radius: 999px; }
+.cn-tabbar a.on svg { background: var(--brand-soft); }
+
+.cn-sheet-head b { font-family: var(--serif); font-weight: 400; font-size: 25px; line-height: 1.15; }
+.cn-top .cn-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.cn-page:not(.cn-stack) > .cn-card + .cn-card { margin-top: 12px; }

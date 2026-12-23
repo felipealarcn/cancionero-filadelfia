@@ -1,4 +1,4 @@
-# Cancionero · Iglesia Bautista Filadelfia
+# Ministerio de Alabanza y Adoración · Iglesia Bautista Filadelfia
 
 Cancionero para el equipo de alabanza: canciones con acordes, versiones "cómo la cantamos", servicios con equipo, escalas, metrónomo y pads.
 App web instalable (PWA), sin build ni dependencias.

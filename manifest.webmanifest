@@ -1,7 +1,7 @@
 {
-  "name": "Cancionero · Iglesia Bautista Filadelfia",
-  "short_name": "Cancionero",
-  "description": "Cancionero con acordes, versiones y servicios para el equipo de alabanza.",
+  "name": "Ministerio de Alabanza y Adoración · Filadelfia",
+  "short_name": "Alabanza",
+  "description": "Canciones con acordes, versiones y servicios del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

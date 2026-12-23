@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frecuencia, notaDe, CUERDAS } from '../js/afinador.js';
+import { frecuencia, notaDe, CUERDAS, INSTRUMENTOS, normalizarAjustes, cuerdasDe, cuerdaCercana, centsEntre,
+  mediana, estabilizador, detectorAfinada, consejo } from '../js/afinador.js';
 
 let semilla = 7;
 const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647) * 2 - 1;
@@ -44,4 +45,56 @@ test('costo por análisis', () => {
   const ms = (performance.now() - t) / 100;
   console.log(`${ms.toFixed(2)} ms por análisis`);
   assert.ok(ms < 8);
+});
+
+test('ajustes guardados raros caen a los valores por defecto', () => {
+  const def = { instrumento: 'guitarra', afinacion: 'estandar', la: 440 };
+  for (const raro of [undefined, null, 5, 'x', {}, { instrumento: 'toString', afinacion: 'constructor', la: '432' }]) {
+    assert.deepEqual(normalizarAjustes(raro), def);
+  }
+  assert.deepEqual(normalizarAjustes({ instrumento: 'bajo', afinacion: 'dropd', la: 999 }), { instrumento: 'bajo', afinacion: 'cuatro', la: 450 });
+  assert.equal(normalizarAjustes({ la: 1 }).la, 430);
+});
+
+test('afinaciones: cuerdas, calibración y detección', () => {
+  assert.equal(cuerdasDe('guitarra', 'dropd')[0].octava, 2);
+  assert.ok(Math.abs(cuerdasDe('bajo', 'cinco')[0].hz - 30.87) < 0.01);
+  assert.ok(Math.abs(cuerdasDe('violin', 'estandar', 432)[2].hz - 432) < 1e-9);
+  assert.equal(cuerdaCercana(112, cuerdasDe('guitarra', 'estandar')), 1);
+  assert.equal(cuerdaCercana(100, []), -1);
+  for (const sr of [44100, 48000]) for (const [i, x] of Object.entries(INSTRUMENTOS)) for (const a of Object.keys(x.afinaciones)) {
+    for (const la of [430, 450]) for (const c of cuerdasDe(i, a, la)) {
+      assert.ok(Math.abs(centsEntre(frecuencia(onda(c.hz, sr, TIMBRES.rico), sr), c.hz)) < 3, `${i} ${a} ${c.hz}`);
+    }
+  }
+});
+
+test('estabilizador: descarta saltos de octava aislados y acepta cambios sostenidos', () => {
+  assert.equal(mediana([3, 1, 2]), 2);
+  assert.equal(mediana([4, 1, 2, 3]), 2.5);
+  const s = estabilizador();
+  let t = 0;
+  const leer = (f) => s(f, (t += 60));
+  for (let i = 0; i < 5; i++) leer(110);
+  assert.equal(leer(220), 110);
+  assert.equal(leer(55), 110);
+  assert.equal(leer(110), 110);
+  assert.equal(leer(146.8), 110);
+  assert.equal(leer(146.8), 146.8); // otra cuerda: basta repetirla
+  for (let i = 0; i < 3; i++) assert.equal(leer(293.6), 146.8);
+  assert.equal(leer(293.6), 293.6); // octava sostenida
+  assert.equal(s(82, t + 1000), 82); // tras una pausa empieza de nuevo
+});
+
+test('afinada solo si se mantiene 0,7 s, y textos de ayuda', () => {
+  const d = detectorAfinada();
+  for (let t = 0; t < 700; t += 60) assert.equal(d(0, 2, t), false);
+  assert.equal(d(0, -3, 720), true);
+  assert.equal(d(0, 8, 780), false);
+  assert.equal(d(0, 0, 840), false);
+  assert.equal(d(1, 0, 1600), false); // otra cuerda reinicia
+  assert.equal(d(1, 0, 2400), false); // un hueco sin lecturas también
+  assert.equal(consejo(-10), 'Aprieta la cuerda');
+  assert.equal(consejo(10), 'Suelta la cuerda');
+  assert.equal(consejo(-3), 'Afinada');
 });

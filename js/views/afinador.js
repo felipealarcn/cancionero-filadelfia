@@ -1,56 +1,218 @@
 // Hoja del afinador: micrófono solo al tocar «Empezar»; el audio no sale del teléfono.
 import { sheet, h, segmented } from '../ui.js';
 import { parseChord, renderChord } from '../chords.js';
-import { modoAudio } from '../audio.js';
-import { frecuencia, notaDe, CUERDAS } from '../afinador.js';
+import { modoAudio, audioCtx } from '../audio.js';
+import { frecuencia, notaDe, INSTRUMENTOS, LA_MIN, LA_MAX, ZONA, limitarLa, normalizarAjustes, cuerdasDe,
+  centsEntre, cuerdaCercana, estabilizador, detectorAfinada, consejo } from '../afinador.js';
 
 const NOMBRES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-let modoPrevio = 'guitarra';
+const SVG = 'http://www.w3.org/2000/svg';
+const GRADOS = 1.6; // grados del medidor por cada cent
+
+function svg(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  el.append(...kids);
+  return el;
+}
+
+/** Punto del arco: cents y radio, con centro en (150, 150). */
+const punto = (c, r) => [150 + r * Math.sin((c * GRADOS * Math.PI) / 180), 150 - r * Math.cos((c * GRADOS * Math.PI) / 180)];
+const arco = (a, b, r) => `M${punto(a, r).join(' ')}A${r} ${r} 0 0 1 ${punto(b, r).join(' ')}`;
+
+function estilos() {
+  const href = new URL('../../css/afinador.css', import.meta.url).href;
+  if (![...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => l.href === href)) document.head.append(h('link', { rel: 'stylesheet', href }));
+}
 
 export function afinadorSheet(app) {
+  estilos();
   const nombre = (semi) => renderChord(parseChord(NOMBRES[semi]), { notation: app.store.settings().notation });
-  let modo = modoPrevio, stream = null, ctx = null, timer = 0, turno = 0, activo = false, cerrado = false;
-  let lecturas = [], hz = 0, visto = 0;
+  const aj = normalizarAjustes(app.store.settings().afinador);
+  let stream = null, ctx = null, timer = 0, turno = 0, activo = false, cerrado = false;
+  let hz = 0, visto = 0, suavizar = estabilizador(), estable = detectorAfinada();
+  let manual = false, elegida = 0, lista = [], botones = [], hechas = new Set();
+  let historial = [], tono = null, sordo = 0, cuadro = 0, angulo = 0, meta = 0, antes = 0;
 
-  const nota = h('div', { class: 'cn-afi-nota' }, '–');
-  const detalle = h('div', { class: 'cn-afi-detalle' }, ' ');
-  const aguja = h('i', { class: 'cn-afi-aguja' });
-  const barra = h('div', { class: 'cn-afi-barra', 'aria-hidden': 'true' }, h('span', { class: 'cn-afi-zona' }), aguja);
-  const estado = h('div', { class: 'cn-afi-estado', role: 'status' }, 'Toca «Empezar»');
-  const cuerdas = h('div', { class: 'cn-afi-cuerdas' });
-  const aviso = h('p', { class: 'cn-afi-error', role: 'alert' });
+  const aguja = svg('path', { class: 'cn-af2-aguja', d: 'M150 20 L153.2 74 A3.2 3.2 0 0 1 146.8 74 Z' });
+  const marcas = [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50].map((c) => {
+    const [x1, y1] = punto(c, c ? 126 : 118), [x2, y2] = punto(c, 134);
+    return svg('line', { class: c ? 'cn-af2-marca' : 'cn-af2-marca cero', x1, y1, x2, y2 });
+  });
+  const rotulos = [-50, 0, 50].map((c) => {
+    const [x, y] = punto(c, 144);
+    return svg('text', { class: 'cn-af2-rotulo', x, y, 'text-anchor': 'middle' }, c > 0 ? `+${c}` : String(c));
+  });
+  const medidor = svg('svg', { class: 'cn-af2-medidor', viewBox: '0 0 300 158', 'aria-hidden': 'true' },
+    svg('path', { class: 'cn-af2-arco', d: arco(-50, 50, 134) }), svg('path', { class: 'cn-af2-zona', d: arco(-ZONA, ZONA, 134) }),
+    ...marcas, ...rotulos, aguja);
+  const nota = h('div', { class: 'cn-af2-nota' }, '–');
+  const detalle = h('div', { class: 'cn-af2-detalle' }, ' ');
+  const estado = h('div', { class: 'cn-af2-estado', role: 'status' });
+  const lienzo = h('canvas', { class: 'cn-af2-historial', 'aria-hidden': 'true' });
+  const cuerdas = h('div', { class: 'cn-af2-cuerdas' });
+  const aviso = h('p', { class: 'cn-af2-error', role: 'alert' });
+  const escuchar = h('button', { type: 'button', class: 'cn-btn cn-af2-tono', onclick: () => (tono ? callar() : sonar()) });
+  const la = h('output', { class: 'cn-af2-la' });
+  const menos = h('button', { type: 'button', class: 'cn-btn', 'aria-label': 'Bajar el La de referencia', onclick: () => calibrar(aj.la - 1) }, '−');
+  const mas = h('button', { type: 'button', class: 'cn-btn', 'aria-label': 'Subir el La de referencia', onclick: () => calibrar(aj.la + 1) }, '+');
+  const reponer = h('button', { type: 'button', class: 'cn-btn cn-af2-440', onclick: () => calibrar(440) }, 'Volver a 440');
   const boton = h('button', { type: 'button', class: 'cn-btn primary', onclick: () => (activo ? detener() : empezar()) }, 'Empezar');
-  const panel = h('div', { class: 'cn-afi' },
-    segmented([['guitarra', 'Guitarra'], ['bajo', 'Bajo'], ['cromatico', 'Cromático']], modo, (v) => { modo = modoPrevio = v; pintar(); }),
-    nota, detalle, barra,
-    h('div', { class: 'cn-afi-escala', 'aria-hidden': 'true' }, h('span', {}, '-50'), h('span', {}, '0'), h('span', {}, '+50')),
-    estado, cuerdas, aviso, boton,
-    h('p', { class: 'cn-muted cn-afi-privado' }, 'El sonido no se graba ni sale de tu teléfono'));
+
+  const selInstrumento = h('select', { 'aria-label': 'Instrumento', onchange: (e) => elegir(e.target.value) },
+    Object.entries(INSTRUMENTOS).map(([k, x]) => h('option', { value: k }, x.nombre)));
+  const selAfinacion = h('select', { 'aria-label': 'Afinación', onchange: (e) => elegir(aj.instrumento, e.target.value) });
+  const modos = segmented([['auto', 'Automático'], ['manual', 'Manual']], 'auto', (v) => { manual = v === 'manual'; reiniciarLectura(); pintar(); });
+  const filaModo = h('div', { class: 'cn-af2-modo' }, modos);
+  const panel = h('div', { class: 'cn-af2' },
+    h('div', { class: 'cn-af2-selectores' }, selInstrumento, selAfinacion), filaModo,
+    h('div', { class: 'cn-af2-cara' }, medidor, h('div', { class: 'cn-af2-centro' }, nota, detalle)),
+    estado, lienzo, cuerdas, escuchar,
+    h('div', { class: 'cn-af2-calibre' }, menos, la, mas, reponer),
+    aviso, boton,
+    h('p', { class: 'cn-muted cn-af2-privado' }, 'El sonido no se graba ni sale de tu teléfono'));
 
   function poner(el, texto) { if (el.textContent !== texto) el.textContent = texto; }
+  const guardar = () => app.store.setSetting('afinador', { ...aj });
+  const etiqueta = (c) => `${nombre(c.semi)}${c.octava}`;
+
+  function reiniciarLectura() { hz = 0; historial = []; suavizar = estabilizador(); estable = detectorAfinada(); }
+
+  function armar() {
+    callar(); reiniciarLectura();
+    lista = cuerdasDe(aj.instrumento, aj.afinacion, aj.la);
+    hechas = new Set(); elegida = Math.min(elegida, Math.max(0, lista.length - 1));
+    selInstrumento.value = aj.instrumento;
+    selAfinacion.textContent = '';
+    selAfinacion.append(...Object.entries(INSTRUMENTOS[aj.instrumento].afinaciones).map(([k, [n]]) => h('option', { value: k }, n)));
+    selAfinacion.value = aj.afinacion;
+    selAfinacion.disabled = selAfinacion.options.length < 2;
+    filaModo.hidden = !lista.length;
+    botones = lista.map((c, i) => h('button', { type: 'button', onclick: () => {
+      elegida = i; manual = true;
+      [...modos.children].forEach((b, k) => b.classList.toggle('on', k === 1));
+      reiniciarLectura(); pintar();
+      if (tono) { callar(); sonar(); }
+    } }, h('span', {}, nombre(c.semi), h('small', {}, String(c.octava))), h('i', { 'aria-hidden': 'true' })));
+    cuerdas.textContent = '';
+    cuerdas.append(...botones);
+    pintar();
+  }
+
+  function elegir(instrumento, afinacion) {
+    Object.assign(aj, normalizarAjustes({ instrumento, afinacion, la: aj.la }));
+    elegida = 0; guardar(); armar();
+  }
+
+  function calibrar(valor) { aj.la = limitarLa(valor); guardar(); armar(); }
+
+  /** Cents contra el objetivo actual (cuerda o nota más cercana). */
+  function medir() {
+    const oida = notaDe(hz, aj.la);
+    if (!lista.length) return { oida, objetivo: { semi: oida.semi, octava: oida.octava }, cents: oida.cents, clave: `${oida.semi}/${oida.octava}` };
+    if (!manual) elegida = cuerdaCercana(hz, lista);
+    return { oida, objetivo: lista[elegida], cents: centsEntre(hz, lista[elegida].hz), clave: elegida };
+  }
 
   function pintar() {
-    const lista = CUERDAS[modo] || [];
-    let meta = null, cents = 0, semi = 0, octava = 0;
-    if (hz) {
-      const oida = notaDe(hz);
-      if (lista.length) {
-        meta = lista.reduce((a, b) => (Math.abs(Math.log2(hz / b.hz)) < Math.abs(Math.log2(hz / a.hz)) ? b : a));
-        ({ semi, octava } = meta);
-        cents = 1200 * Math.log2(hz / meta.hz);
-      } else ({ semi, octava, cents } = oida);
-      const lejos = meta && Math.abs(cents) > 50;
-      poner(detalle, `${hz.toFixed(1)} Hz` + (lejos ? ` · suena ${nombre(oida.semi)}${oida.octava}` : ` · ${cents > 0 ? '+' : ''}${Math.round(cents)} cents`));
-    } else poner(detalle, ' ');
+    const m = hz ? medir() : null;
+    const objetivo = m?.objetivo || (manual ? lista[elegida] : null);
+    const bien = !!m && Math.abs(m.cents) <= ZONA;
     nota.textContent = '';
-    nota.append(hz ? nombre(semi) : '–', hz ? h('small', {}, String(octava)) : '');
-    const bien = !!hz && Math.abs(cents) <= 5;
+    nota.append(objetivo ? nombre(objetivo.semi) : '–', objetivo ? h('small', {}, String(objetivo.octava)) : '');
+    if (m) {
+      const c = Math.round(m.cents);
+      poner(detalle, `${hz.toFixed(1)} Hz · ` + (Math.abs(c) > 50 && lista.length ? `suena ${etiqueta(m.oida)}` : `${c > 0 ? '+' : ''}${c} cents`));
+    } else poner(detalle, ' ');
     panel.classList.toggle('bien', bien);
-    aguja.hidden = !hz;
-    aguja.style.left = `${50 + Math.max(-50, Math.min(50, cents))}%`;
-    poner(estado, !hz ? (activo ? 'Toca una cuerda o canta una nota' : 'Toca «Empezar»') : bien ? '✓ Afinada' : cents < 0 ? '↑ Muy baja' : '↓ Muy alta');
-    cuerdas.textContent = '';
-    cuerdas.append(...lista.map((c) => h('span', { class: meta === c ? 'on' : '' }, nombre(c.semi), h('small', {}, String(c.octava)))));
+    const completo = lista.length > 0 && hechas.size === lista.length;
+    poner(estado, m
+      ? (bien ? '✓ Afinada' : lista.length ? consejo(m.cents) : m.cents < 0 ? 'Muy baja' : 'Muy alta')
+      : completo ? '✓ ¡Todas las cuerdas afinadas!'
+        : tono ? 'Escucha el tono' : !activo ? 'Toca «Empezar»' : lista.length ? 'Toca una cuerda' : 'Toca o canta una nota');
+    if (m && completo && bien) poner(estado, '✓ ¡Todas las cuerdas afinadas!');
+    botones.forEach((b, i) => {
+      const actual = i === elegida && (manual || !!m);
+      b.classList.toggle('on', actual); b.classList.toggle('lista', hechas.has(i));
+      b.setAttribute('aria-pressed', String(actual));
+      b.setAttribute('aria-label', `Cuerda ${etiqueta(lista[i])}` + (hechas.has(i) ? ', afinada' : ''));
+      poner(b.lastChild, hechas.has(i) ? '✓' : '');
+    });
+    poner(escuchar, tono ? 'Parar tono' : `Escuchar ${etiqueta(referencia())}`);
+    poner(la, `La = ${aj.la} Hz`);
+    menos.disabled = aj.la <= LA_MIN; mas.disabled = aj.la >= LA_MAX; reponer.disabled = aj.la === 440;
+    aguja.classList.toggle('apagada', !m);
+    mover(m ? Math.max(-50, Math.min(50, m.cents)) * GRADOS : 0);
+  }
+
+  function mover(grados) {
+    meta = grados;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { angulo = meta; return girar(); }
+    if (!cuadro) { antes = performance.now(); cuadro = requestAnimationFrame(animar); }
+  }
+  const girar = () => aguja.setAttribute('transform', `rotate(${angulo.toFixed(2)} 150 150)`);
+  function animar(ahora) {
+    angulo += (meta - angulo) * (1 - Math.exp(-Math.max(0, ahora - antes) / 90));
+    antes = ahora;
+    if (Math.abs(meta - angulo) < 0.1) angulo = meta;
+    girar();
+    cuadro = angulo === meta || !panel.isConnected ? 0 : requestAnimationFrame(animar);
+  }
+
+  /** Línea de los últimos 4 s (cents; null corta la línea). */
+  function dibujar(ahora) {
+    const w = lienzo.clientWidth, alto = lienzo.clientHeight, g = lienzo.getContext('2d');
+    if (!g || !w) return;
+    const r = window.devicePixelRatio || 1;
+    if (lienzo.width !== Math.round(w * r)) { lienzo.width = Math.round(w * r); lienzo.height = Math.round(alto * r); }
+    g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, alto);
+    const css = getComputedStyle(lienzo), y = (c) => alto / 2 - (Math.max(-50, Math.min(50, c)) / 50) * (alto / 2 - 3);
+    g.fillStyle = css.getPropertyValue('--brand-soft').trim(); g.fillRect(0, y(ZONA), w, y(-ZONA) - y(ZONA));
+    g.strokeStyle = css.getPropertyValue('--line').trim(); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, alto / 2); g.lineTo(w, alto / 2); g.stroke();
+    g.strokeStyle = css.getPropertyValue('--brand').trim(); g.lineWidth = 2; g.beginPath();
+    let abierta = false;
+    for (const p of historial) {
+      if (p.c == null) { abierta = false; continue; }
+      const x = w - ((ahora - p.t) / 4000) * w;
+      if (abierta) g.lineTo(x, y(p.c)); else g.moveTo(x, y(p.c));
+      abierta = true;
+    }
+    g.stroke();
+  }
+
+  function referencia() {
+    if (lista.length) return lista[elegida];
+    const n = hz ? notaDe(hz, aj.la) : { semi: 9, octava: 4 };
+    return { ...n, hz: aj.la * 2 ** (((n.octava + 1) * 12 + n.semi - 69) / 12) };
+  }
+
+  function callar() {
+    if (!tono) return;
+    const { o, g, c, fin } = tono;
+    tono = null; clearTimeout(fin);
+    const t = c.currentTime;
+    g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.04);
+    try { o.stop(t + 0.25); } catch {}
+    sordo = performance.now() + 350; // que el micrófono no lea la cola del tono
+  }
+
+  function sonar() {
+    const ref = referencia();
+    let c;
+    try { c = audioCtx(); } catch { return; }
+    if (activo) modoAudio('play-and-record'); // crear el contexto de salida no debe cortar el micrófono
+    c.resume?.()?.catch?.(() => {});
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    // Los graves llevan armónicos: el parlante del teléfono no reproduce la fundamental.
+    if (ref.hz < 200) o.setPeriodicWave(c.createPeriodicWave(new Float32Array(5), Float32Array.from([0, 1, 0.8, 0.5, 0.3])));
+    o.frequency.value = ref.hz;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.08);
+    g.gain.setValueAtTime(0.3, t + 2.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 2.9);
+    reiniciarLectura();
+    tono = { o, g, c, fin: setTimeout(() => { callar(); pintar(); }, 2800) };
+    pintar();
   }
 
   function soltar(s, c) {
@@ -61,9 +223,11 @@ export function afinadorSheet(app) {
   function detener() {
     turno++; // invalida un permiso que todavía esté pendiente
     clearInterval(timer);
+    callar();
+    cancelAnimationFrame(cuadro); cuadro = 0;
     soltar(stream, ctx);
     modoAudio('playback');
-    stream = ctx = null; activo = false; lecturas = []; hz = 0;
+    stream = ctx = null; activo = false; reiniciarLectura();
     boton.textContent = 'Empezar'; boton.disabled = false;
     pintar();
   }
@@ -74,6 +238,7 @@ export function afinadorSheet(app) {
     if (!navigator.mediaDevices?.getUserMedia || !AC) { aviso.textContent = 'Este navegador no permite usar el micrófono. Abre la app en Safari o Chrome.'; return; }
     if (app.metro?.running) app.metro.stop();
     if (app.pad?.on) app.pad.stop();
+    callar();
     const mio = ++turno;
     boton.disabled = true; boton.textContent = 'Pidiendo permiso…';
     let s = null, c = null;
@@ -90,17 +255,26 @@ export function afinadorSheet(app) {
       stream = s; ctx = c; activo = true;
       boton.disabled = false; boton.textContent = 'Detener';
       s.getAudioTracks()[0]?.addEventListener('ended', () => { if (stream === s) { detener(); aviso.textContent = 'Se desconectó el micrófono. Toca «Empezar» de nuevo.'; } });
+      reiniciarLectura();
       timer = setInterval(() => {
         if (!panel.isConnected) return limpiar(); // cambió la pantalla
+        const ahora = performance.now();
+        if (tono || ahora < sordo) return; // mientras suena la referencia no se lee
         an.getFloatTimeDomainData(buf);
-        const f = frecuencia(buf, c.sampleRate), ahora = performance.now();
+        const f = frecuencia(buf, c.sampleRate);
+        historial = historial.filter((p) => ahora - p.t < 4000);
         if (f) {
-          if (ahora - visto > 400) lecturas = [];
           visto = ahora;
-          lecturas.push(f); if (lecturas.length > 5) lecturas.shift();
-          hz = [...lecturas].sort((a, b) => a - b)[lecturas.length >> 1];
-        } else if (hz && ahora - visto > 1500) { hz = 0; lecturas = []; } else return;
-        pintar();
+          hz = suavizar(f, ahora);
+          const m = medir();
+          historial.push({ t: ahora, c: m.cents });
+          if (estable(m.clave, m.cents, ahora) && lista.length) hechas.add(m.clave);
+          pintar();
+        } else {
+          historial.push({ t: ahora, c: null });
+          if (hz && ahora - visto > 1500) { hz = 0; pintar(); }
+        }
+        dibujar(ahora);
       }, 60);
       pintar();
     } catch (e) {
@@ -128,6 +302,7 @@ export function afinadorSheet(app) {
   window.addEventListener('hashchange', alNavegar);
   window.addEventListener('pagehide', alSalir);
   const hoja = sheet(app.root, { title: 'Afinador', content: panel, onClose: limpiar });
-  pintar();
+  armar();
+  requestAnimationFrame(() => dibujar(performance.now()));
   return hoja;
 }

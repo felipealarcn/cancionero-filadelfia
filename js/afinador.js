@@ -65,3 +65,68 @@ export const CUERDAS = {
   guitarra: [cuerda(4, 2), cuerda(9, 2), cuerda(2, 3), cuerda(7, 3), cuerda(11, 3), cuerda(4, 4)],
   bajo: [cuerda(4, 1), cuerda(9, 1), cuerda(2, 2), cuerda(7, 2)],
 };
+
+// ---- Instrumentos, afinaciones y estabilidad (puro) ----
+export const INSTRUMENTOS = {
+  guitarra: { nombre: 'Guitarra', afinaciones: {
+    estandar: ['Estándar', [40, 45, 50, 55, 59, 64]], medio: ['Medio tono abajo', [39, 44, 49, 54, 58, 63]],
+    dropd: ['Drop D', [38, 45, 50, 55, 59, 64]], dadgad: ['DADGAD', [38, 45, 50, 55, 57, 62]] } },
+  bajo: { nombre: 'Bajo', afinaciones: { cuatro: ['4 cuerdas', [28, 33, 38, 43]], cinco: ['5 cuerdas', [23, 28, 33, 38, 43]] } },
+  ukelele: { nombre: 'Ukelele', afinaciones: { estandar: ['Estándar', [67, 60, 64, 69]] } },
+  violin: { nombre: 'Violín', afinaciones: { estandar: ['Estándar', [55, 62, 69, 76]] } },
+  cromatico: { nombre: 'Cromático', afinaciones: { libre: ['Todas las notas', []] } },
+};
+export const LA_MIN = 430, LA_MAX = 450, ZONA = 3;
+
+export const limitarLa = (la) => (Number.isFinite(la) ? Math.min(LA_MAX, Math.max(LA_MIN, Math.round(la))) : 440);
+
+/** Ajustes guardados -> ajustes válidos (datos raros caen al valor por defecto). */
+export function normalizarAjustes(a) {
+  const instrumento = a && Object.hasOwn(INSTRUMENTOS, a.instrumento) ? a.instrumento : 'guitarra';
+  const af = INSTRUMENTOS[instrumento].afinaciones;
+  const afinacion = a && Object.hasOwn(af, a.afinacion) ? a.afinacion : Object.keys(af)[0];
+  return { instrumento, afinacion, la: limitarLa(a?.la) };
+}
+
+export const cuerdasDe = (instrumento, afinacion, la = 440) => INSTRUMENTOS[instrumento].afinaciones[afinacion][1]
+  .map((m) => ({ semi: m % 12, octava: Math.floor(m / 12) - 1, hz: la * 2 ** ((m - 69) / 12) }));
+
+export const centsEntre = (hz, ref) => 1200 * Math.log2(hz / ref);
+
+export const cuerdaCercana = (hz, lista) => lista.reduce((mejor, c, i) =>
+  (mejor < 0 || Math.abs(centsEntre(hz, c.hz)) < Math.abs(centsEntre(hz, lista[mejor].hz)) ? i : mejor), -1);
+
+export const mediana = (v) => {
+  const o = [...v].sort((a, b) => a - b), m = o.length >> 1;
+  return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
+};
+
+/** Suaviza por mediana y descarta saltos aislados (octava o nota suelta): un cambio se acepta solo si se repite. */
+export function estabilizador({ tam = 5, pausa = 400 } = {}) {
+  let lecturas = [], saltos = [], visto = -Infinity;
+  return (f, ahora) => {
+    if (ahora - visto > pausa) { lecturas = []; saltos = []; }
+    visto = ahora;
+    if (!lecturas.length) { lecturas = [f]; return f; }
+    const ref = mediana(lecturas), d = Math.abs(centsEntre(f, ref));
+    if (d <= 150) { saltos = []; lecturas.push(f); if (lecturas.length > tam) lecturas.shift(); return mediana(lecturas); }
+    if (saltos.length && Math.abs(centsEntre(f, saltos[0])) > 150) saltos = [];
+    saltos.push(f);
+    // La octava es el error típico del detector: exige más repeticiones.
+    if (saltos.length >= (Math.abs(d - 1200) < 80 ? 4 : 2)) { lecturas = saltos; saltos = []; }
+    return mediana(lecturas);
+  };
+}
+
+/** Devuelve true cuando la misma clave lleva `ms` seguidos dentro de la zona afinada. */
+export function detectorAfinada(ms = 700, hueco = 250) {
+  let clave = null, desde = 0, ultimo = 0;
+  return (k, cents, ahora) => {
+    if (k == null || !(Math.abs(cents) <= ZONA)) { clave = null; return false; }
+    if (k !== clave || ahora - ultimo > hueco) { clave = k; desde = ahora; }
+    ultimo = ahora;
+    return ahora - desde >= ms;
+  };
+}
+
+export const consejo = (cents) => (Math.abs(cents) <= ZONA ? 'Afinada' : cents < 0 ? 'Aprieta la cuerda' : 'Suelta la cuerda');

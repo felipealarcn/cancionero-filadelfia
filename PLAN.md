@@ -80,3 +80,9 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 1.8)
 - Dos servicios el mismo día se ordenan por hora; el encabezado cambia al cambiar la fecha.
 - Restaurar un respaldo devuelve el equipo convocado; duplicar un servicio conserva tu cejilla; al ordenar por tono, las canciones sin tono van al final.
+
+## Hecho el 22/12/2026 (versión 2.0)
+- La app se llama «Ministerio de Alabanza y Adoración» (ícono: «Alabanza»). El logo oficial del ministerio va en Acerca de. La dirección y los datos guardados no cambian.
+- Aspecto nuevo: títulos en Instrument Serif, próximo servicio con fecha grande, listas agrupadas. Salió de dos láminas hechas con Gemini.
+- Afinador rehecho: medidor, historial, cuerda por cuerda, tono de referencia, afinaciones, ukelele y violín, calibración del La.
+- La app de la iglesia (filadelfia-web) solo tiene un enlace a esta, y ya no le borra lo guardado.

@@ -3,13 +3,14 @@ import { formatKey } from '../chords.js';
 import { newSongSheet } from './import.js';
 import { sampleSongs } from '../seed.js';
 import { localISO } from '../dates.js';
+import { afinadorSheet } from './afinador.js';
 import { knowsKey } from '../store.js';
 import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra } from '../historial.js';
 
 const MARK = (n = 30) => h('img', { class: 'cn-mark', src: new URL('../../assets/marca.svg', import.meta.url).href, width: n, height: n, alt: '' });
 
-export function brandHeader(title, sub, actions) {
-  return h('header', { class: 'cn-top home' }, MARK(), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
+export function brandHeader(title, sub, actions, antes) {
+  return h('header', { class: 'cn-top home' }, MARK(), h('div', { class: 'cn-titlewrap' }, antes ? h('div', { class: 'cn-antes' }, antes) : null, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
 }
 
 const SIN = '\0sin-acordes';
@@ -31,7 +32,7 @@ export function libraryView(app) {
     if (!next) return;
     const team = next.team || [], yes = team.filter((x) => x.status === 'yes').length;
     nextBox.append(h('a', { class: 'cn-next', href: `#/set/${next.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${next.id}`); } },
-      icon('cal', 22),
+      h('div', { class: 'cn-fecha', 'aria-hidden': 'true' }, h('b', {}, String(+next.date.slice(8))), h('span', {}, new Date(next.date + 'T12:00:00').toLocaleDateString('es-CL', { month: 'short' }).replace('.', ''))),
       h('div', { class: 'cn-songinfo' }, h('small', {}, 'Próximo servicio'), h('b', {}, next.name || 'Servicio'),
         h('small', {}, [fmtDate(next.date), next.time].filter(Boolean).join(' · ')),
         h('small', {}, [`${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),
@@ -56,7 +57,7 @@ export function libraryView(app) {
     rows.sort(sort === 'rest' ? (a, b) => last(a).localeCompare(last(b)) || a.title.localeCompare(b.title, 'es') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (knowsKey(a) ? a.key : 'Z').localeCompare(knowsKey(b) ? b.key : 'Z') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
     list.innerHTML = '';
     if (!all.length) {
-      list.append(h('div', { class: 'cn-empty' }, icon('music', 40), h('h3', {}, 'Tu cancionero está vacío'), h('p', {}, 'Agrega tu primera canción, pega una con acordes o importa un archivo.'),
+      list.append(h('div', { class: 'cn-empty' }, icon('music', 40), h('h3', {}, 'Todavía no hay canciones'), h('p', {}, 'Agrega tu primera canción, pega una con acordes o importa un archivo.'),
         h('div', { class: 'cn-row center' }, h('button', { class: 'cn-btn primary', onclick: () => newSongSheet(app) }, 'Nueva canción'),
           h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((s) => store.saveSong(s)); } }, 'Cargar ejemplos'))));
       return;
@@ -75,7 +76,7 @@ export function libraryView(app) {
   }
 
   const view = h('div', { class: 'cn-view' },
-    brandHeader('Cancionero', `${store.songs().length} canciones · Iglesia Bautista Filadelfia`, iconBtn('plus', 'Nueva canción', () => newSongSheet(app))),
+    brandHeader('Alabanza y Adoración', 'Iglesia Bautista Filadelfia', iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), 'Ministerio de'),
     h('div', { class: 'cn-scroll' }, nextBox, h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list),
     h('button', { class: 'cn-fab', 'aria-label': 'Nueva canción', onclick: () => newSongSheet(app) }, icon('plus', 24)));
   draw();
