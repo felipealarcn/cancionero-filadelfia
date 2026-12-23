@@ -55,29 +55,38 @@ export function firstChord(text = '') {
 }
 
 // ---------- Convertir texto con acordes encima de la letra ----------
-const HEADER = /^\s*[\[(]?\s*(intro(?:ducci[oó]n)?|verso|estrofa|pre[\s-]?coro|precoro|coro|estribillo|puente|final|outro|instrumental|interludio|solo|coda|verse|pre[\s-]?chorus|chorus|bridge|tag|refr[aá]n|cierre)\s*([0-9]+[a-z]?|[a-d])?\s*(?:x\s*\d+)?\s*[\])]?\s*:?\s*$/i;
+const HEADER = /^\s*[\[(]?\s*(intro(?:ducci[oó]n)?|verso|estrofa|pre[\s-]?coro|precoro|coro|estribillo|puente|final|outro|instrumental|interludio|solo|coda|verse|pre[\s-]?chorus|chorus|bridge|tag|refr[aá]n|cierre)\s*((?!\d+\s*(?:x\b|veces))\d+[a-z]?|[a-d])?\s*[\])]?\s*:?\s*(?:[\[(]?\s*(?:x\s*(\d+)|(\d+)\s*(?:x|veces))\s*[\])]?)?\s*[\])]?\s*:?\s*$/i;
+const EN_ESPANOL = { verse: 'Verso', chorus: 'Coro', bridge: 'Puente', 'pre-chorus': 'Pre-coro', 'pre chorus': 'Pre-coro', prechorus: 'Pre-coro', outro: 'Final' };
 
 // Lo que suele ir entre los acordes sin ser uno: N.C., x2, (x4), %, -
 const RELLENO = /^(?:N\.?C\.?|\(?x\d+\)?|\(?\d+x\)?|%|-|–)$/i;
+/** Barras de compás y golpes («| Sol / / / |») pasan a espacios: así cada acorde sigue en su lugar. */
+const sinBarras = (line) => line.replace(/\|:|:\||\|/g, (x) => ' '.repeat(x.length)).replace(/(^|\s)\/(?=\s|$)/g, '$1 ');
+/** «(Sol)» es Sol: el paréntesis solo dice que es opcional. */
+const acorde = (t) => { if (RELLENO.test(t) || parseChord(t, true)) return t; const s = t.replace(/^\(|\)$/g, ''); return parseChord(s, true) ? s : ''; };
 
 function isChordLine(line) {
-  const toks = line.split(/\s+/).filter((t) => t && t !== '|' && t !== '||');
-  return toks.some((t) => parseChord(t, true)) && toks.every((t) => RELLENO.test(t) || parseChord(t, true));
+  const toks = sinBarras(line).split(/\s+/).filter(Boolean);
+  return toks.every(acorde) && toks.some((t) => !RELLENO.test(t));
 }
 
 function headerName(line) {
   const m = HEADER.exec(line);
   if (!m) return null;
-  let base = m[1].replace(/\s+/g, ' ');
-  base = base.charAt(0).toUpperCase() + base.slice(1).toLowerCase();
+  let base = m[1].replace(/\s+/g, ' ').toLowerCase();
+  base = EN_ESPANOL[base] || base.charAt(0).toUpperCase() + base.slice(1);
   return m[2] ? `${base} ${m[2].toUpperCase()}` : base;
 }
+/** «Coro (x2)», «Puente 3x», «Final 2 veces» → «x2», «x3», «x2» */
+const repeticion = (line) => { const m = HEADER.exec(line), n = m && Number(m[3] || m[4]); return n > 1 ? `x${n}` : ''; };
 
 function mergeChordLyric(chordLine, lyric) {
   const pos = [];
   const re = /\S+/g;
   let m;
-  while ((m = re.exec(chordLine))) if (m[0] !== '|' && m[0] !== '||') pos.push([m.index, m[0]]);
+  const limpia = sinBarras(chordLine);
+  // Con la barra pegada («|Sol») la palabra empieza bajo la barra, no bajo el acorde.
+  while ((m = re.exec(limpia))) pos.push([m.index - (/[|(]/.test(chordLine[m.index - 1] || '') && /\S/.test(lyric[m.index - 1] || '') ? 1 : 0), acorde(m[0])]);
   let out = lyric;
   const maxIdx = pos.length ? pos[pos.length - 1][0] : 0;
   if (out.length < maxIdx) out = out.padEnd(maxIdx, ' ');
@@ -96,10 +105,10 @@ export function importPlainText(raw) {
   const flush = () => { if (cur.name !== null || cur.lines.some((l) => l.trim())) blocks.push(cur); };
   for (const line of lines) {
     const hn = headerName(line);
-    if (hn) { flush(); cur = { name: hn, lines: [] }; continue; }
+    if (hn) { flush(); cur = { name: hn, lines: [], note: repeticion(line) }; continue; }
     // "Intro: G D Em C" en una sola línea
     const enLinea = /^([^:]{2,25}):\s*(\S.*)$/.exec(line), hl = enLinea && isChordLine(enLinea[2]) && headerName(enLinea[1]);
-    if (hl) { flush(); cur = { name: hl, lines: [enLinea[2]] }; flush(); cur = { name: null, lines: [] }; continue; }
+    if (hl) { flush(); cur = { name: hl, lines: [enLinea[2]], note: repeticion(enLinea[1]) }; flush(); cur = { name: null, lines: [] }; continue; }
     if (!line.trim() && cur.lines.some((l) => l.trim()) && cur.name === null) { flush(); cur = { name: null, lines: [] }; continue; }
     cur.lines.push(line);
   }
@@ -116,7 +125,7 @@ export function importPlainText(raw) {
       if (isChordLine(l)) {
         const next = b.lines[i + 1];
         if (next !== undefined && next.trim() && !isChordLine(next)) { out.push(mergeChordLyric(l, next)); i++; }
-        else out.push(l.trim().split(/\s+/).filter((t) => t !== '|').map((t) => `[${t}]`).join(' '));
+        else out.push(sinBarras(l).trim().split(/\s+/).map((t) => `[${acorde(t)}]`).join(' '));
       } else out.push(l.replace(/\s+$/, ''));
     }
     while (out.length && !out[out.length - 1].trim()) out.pop();
@@ -125,13 +134,13 @@ export function importPlainText(raw) {
     const name = b.name ?? `Parte ${++unnamed}`;
     if (!text) { // encabezado vacío = repetir una sección ya vista
       const prev = [...sections].reverse().find((s) => s.name === name);
-      if (prev) order.push({ s: prev.id, note: '' });
+      if (prev) order.push({ s: prev.id, note: b.note || '' });
       continue;
     }
     const norm = text.replace(/\s+/g, ' ').trim();
     let sec = sections.find((s) => s.name === name && s.text.replace(/\s+/g, ' ').trim() === norm);
     if (!sec) { sec = { id: uid(), name, text }; sections.push(sec); }
-    order.push({ s: sec.id, note: '' });
+    order.push({ s: sec.id, note: b.note || '' });
   }
   const fc = firstChord(sections.map((s) => s.text).join('\n'));
   const key = fc ? renderChord({ ...fc, suffix: '', bass: null }, { notation: 'abc' }) + (/^(?:m(?!aj)|min|-)/.test(fc.suffix) ? 'm' : '') : '';

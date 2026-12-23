@@ -210,3 +210,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.26)
 - Editor, «Escribir»: las líneas largas bajan en vez de cortarse y cada cuadro crece con su letra.
+
+## Hecho el 22/12/2026 (versión 3.27)
+- Pegar canciones: reconoce «Coro (x2)», «Puente 3x» y «Final 2 veces» y deja la repetición como nota en el orden; entiende acordes entre paréntesis, con barras de compás y golpes; los títulos en inglés quedan en español.
