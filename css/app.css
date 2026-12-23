@@ -688,3 +688,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-app .cn-ajuste .cn-stack > div:has(> .cn-seg), .cn-app .cn-ajuste .cn-switchrow { width: 100%; }
 .cn-app .cn-ajuste .cn-stack > div:has(> .cn-seg) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .cn-app .cn-ajuste .cn-stack > div:has(> .cn-seg) > .cn-seg { margin: 0; flex: none; }
+
+/* Al buscar quedan solo el buscador y los resultados: con el teclado abierto no alcanza para más. */
+.cn-scroll.buscando > :not(.cn-toolrow):not(.cn-chips):not(.cn-list) { display: none; }
+.cn-toolrow[hidden] { display: none; }

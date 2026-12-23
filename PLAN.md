@@ -203,3 +203,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.24)
 - Servicio nuevo: propone el primer domingo que todavía no tiene uno.
 - «Añadir a un servicio»: solo los próximos, el más cercano primero, y dice si ya tiene la canción.
+
+## Hecho el 22/12/2026 (versión 3.25)
+- Al buscar una canción se esconden el título, el aviso y el próximo servicio, para que los resultados se vean con el teclado abierto.
+- Partituras: el buscador aparece solo cuando hay partituras.

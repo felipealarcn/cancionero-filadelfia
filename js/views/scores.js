@@ -9,12 +9,14 @@ export function scoresView(app) {
   const list = h('div', { class: 'cn-list' });
   const chips = h('div', { class: 'cn-chips' });
   const search = h('input', { type: 'search', placeholder: 'Buscar partitura', 'aria-label': 'Buscar', oninput: (e) => { q = norm(e.target.value); draw(); } });
+  const tools = h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search));
   const add = () => addScoreSheet(app, {});
 
   function draw() {
     const all = store.scores();
     const used = INSTRUMENTOS.filter((i) => all.some((s) => s.instrument === i));
     if (inst && !used.includes(inst)) inst = '';
+    tools.hidden = !all.length;
     chips.innerHTML = '';
     if (used.length > 1) ['', ...used].forEach((i) => chips.append(h('button', { class: 'cn-pill' + (inst === i ? ' on' : ''), onclick: () => { inst = i; draw(); } }, i || 'Todas')));
     const rows = all.filter((s) => (!inst || s.instrument === inst) && (!q || norm(`${s.title} ${s.instrument}`).includes(q))).sort((a, b) => a.title.localeCompare(b.title, 'es'));
@@ -28,7 +30,7 @@ export function scoresView(app) {
 
   const view = h('div', { class: 'cn-view' },
     brandHeader('Partituras', 'Para leer mientras tocas', iconBtn('plus', 'Agregar partitura', add)),
-    h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search)), chips, list));
+    h('div', { class: 'cn-scroll' }, tools, chips, list));
   draw();
   app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
   descargarTodas(store.scores(), app.cloud);
