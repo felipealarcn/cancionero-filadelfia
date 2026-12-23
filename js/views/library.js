@@ -72,6 +72,8 @@ export function libraryView(app) {
     let rows = all.filter((s) => (!tag || (tag === SIN ? !tieneAcordes(s) : (s.tags || []).includes(tag))) && (!q || norm([s.title, s.artist, ...(s.tags || [])].join(' ')).includes(q) || buscarEnLetra(s, q)));
     const last = (s) => uso.get(s.id)?.ultima || '';
     rows.sort(sort === 'rest' ? (a, b) => last(a).localeCompare(last(b)) || a.title.localeCompare(b.title, 'es') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (knowsKey(a) ? a.key : 'Z').localeCompare(knowsKey(b) ? b.key : 'Z') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
+    // Al buscar: primero los que calzan en el título, al final los que solo calzan en la letra.
+    if (q) { const lugar = (s) => { const t = norm(s.title); return t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2; }; rows = rows.map((s) => [lugar(s), s]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); }
     list.innerHTML = '';
     if (!all.length && primeraBajada(app)) { list.append(bajando('Bajando las canciones…')); return; }
     if (!all.length) {

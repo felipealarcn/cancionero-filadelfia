@@ -223,3 +223,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.30)
 - Reconoce acordes escritos «CMaj7», «CmMaj7», «DMin7» y «E7alt», con su diagrama.
+
+## Hecho el 22/12/2026 (versión 3.31)
+- Buscar canciones: primero los títulos, al final las que solo calzan en la letra. Medido con 500 canciones: menos de 0,1 s por letra escrita.
