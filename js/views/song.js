@@ -285,7 +285,7 @@ export function songView(app, id, ctx = {}) {
         menu('nota', 'Mi nota para esta canción', () => openNota()),
         menu('book', 'Agregar partitura', () => addScoreSheet(app, { songId: song.id })),
         menu('cal', 'Añadir a un servicio', () => addToSetlistSheet(app, song.id)),
-        menu('texto', 'Copiar con acordes (texto)', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copyText(toPlainChart(c)); app.toast('Copiada'); }),
+        menu('texto', tieneAcordes(song) ? 'Copiar con acordes (texto)' : 'Copiar la letra', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copyText(toPlainChart(c)); app.toast('Copiada'); }),
         menu('print', 'Imprimir o guardar PDF', () => imprimir()),
         menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
         menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = direccion() + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: song.title, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
@@ -308,8 +308,14 @@ export function songView(app, id, ctx = {}) {
   const nav = ctx.setlist ? h('div', { class: 'cn-playnav' },
     h('button', { class: 'cn-btn', disabled: vecina(-1) < 0, 'aria-label': 'Anterior', onclick: () => go(-1) }, icon('chevL', 18), h('span', { class: 'cn-wide' }, 'Anterior')),
     (liveBtn = h('button', { class: 'cn-btn', onclick: () => liveSheet(app, ctx.setlist, () => ({ item: item.id, key, sec: null })) })),
-    h('button', { class: 'cn-btn primary', disabled: vecina(1) < 0, onclick: () => go(1) }, 'Siguiente', icon('chevR', 18))) : null;
-  const navState = () => { if (nav) { nav.firstChild.disabled = vecina(-1) < 0; nav.lastChild.disabled = vecina(1) < 0; } };
+    h('button', { class: 'cn-btn primary', onclick: () => (vecina(1) < 0 ? app.nav(`/set/${ctx.setlist.id}`) : go(1)) })) : null;
+  // En la última canción no hay siguiente: el botón vuelve al servicio.
+  const navState = () => {
+    if (!nav) return;
+    nav.firstChild.disabled = vecina(-1) < 0;
+    nav.lastChild.replaceChildren(...(vecina(1) < 0 ? ['Listo'] : ['Siguiente', icon('chevR', 18)]));
+  };
+  navState();
   function go(d) {
     const i = vecina(d);
     if (i >= 0) app.nav(`/set/${ctx.setlist.id}/play/${i}`);

@@ -226,3 +226,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.31)
 - Buscar canciones: primero los títulos, al final las que solo calzan en la letra. Medido con 500 canciones: menos de 0,1 s por letra escrita.
+
+## Hecho el 22/12/2026 (versión 3.32)
+- Presentar: en la última canción el botón dice «Listo» y vuelve al servicio, en vez de quedar apagado.
+- Canción sin acordes: el menú dice «Copiar la letra».
