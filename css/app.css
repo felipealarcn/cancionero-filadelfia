@@ -623,3 +623,8 @@ body { background: #ffffff; overscroll-behavior: none; }
 /* 3.10: sin tono, el botón lo pide con palabras; el aviso de «sin acordes» no lleva barra de nota */
 .cn-keybadge.none { color: var(--muted); font-size: 14px; }
 .cn-app .cn-sinacordes { border-left: 0; padding-left: 0; }
+
+/* 3.11: aire parejo en Ajustes */
+.cn-app .cn-muted + .cn-row, .cn-app .cn-muted + .cn-stack, .cn-app .cn-muted + .cn-btn { margin-top: 14px; }
+.cn-app .cn-ajuste .cn-stack { align-items: flex-start; } .cn-app .cn-ajuste .cn-stack > textarea { width: 100%; }
+.cn-app .cn-ajuste .cn-stack > p[role=status] { margin: 0; font-size: 15px; }

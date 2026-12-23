@@ -10,7 +10,7 @@ export function settingsView(app) {
   const { store } = app;
   const s = () => store.settings();
   const file = h('input', { type: 'file', accept: '.json,.cho,.chordpro,.pro,.crd,.txt', multiple: true, hidden: true, onchange: async (e) => { await importFiles(app, [...e.target.files]); e.target.value = ''; } });
-  const sect = (t, ...c) => h('section', { class: 'cn-card' }, h('h3', {}, t), ...c);
+  const sect = (t, ...c) => h('section', { class: 'cn-card cn-ajuste' }, h('h3', {}, t), ...c);
   return h('div', { class: 'cn-view' }, brandHeader('Ajustes'),
     h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page' },
       sect('Cómo se ve', h('div', { class: 'cn-stack' },
@@ -21,7 +21,7 @@ export function settingsView(app) {
       app.sync ? sect('Canciones compartidas', h('p', { class: 'cn-muted' }, 'Las canciones y los servicios son los mismos en todos los teléfonos: lo que cambies o borres aquí cambia para todo el equipo. Los músicos y sus teléfonos quedan solo en este.'), syncBox(app)) : null,
       sect('Respaldo y traspaso', h('p', { class: 'cn-muted' }, 'Descarga un respaldo para guardar una copia de todo. La app funciona sin internet y se pone al día cuando vuelve.'),
         h('div', { class: 'cn-row wrap' },
-          h('button', { class: 'cn-btn primary', onclick: () => download(`alabanza-filadelfia-${localISO()}.json`, JSON.stringify(store.exportAll(), null, 2), 'application/json') }, icon('download', 18), 'Descargar respaldo'),
+          h('button', { class: 'cn-btn', onclick: () => download(`alabanza-filadelfia-${localISO()}.json`, JSON.stringify(store.exportAll(), null, 2), 'application/json') }, icon('download', 18), 'Descargar respaldo'),
           h('button', { class: 'cn-btn', onclick: () => file.click() }, icon('upload', 18), 'Importar archivos'), file)),
       sect('Importar con enlace', h('p', { class: 'cn-muted' }, 'Si te pasaron un enlace de canciones, pégalo aquí y toca Importar.'),
         linkBox(app)),
@@ -29,7 +29,7 @@ export function settingsView(app) {
         h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
         h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${store.pending().length} cambio(s) que aún no se suben y se perderían. Conéctate a internet antes. ` : '') + 'Se vacía solo este teléfono, incluido el equipo. Las canciones y servicios compartidos vuelven a bajar.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../assets/ministerio.svg', import.meta.url).href, alt: 'Iglesia Bautista Filadelfia, Ministerio de Alabanza' }),
-        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.10.')))));
+        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.11.')))));
 }
 
 function syncBox(app) {
@@ -47,7 +47,7 @@ function syncBox(app) {
 }
 
 function linkBox(app) {
-  const box = h('textarea', { rows: 3, placeholder: 'Pega aquí el enlace…', 'aria-label': 'Enlace de importación' });
+  const box = h('textarea', { rows: 2, placeholder: 'Pega aquí el enlace…', 'aria-label': 'Enlace de importación' });
   const go = async () => {
     const raw = box.value.trim();
     const code = raw.includes('/import/') ? raw.split('/import/')[1] : raw.replace(/^#?\/?import\//, '');

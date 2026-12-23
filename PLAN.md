@@ -155,3 +155,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.10)
 - Sin guiones «–» en la lista; en el servicio, una canción sin tono muestra «Tono». El aviso de sin acordes ya no parece una nota.
+
+## Hecho el 22/12/2026 (versión 3.11)
+- Ajustes con aire parejo y sin botón negro; confirmados en su propia línea; en un servicio vacío, «Agregar canciones» es la acción principal.

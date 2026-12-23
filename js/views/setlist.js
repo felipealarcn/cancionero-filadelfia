@@ -51,7 +51,7 @@ export function setlistsView(app) {
     const row = (l) => {
       const team = l.team || [], yes = team.filter((x) => x.status === 'yes').length;
       return h('a', { class: 'cn-songrow', href: `#/set/${l.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${l.id}`); } },
-        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, `${l.items.length} ${l.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length}\u00a0confirmados` : ''].filter(Boolean).join(' · '))), icon('chevR', 18));
+        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, `${l.items.length} ${l.items.length === 1 ? 'canción' : 'canciones'}`].filter(Boolean).join(' · ')), team.length ? h('small', {}, `${yes}/${team.length} confirmados`) : null), icon('chevR', 18));
     };
     if (up.length) list.append(h('h4', { class: 'cn-h4' }, 'Próximos'), ...up.map(row));
     if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...past.map(row));
@@ -175,7 +175,7 @@ export function setlistView(app, id) {
           } });
         })));
     });
-    songs.append(h('div', { class: 'cn-row cn-pielista' }, h('button', { class: 'cn-btn', onclick: () => pickSongsSheet(app, l, draw) }, icon('plus', 18), l.items.length ? 'Agregar' : 'Agregar canciones'),
+    songs.append(h('div', { class: 'cn-row cn-pielista' }, h('button', { class: 'cn-btn' + (l.items.length ? '' : ' primary'), onclick: () => pickSongsSheet(app, l, draw) }, icon('plus', 18), l.items.length ? 'Agregar' : 'Agregar canciones'),
       l.items.length ? h('button', { class: 'cn-btn cn-editlista', 'aria-pressed': String(editando), onclick: () => { editando = !editando; draw(); body.querySelector('.cn-editlista')?.focus({ preventScroll: true }); } }, editando ? 'Listo' : 'Ordenar o quitar') : null));
     // Cuánto dura la música, con las canciones que tienen la duración anotada.
     const cs = l.items.map((x) => store.song(x.songId)).filter(Boolean), con = cs.filter((x) => x.dur > 0);
