@@ -37,13 +37,34 @@ export function scoresView(app) {
   return view;
 }
 
+const instrumentos = (actual) => h('select', {}, (!actual || INSTRUMENTOS.includes(actual) ? INSTRUMENTOS : [actual, ...INSTRUMENTOS]).map((i) => h('option', { value: i, selected: i === actual }, i)));
+const canciones = (store, songId) => h('select', {}, h('option', { value: '' }, 'Ninguna'),
+  [...store.songs()].sort((a, b) => a.title.localeCompare(b.title, 'es')).map((s) => h('option', { value: s.id, selected: s.id === songId }, s.title || 'Sin título')));
+
+/** Corrige los datos de una partitura ya subida; el archivo es el mismo. */
+function editScoreSheet(app, id, onDone) {
+  const { store } = app, sc = store.score(id); if (!sc) return;
+  const title = h('input', { autocomplete: 'off', value: sc.title }), inst = instrumentos(sc.instrument), songSel = canciones(store, sc.songId);
+  const s = sheet(app.root, { title: 'Editar partitura', content: h('div', { class: 'cn-stack' },
+    field('Título', title), field('Instrumento', inst), field('Canción', songSel, 'Así aparece un botón dentro de la canción'),
+    h('div', { class: 'cn-row cn-mitades' },
+      h('button', { class: 'cn-btn danger', onclick: async () => {
+        if (!(await app.confirm({ title: 'Eliminar partitura', text: `«${sc.title}» desaparecerá para todo el equipo.`, ok: 'Eliminar', danger: true }))) return;
+        s.close(); store.removeScore(id); app.nav('/scores');
+      } }, 'Eliminar'),
+      h('button', { class: 'cn-btn primary', onclick: () => {
+        if (!title.value.trim()) { app.toast('Ponle un título'); return; }
+        const v = store.score(id); if (!v) { s.close(); app.toast('Esta partitura ya no está'); return; }
+        store.saveScore({ ...v, title: title.value.trim(), instrument: inst.value, songId: songSel.value }); s.close(); onDone();
+      } }, 'Guardar'))) });
+}
+
 export function addScoreSheet(app, { songId = '' }) {
   const { store } = app;
   const linked = store.song(songId);
   const title = h('input', { placeholder: 'Ej. Noche de Paz', autocomplete: 'off', value: linked?.title || '' });
-  const inst = h('select', {}, INSTRUMENTOS.map((i) => h('option', { value: i }, i)));
-  const songSel = h('select', {}, h('option', { value: '' }, 'Ninguna'),
-    [...store.songs()].sort((a, b) => a.title.localeCompare(b.title, 'es')).map((s) => h('option', { value: s.id, selected: s.id === songId }, s.title || 'Sin título')));
+  const inst = instrumentos();
+  const songSel = canciones(store, songId);
   const file = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', onchange: () => {
     const f = file.files[0];
     if (f && !title.value) title.value = f.name.replace(/\.[^.]+$/, '');
@@ -85,13 +106,11 @@ export function scoreView(app, id) {
   const scroller = h('div', { class: 'cn-scroll cn-scorescroll' }, host);
   let url = null, gone = false, lock = null;
 
+  const titulo = h('div', { class: 'cn-title' }, sc.title), sub = h('div', { class: 'cn-sub' }, sc.instrument);
   const top = h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (history.length > 1 ? history.back() : app.nav('/scores'))),
-    h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, sc.title), h('div', { class: 'cn-sub' }, sc.instrument)),
+    h('div', { class: 'cn-titlewrap' }, titulo, sub),
     iconBtn('full', 'Acercar o alejar', () => host.classList.toggle('zoom')),
-    iconBtn('trash', 'Eliminar partitura', async () => {
-      if (!(await app.confirm({ title: 'Eliminar partitura', text: `«${sc.title}» desaparecerá para todo el equipo.`, ok: 'Eliminar', danger: true }))) return;
-      store.removeScore(id); app.nav('/scores');
-    }));
+    iconBtn('edit', 'Editar partitura', () => editScoreSheet(app, id, () => { const v = store.score(id); titulo.textContent = v.title; sub.textContent = v.instrument; })));
 
   obtener(sc.path, app.cloud).then((blob) => {
     if (gone) return;

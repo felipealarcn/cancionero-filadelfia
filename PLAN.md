@@ -266,3 +266,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.40)
 - Servicio: se agregan varios músicos de una vez, con un botón para repetir a los del servicio anterior; quitar a alguien se puede deshacer.
+
+## Hecho el 22/12/2026 (versión 3.41)
+- Partituras: se puede corregir el título, el instrumento y la canción sin volver a subir el archivo; «Eliminar» queda dentro de esa hoja.
