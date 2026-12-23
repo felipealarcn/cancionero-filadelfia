@@ -260,3 +260,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.38)
 - iPad: aparece el aviso para instalar y los archivos se guardan con el menú de compartir (se presenta como un Mac).
 - Versión nueva: el aviso trae el botón «Actualizar»; al volver a la app se pone al día sola, menos en medio de una canción.
+
+## Hecho el 22/12/2026 (versión 3.39)
+- Equipo: cada músico muestra su próximo servicio y si confirmó; «Eliminar» pasa a su ficha; un rol fuera de la lista ya no aparece como «Voz principal».

@@ -3,7 +3,7 @@ import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir
 import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
 import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
-import { usoDeCanciones, haceCuanto } from '../historial.js';
+import { usoDeCanciones, haceCuanto, proximoDe } from '../historial.js';
 import { uid } from '../chordpro.js';
 import { durTexto } from '../duracion.js';
 import { domingoLibre, localISO, proximaIgual } from '../dates.js';
@@ -269,9 +269,14 @@ export function personSheet(app, p, onSave) {
   const { store } = app; const d = p ? { ...p } : { name: '', role: 'Voz principal', phone: '' };
   const s = sheet(app.root, { title: p ? 'Editar músico' : 'Nuevo músico', content: h('div', { class: 'cn-stack' },
     field('Nombre', h('input', { value: d.name, autocomplete: 'off', oninput: (e) => { d.name = e.target.value; } })),
-    field('Instrumento / rol', h('select', { onchange: (e) => { d.role = e.target.value; } }, ROLES.map((r) => h('option', { value: r, selected: r === d.role }, r)))),
+    field('Instrumento / rol', h('select', { onchange: (e) => { d.role = e.target.value; } }, (!d.role || ROLES.includes(d.role) ? ROLES : [d.role, ...ROLES]).map((r) => h('option', { value: r, selected: r === d.role }, r)))),
     field('WhatsApp', h('input', { type: 'tel', inputmode: 'tel', value: d.phone, placeholder: '+56 9 1234 5678', onchange: (e) => { d.phone = e.target.value; } }), 'Solo se guarda en este dispositivo'),
-    h('button', { class: 'cn-btn primary', onclick: () => { if (!d.name.trim()) { app.toast('Falta el nombre'); return; } const saved = store.savePerson(d); s.close(); onSave?.(saved); } }, 'Guardar')) });
+    h('div', { class: 'cn-row cn-mitades' },
+      p ? h('button', { class: 'cn-btn danger', onclick: async () => {
+        if (!(await app.confirm({ title: 'Eliminar músico', text: `Se quitará a ${p.name} del equipo y de los servicios.`, ok: 'Eliminar', danger: true }))) return;
+        s.close(); store.removePerson(p.id);
+      } }, 'Eliminar') : null,
+      h('button', { class: 'cn-btn primary', onclick: () => { if (!d.name.trim()) { app.toast('Falta el nombre'); return; } const saved = store.savePerson(d); s.close(); onSave?.(saved); } }, 'Guardar'))) });
 }
 
 export function teamView(app) {
@@ -279,8 +284,11 @@ export function teamView(app) {
   function draw() {
     list.innerHTML = '';
     if (!store.people().length) list.append(h('div', { class: 'cn-empty' }, icon('users', 40), h('h3', {}, 'Tu equipo'), h('p', {}, 'Agrega a los músicos y cantantes para convocarlos a cada servicio.'), h('button', { class: 'cn-btn primary', onclick: () => personSheet(app, null) }, 'Agregar músico')));
-    porNombre(store.people()).forEach((p) => list.append(h('div', { class: 'cn-songrow' }, h('button', { class: 'cn-itemmain', onclick: () => personSheet(app, p) }, h('b', {}, p.name), h('small', {}, [p.role, p.phone].filter(Boolean).join(' · '))),
-      iconBtn('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar músico', text: `Se quitará a ${p.name} del equipo y de los servicios.`, ok: 'Eliminar', danger: true })) store.removePerson(p.id); }, 'suave'))));
+    porNombre(store.people()).forEach((p) => {
+      const prox = proximoDe(store.setlists(), p.id, todayISO());
+      list.append(h('div', { class: 'cn-songrow' }, h('button', { class: 'cn-itemmain', onclick: () => personSheet(app, p) }, h('b', {}, p.name),
+        h('small', {}, [p.role, prox && `${fmtDate(prox.l.date)}, ${{ pending: 'por confirmar', yes: 'confirmó', no: 'no puede' }[prox.status] || 'por confirmar'}`].filter(Boolean).join(' · '))), icon('chevR', 18)));
+    });
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Equipo', 'Músicos y cantantes', iconBtn('plus', 'Agregar músico', () => personSheet(app, null))), h('div', { class: 'cn-scroll' }, list));
   draw(); app.onCleanup(store.on(draw)); return view;
