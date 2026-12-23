@@ -62,7 +62,7 @@ export function setlistsView(app) {
     const l = store.newSetlist({ name: 'Culto dominical', date: iso, time: '10:00' });
     app.nav(`/set/${l.id}`);
   }
-  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo'), h('div', { class: 'cn-scroll' }, list), h('button', { class: 'cn-fab', 'aria-label': 'Nuevo servicio', onclick: create }, icon('plus', 24)));
+  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, list));
   draw(); app.onCleanup(store.on(draw));
   return view;
 }
@@ -127,7 +127,7 @@ export function setlistView(app, id) {
   const n = () => store.settings().notation;
   const body = h('div', { class: 'cn-scroll' });
   const save = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
-  let abiertos = false;
+  let abiertos = false, editando = false; // las flechas y la ✕ solo aparecen al editar la lista
   const titleEl = h('div', { class: 'cn-title' });
 
   const subEl = h('div', { class: 'cn-sub' });
@@ -150,7 +150,7 @@ export function setlistView(app, id) {
         h('div', { class: 'cn-stack' }, datos)));
     } else page.append(h('div', { class: 'cn-card cn-stack' }, datos));
 
-    const songs = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Canciones'),
+    const songs = h('div', { class: 'cn-card cn-canciones' + (editando ? ' editando' : '') }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Canciones'),
       l.items.length ? h('div', { class: 'cn-row' }, liveBtn(), h('button', { class: 'cn-btn primary sm', onclick: () => app.nav(`/set/${l.id}/play/${Math.max(0, l.items.findIndex((x) => store.song(x.songId)))}`) }, icon('play', 16), 'Presentar')) : null));
     if (!l.items.length) songs.append(h('p', { class: 'cn-muted' }, 'Aún no hay canciones en este servicio.'));
     l.items.forEach((it, i) => {
@@ -163,7 +163,7 @@ export function setlistView(app, id) {
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
         h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
-        h('button', { class: 'cn-keybadge btn', 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || '?'),
+        h('button', { class: 'cn-keybadge btn', 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || '–'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
           quitarItems(l, (x) => x === it); store.saveSetlist(l); draw();
           app.toast(`Quitaste «${s.title}»`, { texto: 'Deshacer', fn: () => {
@@ -175,7 +175,8 @@ export function setlistView(app, id) {
           } });
         })));
     });
-    songs.append(h('button', { class: 'cn-btn', onclick: () => pickSongsSheet(app, l, draw) }, icon('plus', 18), 'Agregar canciones'));
+    songs.append(h('div', { class: 'cn-row cn-pielista' }, h('button', { class: 'cn-btn', onclick: () => pickSongsSheet(app, l, draw) }, icon('plus', 18), l.items.length ? 'Agregar' : 'Agregar canciones'),
+      l.items.length ? h('button', { class: 'cn-btn cn-editlista', 'aria-pressed': String(editando), onclick: () => { editando = !editando; draw(); body.querySelector('.cn-editlista')?.focus({ preventScroll: true }); } }, editando ? 'Listo' : 'Ordenar o quitar') : null));
     // Cuánto dura la música, con las canciones que tienen la duración anotada.
     const cs = l.items.map((x) => store.song(x.songId)).filter(Boolean), con = cs.filter((x) => x.dur > 0);
     if (con.length) songs.append(h('p', { class: 'cn-muted' }, `Duración: ${durTexto(con.reduce((a, x) => a + x.dur, 0))}${con.length < cs.length ? ` (falta anotarla en ${cs.length - con.length})` : ''}`));

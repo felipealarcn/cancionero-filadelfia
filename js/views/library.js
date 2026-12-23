@@ -7,10 +7,10 @@ import { afinadorSheet } from './afinador.js';
 import { knowsKey } from '../store.js';
 import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra } from '../historial.js';
 
-const MARK = (n = 30) => h('img', { class: 'cn-mark', src: new URL('../../assets/marca.svg', import.meta.url).href, width: n, height: n, alt: '' });
+const MARK = (n = 26) => h('img', { class: 'cn-mark', src: new URL('../../icons/icon-v2.svg', import.meta.url).href, width: n, height: n, alt: '' });
 
 export function brandHeader(title, sub, actions, antes) {
-  return h('header', { class: 'cn-top home' }, MARK(), h('div', { class: 'cn-titlewrap' }, antes ? h('div', { class: 'cn-antes' }, antes) : null, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
+  return h('header', { class: 'cn-top home' + (antes ? ' marca' : '') }, antes ? [MARK(), h('div', { class: 'cn-iglesia' }, 'Iglesia Bautista Filadelfia')] : null, h('div', { class: 'cn-titlewrap' }, antes ? h('div', { class: 'cn-antes' }, antes) : null, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
 }
 
 /** Día y mes en grande; el lector de pantalla usa la fecha escrita al lado. */
@@ -24,7 +24,7 @@ export function libraryView(app) {
   const list = h('div', { class: 'cn-list songs' });
   const chips = h('div', { class: 'cn-chips' });
   const nextBox = h('div', { class: 'cn-nextwrap' });
-  const search = h('input', { type: 'search', placeholder: 'Título, autor o parte de la letra', 'aria-label': 'Buscar', oninput: (e) => { q = norm(e.target.value); draw(); } });
+  const search = h('input', { type: 'search', placeholder: 'Buscar canción o letra', 'aria-label': 'Buscar', oninput: (e) => { q = norm(e.target.value); draw(); } });
   const sortSel = h('select', { 'aria-label': 'Ordenar', onchange: (e) => { sort = e.target.value; draw(); } },
     h('option', { value: 'title' }, 'A–Z'), h('option', { value: 'recent' }, 'Recientes'), h('option', { value: 'key' }, 'Tono'), h('option', { value: 'rest' }, 'Menos cantadas'));
 
@@ -37,8 +37,7 @@ export function libraryView(app) {
     nextBox.append(h('a', { class: 'cn-next', href: `#/set/${next.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${next.id}`); } },
       fechaGrande(next.date),
       h('div', { class: 'cn-songinfo' }, h('small', {}, 'Próximo servicio'), h('b', {}, next.name || 'Servicio'),
-        h('small', {}, [fmtDate(next.date), next.time].filter(Boolean).join(' · ')),
-        h('small', {}, [`${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),
+        h('small', {}, [fmtDate(next.date).split(',')[0], next.time, `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),
       icon('chevR', 18)));
   }
 
@@ -75,14 +74,13 @@ export function libraryView(app) {
     };
     rows.forEach((s) => list.append(h('a', { class: 'cn-songrow', href: `#/song/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/song/${s.id}`); } },
       h('div', { class: 'cn-songinfo' }, h('b', {}, s.title || 'Sin título'), h('small', {}, detail(s))),
-      knowsKey(s) ? h('span', { class: 'cn-keybadge' }, formatKey(s.key, n)) : h('span', { class: 'cn-keybadge none', title: 'Falta el tono' }, '?'), s.bpm ? h('small', { class: 'cn-bpmsm' }, `${s.bpm}`) : null)));
+      knowsKey(s) ? h('span', { class: 'cn-keybadge' }, formatKey(s.key, n)) : h('span', { class: 'cn-keybadge none', title: 'Falta el tono' }, '–'))));
   }
 
   const view = h('div', { class: 'cn-view' },
-    brandHeader('Alabanza y Adoración', 'Iglesia Bautista Filadelfia', iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), 'Ministerio de'),
-    h('div', { class: 'cn-scroll' }, nextBox, h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list),
-    h('button', { class: 'cn-fab', 'aria-label': 'Nueva canción', onclick: () => newSongSheet(app) }, icon('plus', 24)));
+    brandHeader('Alabanza y Adoración', 'Iglesia Bautista Filadelfia', [iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => newSongSheet(app))], 'Ministerio de'),
+    h('div', { class: 'cn-scroll' }, nextBox, h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list));
   draw();
-  app.onCleanup(store.on(() => { view.querySelector('.cn-sub').textContent = `${store.songs().length} canciones · Iglesia Bautista Filadelfia`; draw(); }));
+  app.onCleanup(store.on(draw));
   return view;
 }

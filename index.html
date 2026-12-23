@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ministerio de Alabanza y Adoración · Filadelfia</title>
-<meta name="theme-color" content="#5b1a2b">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Alabanza">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-v2.svg" type="image/svg+xml">
@@ -21,7 +21,7 @@
   import { mountCancionero } from './js/index.js';
   const { app } = mountCancionero(document.getElementById('app'));
   // el fondo de la página sigue a la barra inferior para que nunca asome otro color
-  const paint = () => { document.documentElement.style.background = document.body.style.background = app.root.dataset.theme === 'dark' ? '#211318' : '#ffffff'; };
+  const paint = () => { const c = app.root.dataset.theme === 'dark' ? '#131112' : '#ffffff'; document.documentElement.style.background = document.body.style.background = c; document.querySelector('meta[name=theme-color]').content = c; };
   paint(); new MutationObserver(paint).observe(app.root, { attributes: true, attributeFilter: ['data-theme'] });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     const habia = !!navigator.serviceWorker.controller, inicio = Date.now();

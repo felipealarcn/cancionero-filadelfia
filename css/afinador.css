@@ -41,3 +41,23 @@
 .cn-af2-privado { font-size: 12px; margin: 0; }
 .cn-af2:has(.cn-af2-aguja.apagada) .cn-af2-nota { color: var(--muted); font-weight: 400; }
 .cn-af2-anuncio { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Aspecto 3.0 */
+.cn-af2 { gap: 12px; }
+.cn-af2-modo .cn-seg button { min-height: 40px; }
+.cn-af2-arco { stroke: var(--line); stroke-width: 2; }
+.cn-af2-zona { stroke: var(--line-ui); stroke-width: 5; }
+.cn-af2.bien .cn-af2-zona { stroke: var(--chord); }
+.cn-af2-marca { stroke: var(--line-ui); stroke-width: 1.2; } .cn-af2-marca.cero { stroke: none; }
+.cn-af2-aguja.apagada { fill: var(--line); }
+.cn-af2-nota { font-weight: 400; font-size: 84px; letter-spacing: -.03em; }
+.cn-af2:has(.cn-af2-aguja.apagada) .cn-af2-nota { color: var(--line-ui); }
+.cn-af2.bien .cn-af2-nota, .cn-af2.bien .cn-af2-estado, .cn-af2.bien .cn-af2-aguja { color: var(--chord); fill: var(--chord); }
+.cn-af2-estado { font-weight: 500; font-size: 18px; }
+.cn-af2-historial { border: 0; background: none; }
+.cn-app .cn-af2-cuerdas button { border: 0; border-radius: 16px; background: var(--soft); font-weight: 500; min-height: 56px; }
+.cn-app .cn-af2-cuerdas button.on { background: var(--brand); color: var(--sobre); }
+.cn-app .cn-af2-cuerdas button.lista { background: var(--soft); color: var(--chord); }
+.cn-app .cn-af2-cuerdas button.on.lista { background: var(--chord); color: var(--sobre); outline: 0; }
+.cn-af2-la { font-weight: 400; }
+.cn-af2-calibre .cn-btn { background: none; }

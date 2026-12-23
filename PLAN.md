@@ -120,3 +120,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 2.9)
 - Visto en el simulador de iPhone (Safari): «Empezar» del afinador queda siempre a la vista y los menús desplegables tienen 44 px de alto.
+
+## Hecho el 22/12/2026 (versión 3.0) · aspecto nuevo
+- A Felipe no le convenció el aspecto 2.0 (bloques vino y crema, títulos con serifa). Reemplazado por uno minimalista: fondo blanco, tinta casi negra, Inter Tight (incluida en `fonts/`), listas con líneas finas y sin tarjetas. El vino solo marca acordes y tonos.
+- En el servicio, una línea por canción; las flechas y la ✕ aparecen con «Ordenar o quitar».
+- Agregar canción o servicio pasa del botón flotante al + de la cabecera.
