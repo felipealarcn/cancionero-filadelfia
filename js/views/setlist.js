@@ -6,7 +6,7 @@ import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto } from '../historial.js';
 import { uid } from '../chordpro.js';
 import { durTexto } from '../duracion.js';
-import { localISO, proximaIgual } from '../dates.js';
+import { domingoLibre, localISO, proximaIgual } from '../dates.js';
 import { telWhatsApp } from '../telefono.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { buildChart, renderChart } from '../chart.js';
@@ -59,9 +59,7 @@ export function setlistsView(app) {
     if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...past.map(row));
   }
   function create() {
-    const d = new Date(); const dow = (7 - d.getDay()) % 7; d.setDate(d.getDate() + dow); // próximo domingo
-    const iso = localISO(d);
-    const l = store.newSetlist({ name: 'Culto dominical', date: iso, time: '10:00' });
+    const l = store.newSetlist({ name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: '10:00' });
     app.nav(`/set/${l.id}`);
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, list));
@@ -76,9 +74,10 @@ export function addToSetlistSheet(app, songId) {
   const s = sheet(app.root, { title: 'Añadir a un servicio', content: body });
   const draw = () => {
     body.innerHTML = '';
-    const ls = [...store.setlists()].sort((a, b) => b.date.localeCompare(a.date));
-    ls.forEach((l) => body.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.saveSetlist(l); app.toast(`Añadida a «${l.name}»`); s.close(); } }, icon('cal'), h('div', {}, h('b', {}, l.name || 'Servicio'), h('small', {}, fmtDate(l.date))))));
-    body.append(h('button', { class: 'cn-rowbtn', onclick: () => { const l = store.newSetlist({ name: 'Nuevo servicio' }); l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.saveSetlist(l); s.close(); app.nav(`/set/${l.id}`); } }, icon('plus'), h('b', {}, 'Crear servicio nuevo')));
+    // Solo los que vienen, el más cercano primero; a uno que ya pasó se le agrega desde el mismo servicio.
+    const hoy = localISO(), ls = store.setlists().filter((l) => l.date >= hoy).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+    ls.forEach((l) => body.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.saveSetlist(l); app.toast(`Añadida a «${l.name}»`); s.close(); } }, icon('cal'), h('div', {}, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date), l.items.some((x) => x.songId === songId) ? 'ya la tiene' : ''].filter(Boolean).join(' · '))))));
+    body.append(h('button', { class: 'cn-rowbtn', onclick: () => { const l = store.newSetlist({ name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: '10:00' }); l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.saveSetlist(l); s.close(); app.nav(`/set/${l.id}`); } }, icon('plus'), h('b', {}, 'Crear servicio nuevo')));
   };
   draw();
 }

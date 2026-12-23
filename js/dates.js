@@ -7,3 +7,10 @@ export function proximaIgual(iso, hoy = localISO()) {
   h.setDate(h.getDate() + ((dia - h.getDay() + 7) % 7));
   return localISO(h);
 }
+/** El próximo domingo (hoy incluido) que todavía no tiene un servicio. */
+export function domingoLibre(ocupadas = [], hoy = localISO()) {
+  const d = new Date(hoy + 'T12:00:00');
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  while (ocupadas.includes(localISO(d))) d.setDate(d.getDate() + 7);
+  return localISO(d);
+}
