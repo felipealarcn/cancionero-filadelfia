@@ -66,6 +66,12 @@ export function toast(root, msg, accion) {
   setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, accion ? 7000 : 2600);
 }
 
+/** Borra, vuelve a la lista y deja unos segundos para arrepentirse. */
+export function borrar(app, tipo, id, nombre, ir) {
+  const volver = app.store.borrarConVuelta(tipo, id); app.nav(ir);
+  setTimeout(() => app.toast(`Eliminaste «${nombre}»`, { texto: 'Deshacer', fn: volver }), 50);
+}
+
 /** Hoja inferior. content: nodo. Devuelve {close}. */
 export function sheet(root, { title, content, wide = false, onClose }) {
   const back = h('div', { class: 'cn-backdrop' });

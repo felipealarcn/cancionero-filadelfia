@@ -275,6 +275,28 @@ export class Store {
     this.db.setlists = this.db.setlists.filter((l) => l.id !== id); this._persist();
   }
 
+  /** Borra una canción, un servicio o una partitura y devuelve cómo deshacerlo (también para los demás teléfonos). */
+  borrarConVuelta(tipo, id) {
+    const guardar = { song: 'saveSong', setlist: 'saveSetlist', score: 'saveScore' }[tipo], quitar = { song: 'removeSong', setlist: 'removeSetlist', score: 'removeScore' }[tipo];
+    const x = this[tipo](id); if (!x) return () => {};
+    const copia = structuredClone(x), partituras = tipo === 'song' ? this.scoresOf(id).map((p) => p.id) : [];
+    const lugares = tipo === 'song' ? this.db.setlists.flatMap((l) => l.items.map((it, i) => ({ l: l.id, i, it: { ...it } })).filter((y) => y.it.songId === id)) : [];
+    this[quitar](id);
+    return () => {
+      if (this[tipo](id)) return;
+      copia.updatedAt = Math.max(copia.updatedAt || 0, this.db.deleted[`${tipo}:${id}`] || 0); // más nuevo que el borrado, aunque los relojes no calcen
+      this[guardar](copia);
+      partituras.forEach((p) => { const s = this.score(p); if (s && !s.songId) this.saveScore({ ...s, songId: id }); });
+      const cej = { ...this.db.settings.cejillas };
+      for (const { l, i, it } of lugares) {
+        const lista = this.setlist(l); if (!lista) continue;
+        const nid = uid(); if (it.id in cej) cej[nid] = cej[it.id]; // el id anterior ya quedó anotado como quitado
+        lista.items.splice(Math.min(i, lista.items.length), 0, { ...it, id: nid }); lista.orderAt = Date.now(); this.saveSetlist(lista);
+      }
+      if (lugares.some((y) => y.it.id in cej)) this.setSetting('cejillas', cej);
+    };
+  }
+
   // Partituras (aquí solo los datos; el archivo va aparte, ver partituras.js)
   scores() { return this.db.scores; }
   score(id) { return this.db.scores.find((p) => p.id === id) || null; }

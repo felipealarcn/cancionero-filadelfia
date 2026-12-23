@@ -1,4 +1,4 @@
-import { h, icon, iconBtn, sheet, field, norm, calza, despierta } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, norm, calza, despierta, borrar } from '../ui.js';
 import { uid } from '../chordpro.js';
 import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, descargarTodas } from '../partituras.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, primeraBajada } from './library.js';
@@ -50,7 +50,7 @@ function editScoreSheet(app, id, onDone) {
     h('div', { class: 'cn-row cn-mitades' },
       h('button', { class: 'cn-btn danger', onclick: async () => {
         if (!(await app.confirm({ title: 'Eliminar partitura', text: `«${sc.title}» desaparecerá para todo el equipo.`, ok: 'Eliminar', danger: true }))) return;
-        s.close(); store.removeScore(id); app.nav('/scores');
+        s.close(); borrar(app, 'score', id, sc.title, '/scores');
       } }, 'Eliminar'),
       h('button', { class: 'cn-btn primary', onclick: () => {
         if (!title.value.trim()) { app.toast('Ponle un título'); return; }

@@ -281,3 +281,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.44)
 - Copiar con acordes: dos acordes seguidos ya no salen pegados («G C» y no «GC»). `tests/ida-y-vuelta.test.mjs` copia y vuelve a pegar canciones al azar.
+
+## Hecho el 22/12/2026 (versión 3.45)
+- Eliminar una canción, un servicio o una partitura se puede deshacer (`store.borrarConVuelta`): vuelve para todo el equipo y a su lugar en los servicios.
+- «C4» se muestra como Csus4 en los diagramas.
