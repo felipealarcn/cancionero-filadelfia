@@ -1,5 +1,5 @@
 import { afinadorSheet } from './afinador.js';
-import { h, icon, segmented, toggle, download, cuantos } from '../ui.js';
+import { h, icon, segmented, sheet, toggle, download, cuantos } from '../ui.js';
 import { importFiles, textoImportado } from './import.js';
 import { sampleSongs } from '../seed.js';
 import { brandHeader } from './library.js';
@@ -22,14 +22,13 @@ export function settingsView(app) {
       sect('Respaldo y traspaso', h('p', { class: 'cn-muted' }, 'Descarga un respaldo para guardar una copia de todo. La app funciona sin internet y se pone al día cuando vuelve.'),
         h('div', { class: 'cn-row wrap' },
           h('button', { class: 'cn-btn', onclick: () => download(`alabanza-filadelfia-${localISO()}.json`, JSON.stringify(store.exportAll(), null, 2), 'application/json') }, icon('download', 18), 'Descargar respaldo'),
-          h('button', { class: 'cn-btn', onclick: () => file.click() }, icon('upload', 18), 'Importar archivos'), file)),
-      sect('Importar con enlace', h('p', { class: 'cn-muted' }, 'Si te pasaron un enlace de canciones, pégalo aquí y toca Importar.'),
-        linkBox(app)),
+          h('button', { class: 'cn-btn', onclick: () => file.click() }, icon('upload', 18), 'Importar archivos'),
+          h('button', { class: 'cn-btn', onclick: () => linkSheet(app) }, icon('link', 18), 'Importar con enlace'), file)),
       sect('Datos', h('div', { class: 'cn-row wrap' },
-        h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
-        h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${cuantos(store.pending().length, 'cambio', 'cambios')} sin subir y se perderían. Conéctate a internet antes. ` : '') + 'Se vacía solo este teléfono, incluido el equipo. Las canciones y servicios compartidos vuelven a bajar.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, 'Borrar todo'))),
+        store.songs().length ? null : h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
+        h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: app.sync ? 'Vaciar este teléfono' : 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${cuantos(store.pending().length, 'cambio', 'cambios')} sin subir y se perderían. Conéctate a internet antes. ` : '') + 'Las canciones y los servicios del equipo vuelven a bajar solos. Los músicos y sus teléfonos están solo aquí y se pierden: descarga antes un respaldo.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: app.sync ? 'Vaciar' : 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, app.sync ? 'Vaciar este teléfono' : 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../assets/ministerio.svg', import.meta.url).href, alt: 'Iglesia Bautista Filadelfia, Ministerio de Alabanza' }),
-        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.45.')))));
+        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.46.')))));
 }
 
 function syncBox(app) {
@@ -46,7 +45,7 @@ function syncBox(app) {
   return h('div', { class: 'cn-stack' }, line, h('button', { class: 'cn-btn', onclick: () => app.sync.now() }, 'Sincronizar ahora'));
 }
 
-function linkBox(app) {
+function linkSheet(app) {
   const box = h('textarea', { rows: 2, placeholder: 'Pega aquí el enlace…', 'aria-label': 'Enlace de importación' });
   const go = async () => {
     const raw = box.value.trim();
@@ -56,10 +55,10 @@ function linkBox(app) {
       const b = await decodeShare(code.trim());
       if (b.kind !== 'cancionero') throw new Error('x');
       const r = app.store.importBundle(b, 'merge');
-      box.value = '';
+      hoja.close();
       app.toast(textoImportado(r));
       app.nav('/');
     } catch { app.toast('El enlace no es válido o está incompleto'); }
   };
-  return h('div', { class: 'cn-stack' }, box, h('button', { class: 'cn-btn', onclick: go }, icon('download', 18), 'Importar'));
+  const hoja = sheet(app.root, { title: 'Importar con enlace', content: h('div', { class: 'cn-stack' }, h('p', { class: 'cn-muted' }, 'Si te pasaron un enlace de canciones, pégalo aquí.'), box, h('button', { class: 'cn-btn primary', onclick: go }, 'Importar')) });
 }

@@ -285,3 +285,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.45)
 - Eliminar una canción, un servicio o una partitura se puede deshacer (`store.borrarConVuelta`): vuelve para todo el equipo y a su lugar en los servicios.
 - «C4» se muestra como Csus4 en los diagramas.
+
+## Hecho el 22/12/2026 (versión 3.46)
+- Ajustes más corto: «Importar con enlace» es un botón, los ejemplos solo se ofrecen si no hay canciones y «Borrar todo» se llama «Vaciar este teléfono», que es lo que hace.
