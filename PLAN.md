@@ -170,3 +170,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.15)
 - Editor: las sílabas de cada palabra van juntas, así la letra se lee de corrido y se sigue tocando igual.
+
+## Hecho el 22/12/2026 (versión 3.16)
+- Editor, modo «Escribir»: acordes para insertar en cuadrícula pareja. La paleta se cierra con «Cerrar» (antes había dos «Listo»).

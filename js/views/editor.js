@@ -111,7 +111,7 @@ export function editorView(app, id, startTab) {
     const wrap = h('div', { class: 'cn-page cn-stack' });
     if (song.sections.length) wrap.append(modeRow());
     const pal = h('div', { class: 'cn-palette', 'aria-label': 'Acordes del tono' },
-      h('span', { class: 'cn-muted' }, `Toca para insertar (${formatKey(song.key, n())}):`),
+      h('span', { class: 'cn-muted' }, 'Toca para insertar un acorde'),
       diatonic(song.key, n()).map((d) => h('button', { class: 'cn-pchip', onmousedown: (e) => e.preventDefault(), onclick: () => insertAtCursor(d.chord) }, h('small', {}, d.deg), d.chord)),
       h('button', { class: 'cn-pchip', onmousedown: (e) => e.preventDefault(), onclick: () => insertAtCursor('N.C.') }, 'N.C.'));
     wrap.append(pal);

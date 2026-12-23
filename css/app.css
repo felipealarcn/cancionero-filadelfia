@@ -652,3 +652,8 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-tap .cn-tap-u { padding: 2px 0 4px; } .cn-tap .cn-tap-u + .cn-tap-u { margin-left: 1px; }
 .cn-tap .cn-tap-u:first-child:not(:last-child) { align-items: flex-end; } .cn-tap .cn-tap-u:first-child .cn-tap-ch:not(:empty) { padding-right: 2px; }
 .cn-tap-sp { min-width: .62em; }
+
+/* 3.16: acordes para insertar, en una cuadrícula pareja */
+.cn-app .cn-palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .cn-app .cn-palette > .cn-muted { grid-column: 1 / -1; font-size: 14px; }
+.cn-app .cn-pchip { flex-direction: column-reverse; min-width: 0; min-height: 42px; }
+@media (min-width: 600px) { .cn-app .cn-palette { grid-template-columns: repeat(8, 1fr); } }

@@ -385,7 +385,7 @@ export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = 
         boton('quitar', 'Quitar acorde', 'Quitar', () => cambiar(quitarAcorde(texto, sel.linea, sel.pos)), { disabled: !acordes.length }),
         boton('izq', 'Mover acorde a la izquierda', icon('chevL'), () => mover(-1), { disabled: !acordes.length }),
         boton('der', 'Mover acorde a la derecha', icon('chevR'), () => mover(1), { disabled: !acordes.length }),
-        boton('listo', 'Cerrar paleta', 'Listo', () => { sel = null; draw(); }, { class: 'cn-tap-done' })));
+        boton('listo', 'Cerrar paleta', 'Cerrar', () => { sel = null; draw(); }, { class: 'cn-tap-done' })));
   }
 
   function draw() {
