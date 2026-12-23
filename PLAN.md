@@ -137,3 +137,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.4)
 - En la portada el título grande se va con la lista; al bajar quedan la barra con «Alabanza y Adoración» y el buscador. El próximo servicio en dos líneas cortas.
+
+## Hecho el 22/12/2026 (versión 3.5)
+- Editor: campos alineados y tono, BPM y compás en una fila; filas del orden y del modo «Ordenar o quitar» en una sola línea; «Importar» deja de ser el botón más fuerte de Ajustes.

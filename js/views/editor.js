@@ -55,9 +55,10 @@ export function editorView(app, id, startTab) {
       field('Título', h('input', { value: song.title, placeholder: 'Nombre de la canción', autocomplete: 'off', oninput: (e) => { song.title = e.target.value; save(); } })),
       field('Autor / grupo', h('input', { value: song.artist, placeholder: 'Quién la escribió o la canta', autocomplete: 'off', oninput: (e) => { song.artist = e.target.value; save(); } })),
       h('div', { class: 'cn-grid3' },
-        field('Tono original', keySel, 'En el que están escritos los acordes'),
+        field('Tono original', keySel),
         field('BPM', h('input', { type: 'number', inputmode: 'numeric', min: 30, max: 240, value: song.bpm || '', oninput: (e) => { song.bpm = +e.target.value || 0; save(); } })),
         field('Compás', timeSel)),
+      h('p', { class: 'cn-muted cn-pista' }, 'El tono en que están escritos los acordes.'),
       field('Etiquetas', h('input', { value: (song.tags || []).join(', '), placeholder: 'adoración, himno, navidad…', autocomplete: 'off', oninput: (e) => { song.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); save(); } }), 'Separadas por coma'),
       field('Enlace de referencia', h('input', { type: 'url', value: song.link || '', placeholder: 'YouTube, Spotify…', oninput: (e) => { song.link = e.target.value; save(); } })),
       field('Notas generales', h('textarea', { rows: 3, value: song.notes || '', placeholder: 'Detalles que todos deben saber', oninput: (e) => { song.notes = e.target.value; save(); } }))));
@@ -151,7 +152,7 @@ export function editorView(app, id, startTab) {
   function renderOrden() {
     const wrap = h('div', { class: 'cn-page cn-stack' });
     const vers = h('div', { class: 'cn-chips wrap' }, song.arrangements.map((a) => h('button', { class: 'cn-pill' + (a === curArr ? ' on' : ''), onclick: () => { curArr = a; render(); } }, a.name + (a.id === song.defaultArr ? ' ★' : ''))),
-      h('button', { class: 'cn-pill', onclick: () => { const c = JSON.parse(JSON.stringify(curArr)); c.id = uid(); c.name = 'Versión nueva'; song.arrangements.push(c); curArr = c; save(); render(); } }, '+ Nueva versión'));
+      h('button', { class: 'cn-pill', onclick: () => { const c = JSON.parse(JSON.stringify(curArr)); c.id = uid(); c.name = 'Versión nueva'; song.arrangements.push(c); curArr = c; save(); render(); } }, icon('plus', 16), 'Nueva versión'));
     wrap.append(h('p', { class: 'cn-muted' }, 'Una versión es cómo la cantan: el orden de las secciones, el tono, la cejilla y las notas. Puedes tener una para el domingo, otra para jóvenes…'), vers);
     const keys = [...KEYS_MAJOR, ...KEYS_MINOR];
     wrap.append(h('div', { class: 'cn-card cn-stack' },

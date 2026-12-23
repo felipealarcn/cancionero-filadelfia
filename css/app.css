@@ -582,3 +582,14 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-toolrow.fija { position: sticky; top: 0; z-index: 3; background: var(--bg); padding-top: 10px; padding-bottom: 8px; }
 @media (max-width: 360px) { .cn-portada { font-size: 28px; } }
 @media (orientation: landscape) and (max-height: 480px) { .cn-top.marca .cn-iglesia { display: grid; } .cn-portada { font-size: 24px; padding: 4px 20px 10px; } .cn-portada span { display: inline; } }
+
+/* 3.5: formularios alineados */
+.cn-editor :is(.cn-grid2, .cn-grid3) > .cn-field { margin-top: 0; }
+.cn-app .cn-grid3 { grid-template-columns: repeat(3, 1fr); } .cn-grid3 select { padding-left: 12px; padding-right: 28px; }
+.cn-editor .cn-pista { margin-top: -6px; font-size: 13px; }
+.cn-app textarea { resize: none; }
+.cn-orderrow { gap: 10px; } .cn-orderrow .cn-iconbtn { margin-left: -8px; }
+.cn-pill svg { vertical-align: -3px; margin-right: 4px; }
+.cn-app .cn-canciones.editando .cn-itemrow { flex-wrap: nowrap; } .cn-app .cn-canciones.editando .cn-itemmain { flex: 1 1 0; min-width: 0; } .cn-app .cn-canciones.editando .cn-keybadge { display: none; }
+.cn-app .cn-chips.wrap { width: 100%; justify-content: flex-start; padding-left: 0; padding-right: 0; }
+.cn-app .cn-orderrow { flex-wrap: nowrap; min-height: 60px; padding: 0; } .cn-app .cn-orderrow .cn-chip { flex: 0 0 76px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; } .cn-app .cn-orderrow .cn-ordernote { min-width: 0; min-height: 40px !important; }
