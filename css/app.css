@@ -646,3 +646,9 @@ body { background: #ffffff; overscroll-behavior: none; }
 
 /* 3.14: Para ensayar, con aire entre la pregunta y las partes */
 .cn-app .cn-vid-h4 { margin: 0 0 12px; } .cn-app .cn-vid-acciones { margin-top: 18px; }
+.cn-app .cn-vid-h4 { margin-top: 14px; }
+
+/* 3.15: en el editor, las sílabas de una palabra van juntas y las palabras se separan más */
+.cn-tap .cn-tap-u { padding: 2px 0 4px; } .cn-tap .cn-tap-u + .cn-tap-u { margin-left: 1px; }
+.cn-tap .cn-tap-u:first-child:not(:last-child) { align-items: flex-end; } .cn-tap .cn-tap-u:first-child .cn-tap-ch:not(:empty) { padding-right: 2px; }
+.cn-tap-sp { min-width: .62em; }

@@ -167,3 +167,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.14)
 - «Para ensayar»: la cuenta de videos aparece solo en las partes que tienen alguno, y hay más aire arriba.
+
+## Hecho el 22/12/2026 (versión 3.15)
+- Editor: las sílabas de cada palabra van juntas, así la letra se lee de corrido y se sigue tocando igual.
