@@ -126,3 +126,6 @@ test('teclas del piano: dos octavas y el bajo por debajo', () => {
     }
   }
 });
+test('Maj y maj son lo mismo; alt conserva la séptima', () => {
+  for (const [a, b] of [['CMaj7', 'Cmaj7'], ['CmMaj7', 'Cm(maj7)'], ['DMin7', 'Dm7'], ['FMAJ9', 'Fmaj9'], ['E7alt', 'E7']]) assert.deepEqual(notasDe(a).pcs, notasDe(b).pcs, a);
+});

@@ -19,7 +19,7 @@ const ALIAS = {
 };
 
 function normalizar(suf) {
-  return suf.replace(/[(),.\s]/g, '').replace(/♯/g, '#').replace(/♭/g, 'b')
+  return suf.replace(/Maj|MAJ|Min/g, (x) => x.toLowerCase()).replace(/[(),.\s]/g, '').replace(/♯/g, '#').replace(/♭/g, 'b')
     .replace(/ø7?/g, 'm7b5').replace(/°/g, 'dim').replace(/^o(?=7)/, 'dim').replace(/\^7?/, 'maj7').replace(/^(min|mi|-)/, 'm')
     .replace(/Δ7?|M(?=\d)|maj(?=\d)/g, 'maj').replace(/^(m?)maj$/, '$1maj7').replace(/^maj6/, '6')
     .replace(/^(m?)Δ/, '$1maj');

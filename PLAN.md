@@ -220,3 +220,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.29)
 - El texto que se copia para WhatsApp dice las notas de cada parte («CORO (x2)»).
 - Interruptores: responde toda la fila y el lector de pantalla dice su nombre.
+
+## Hecho el 22/12/2026 (versión 3.30)
+- Reconoce acordes escritos «CMaj7», «CmMaj7», «DMin7» y «E7alt», con su diagrama.
