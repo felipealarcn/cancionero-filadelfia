@@ -237,7 +237,7 @@ export function setlistView(app, id) {
     const s = sheet(app.root, { title: l.name, content: h('div', { class: 'cn-list' },
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
       row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = direccion() + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: l.name, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
-      row('book', 'Imprimir / guardar PDF', () => printSet(app, l)),
+      row('print', 'Imprimir o guardar PDF', () => printSet(app, l)),
       row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name}».`, ok: 'Eliminar', danger: true })) { store.removeSetlist(l.id); app.nav('/sets'); } }, true)) });
     function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }

@@ -684,3 +684,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-bajando i::before, .cn-bajando i::after { content: ''; position: absolute; left: 0; height: 12px; border-radius: 6px; background: var(--soft); }
 .cn-bajando i::before { top: 20px; width: 46%; } .cn-bajando i::after { top: 42px; width: 30%; } .cn-bajando i:nth-of-type(2n)::before { width: 58%; }
 .cn-instalar { padding: 6px 8px 6px 20px; cursor: default; } .cn-instalar .cn-itemmain { flex: 1; min-width: 0; padding: 8px 0; }
+/* Ajustes: nombre a la izquierda, control siempre al borde derecho */
+.cn-app .cn-ajuste .cn-stack > div:has(> .cn-seg), .cn-app .cn-ajuste .cn-switchrow { width: 100%; }
+.cn-app .cn-ajuste .cn-stack > div:has(> .cn-seg) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.cn-app .cn-ajuste .cn-stack > div:has(> .cn-seg) > .cn-seg { margin: 0; flex: none; }

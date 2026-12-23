@@ -189,3 +189,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.20)
 - Aviso «Instala la app» con los pasos para iPhone y Android; solo en el navegador del teléfono, se cierra para siempre.
+
+## Hecho el 22/12/2026 (versión 3.21)
+- Ajustes: controles alineados al borde derecho y hora en formato de 24 horas; ícono de impresora en «Imprimir o guardar PDF».

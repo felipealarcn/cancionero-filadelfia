@@ -15,7 +15,7 @@ export function settingsView(app) {
     h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page' },
       sect('Cómo se ve', h('div', { class: 'cn-stack' },
         h('div', {}, h('b', {}, 'Notación de acordes'), segmented([['abc', 'C D E'], ['latin', 'Do Re Mi']], s().notation, (v) => store.setSetting('notation', v))),
-        h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); }), h('p', { class: 'cn-muted', style: 'margin-top:6px;font-size:13px' }, 'El oscuro cansa menos la vista en el escenario.')),
+        h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); }), h('p', { class: 'cn-muted', style: 'margin:2px 0 0;font-size:14px;flex-basis:100%' }, 'El oscuro cansa menos la vista en el escenario.')),
         toggle('Mostrar acordes por defecto', s().showChords, (v) => store.setSetting('showChords', v)))),
       sect('Afinador', h('p', { class: 'cn-muted' }, 'Para guitarra, bajo o cualquier instrumento. También está dentro de cada canción, en el botón del metrónomo.'), h('button', { class: 'cn-btn', onclick: () => afinadorSheet(app) }, icon('mic', 18), 'Abrir afinador')),
       app.sync ? sect('Canciones compartidas', h('p', { class: 'cn-muted' }, 'Las canciones y los servicios son los mismos en todos los teléfonos: lo que cambies o borres aquí cambia para todo el equipo. Los músicos y sus teléfonos quedan solo en este.'), syncBox(app)) : null,
@@ -29,14 +29,14 @@ export function settingsView(app) {
         h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
         h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${store.pending().length} cambio(s) que aún no se suben y se perderían. Conéctate a internet antes. ` : '') + 'Se vacía solo este teléfono, incluido el equipo. Las canciones y servicios compartidos vuelven a bajar.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../assets/ministerio.svg', import.meta.url).href, alt: 'Iglesia Bautista Filadelfia, Ministerio de Alabanza' }),
-        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.20.')))));
+        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.21.')))));
 }
 
 function syncBox(app) {
   const line = h('p', { role: 'status' });
   const show = ({ state, at }) => {
     const n = app.store.pending().length;
-    const hora = at ? at.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
+    const hora = at ? at.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
     line.textContent = state === 'sync' ? 'Sincronizando…'
       : state === 'error' ? `Sin conexión con la base. ${n ? `${n} cambio(s) se subirán solos.` : 'Lo tuyo está guardado aquí.'}`
       : at ? `Al día (${hora}).` : 'Aún no se sincroniza.';
