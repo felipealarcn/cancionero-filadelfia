@@ -99,3 +99,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Afinador: otra cuerda que quedó sonando ya no se marca como afinada; más exacto con cuerdas rígidas; ignora el zumbido eléctrico; el estado no parpadea.
 - Pedales que mandan flechas ↑/↓ también pasan la página.
 - Límite conocido: en bajo, E1 puede marcar hasta 9 cents de más con cuerdas muy rígidas (medido en simulación).
+
+## Hecho el 22/12/2026 (versión 2.4)
+- «Duplicar servicio» de un culto pasado queda con la fecha del próximo mismo día de la semana.
+- WhatsApp: a los celulares chilenos escritos sin código se les agrega el 56.
+- Ventanas: se cierran con Escape y el foco del teclado no se escapa detrás.

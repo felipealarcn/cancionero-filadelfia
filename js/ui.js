@@ -68,12 +68,32 @@ export function toast(root, msg, accion) {
 /** Hoja inferior. content: nodo. Devuelve {close}. */
 export function sheet(root, { title, content, wide = false, onClose }) {
   const back = h('div', { class: 'cn-backdrop' });
-  const box = h('div', { class: 'cn-sheet' + (wide ? ' wide' : ''), role: 'dialog', 'aria-label': title || 'Opciones' },
+  const box = h('div', { class: 'cn-sheet' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'aria-label': title || 'Opciones' },
     h('div', { class: 'cn-sheet-head' }, h('b', {}, title || ''), iconBtn('x', 'Cerrar', () => close())),
     h('div', { class: 'cn-sheet-body' }, content));
-  const close = () => { back.classList.remove('in'); box.classList.remove('in'); setTimeout(() => { back.remove(); box.remove(); }, 200); onClose?.(); };
+  const previo = document.activeElement;
+  let cerrada = false;
+  const teclas = (e) => {
+    if (!box.isConnected) { document.removeEventListener('keydown', teclas); return; }
+    if ([...root.querySelectorAll('.cn-sheet:not(.fuera)')].pop() !== box) return; // solo la de más arriba
+    if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...box.querySelectorAll('button, a[href], input, select, textarea, summary, iframe')].filter((x) => !x.disabled && x.offsetParent);
+    if (!f.length) return;
+    const a = document.activeElement, fin = f[f.length - 1];
+    if (!box.contains(a) || (e.shiftKey && (a === f[0] || a === box))) { e.preventDefault(); (e.shiftKey ? fin : f[0]).focus(); }
+    else if (!e.shiftKey && a === fin) { e.preventDefault(); f[0].focus(); }
+  };
+  const close = () => {
+    if (cerrada) return; cerrada = true;
+    document.removeEventListener('keydown', teclas); box.classList.add('fuera');
+    if (previo?.isConnected && (box.contains(document.activeElement) || document.activeElement === document.body)) previo.focus?.({ preventScroll: true });
+    back.classList.remove('in'); box.classList.remove('in'); setTimeout(() => { back.remove(); box.remove(); }, 200); onClose?.();
+  };
+  document.addEventListener('keydown', teclas);
   back.addEventListener('click', close);
   root.append(back, box);
+  if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
   requestAnimationFrame(() => { back.classList.add('in'); box.classList.add('in'); });
   return { close, box };
 }
@@ -97,7 +117,7 @@ export function field(label, input, hint) {
 
 export function segmented(options, value, onChange) {
   const wrap = h('div', { class: 'cn-seg' });
-  const draw = (v) => { wrap.innerHTML = ''; options.forEach(([val, label]) => wrap.append(h('button', { type: 'button', class: val === v ? 'on' : '', onclick: () => { onChange(val); draw(val); } }, label))); };
+  const draw = (v) => { wrap.innerHTML = ''; options.forEach(([val, label]) => wrap.append(h('button', { type: 'button', class: val === v ? 'on' : '', 'aria-pressed': String(val === v), onclick: () => { onChange(val); draw(val); [...wrap.children].find((b) => b.classList.contains('on'))?.focus({ preventScroll: true }); } }, label))); };
   draw(value);
   return wrap;
 }

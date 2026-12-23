@@ -392,3 +392,4 @@ body { background: #ffffff; overscroll-behavior: none; }
   .cn-fecha b { font-size: 34px; }
   .cn-tabbar a { flex-direction: row; justify-content: center; gap: 4px; padding: 2px; min-height: 42px; }
 }
+.cn-sheet:focus { outline: none; }

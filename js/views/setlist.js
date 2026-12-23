@@ -5,7 +5,8 @@ import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto } from '../historial.js';
 import { uid } from '../chordpro.js';
 import { durTexto } from '../duracion.js';
-import { localISO } from '../dates.js';
+import { localISO, proximaIgual } from '../dates.js';
+import { telWhatsApp } from '../telefono.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { buildChart, renderChart } from '../chart.js';
 
@@ -198,7 +199,7 @@ export function setlistView(app, id) {
     return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Responde «Sí» o «No» a este mensaje 🙏`;
   }
   function wa(p, t) {
-    const phone = (p.phone || '').replace(/[^\d]/g, '');
+    const phone = telWhatsApp(p.phone);
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(convocatoria(p, t))}`;
     window.open(url, '_blank', 'noopener');
   }
@@ -218,7 +219,7 @@ export function setlistView(app, id) {
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
       row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = location.href.split('#')[0] + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: l.name, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
       row('book', 'Imprimir / guardar PDF', () => printSet(app, l)),
-      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); store.saveSetlist(c); app.nav(`/set/${c.id}`); }),
+      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name}».`, ok: 'Eliminar', danger: true })) { store.removeSetlist(l.id); app.nav('/sets'); } }, true)) });
     function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   };
