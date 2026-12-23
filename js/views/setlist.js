@@ -1,7 +1,7 @@
 import { direccion } from '../mudanza.js';
 import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, calza, cuantos, borrar } from '../ui.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
-import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
+import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior } from '../historial.js';
 import { uid } from '../chordpro.js';
@@ -128,6 +128,7 @@ export function setlistView(app, id) {
   const body = h('div', { class: 'cn-scroll' });
   const luego = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
   const save = () => { store.tocar(l); luego(); };
+  const dato = (campo) => { marcarDato(l, campo); save(); };
   // Recién creado y sin tocar: puede ser un «+» sin querer, o alguien que aparta la fecha. Se pregunta al salir.
   if (app.servicioNuevo === l.id) {
     const ficha = () => JSON.stringify([l.name, l.date, l.time, l.place, l.notes, l.items.length, l.team?.length || 0]), inicial = ficha();
@@ -146,10 +147,10 @@ export function setlistView(app, id) {
     body.innerHTML = '';
     const page = h('div', { class: 'cn-page cn-stack' });
     const datos = [
-      field('Nombre', h('input', { value: l.name, oninput: (e) => { l.name = e.target.value; titleEl.textContent = l.name || 'Servicio'; save(); } })),
-      h('div', { class: 'cn-grid2' }, field('Fecha', h('input', { type: 'date', value: l.date, onchange: (e) => { l.date = e.target.value; subEl.textContent = fmtDate(l.date); save(); } })), field('Hora', h('input', { type: 'time', value: l.time || '', onchange: (e) => { l.time = e.target.value; save(); } }))),
-      field('Lugar', h('input', { value: l.place || '', placeholder: 'Templo', oninput: (e) => { l.place = e.target.value; save(); } })),
-      field('Notas', h('textarea', { rows: 2, value: l.notes || '', placeholder: 'Ensayo a las 9:00, tema del culto…', oninput: (e) => { l.notes = e.target.value; save(); } }))];
+      field('Nombre', h('input', { value: l.name, oninput: (e) => { l.name = e.target.value; titleEl.textContent = l.name || 'Servicio'; dato('name'); } })),
+      h('div', { class: 'cn-grid2' }, field('Fecha', h('input', { type: 'date', value: l.date, onchange: (e) => { l.date = e.target.value; subEl.textContent = fmtDate(l.date); dato('date'); } })), field('Hora', h('input', { type: 'time', value: l.time || '', onchange: (e) => { l.time = e.target.value; dato('time'); } }))),
+      field('Lugar', h('input', { value: l.place || '', placeholder: 'Templo', oninput: (e) => { l.place = e.target.value; dato('place'); } })),
+      field('Notas', h('textarea', { rows: 2, value: l.notes || '', placeholder: 'Ensayo a las 9:00, tema del culto…', oninput: (e) => { l.notes = e.target.value; dato('notes'); } }))];
     // Con canciones ya elegidas, los datos se pliegan: lo primero que se busca es la lista.
     if (l.items.length) {
       const resumen = h('small', { class: 'cn-wraptext' });

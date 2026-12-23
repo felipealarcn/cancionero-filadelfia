@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Store, MemoryAdapter, quitarItems, blankSong, marcarParte, quitarSeccion, duplicarSeccion, moverSeccion } from '../js/store.js';
+import { Store, MemoryAdapter, quitarItems, blankSong, marcarParte, marcarDato, quitarSeccion, duplicarSeccion, moverSeccion } from '../js/store.js';
 import { agregarVideo, quitarVideo } from '../js/videos.js';
 // Tres teléfonos con relojes distintos editan a la vez y se sincronizan en cualquier orden: al final todos deben tener lo mismo.
 const real = Date.now;
@@ -16,7 +16,7 @@ function corrida(semilla, pasos = 60) {
   };
   const desfase = [0, n(3) * 4000, -n(3) * 4000], tel = desfase.map(() => new Store(new MemoryAdapter({ v: 1, songs: [], setlists: [], scores: [], people: [], settings: {}, deleted: {}, sync: { cursor: 0, sent: {}, v: 2 } })));
   const vuelo = tel.map(() => null), agregados = new Map(), quitados = new Set(), borrados = new Set(), escrito = new Map(), partes = new Set(['v', 'c', 'p']), partesFuera = new Set();
-  const en = (i, f) => { reloj += n(4) * 700; Date.now = () => reloj + desfase[i]; f(tel[i]); };
+  const en = (i, f) => { reloj += 5 + n(4) * 700; Date.now = () => reloj + desfase[i]; f(tel[i]); };
   const sincroniza = (i) => en(i, (s) => { s.applyRemote(base.leer(s.cursor())); const p = s.pending(); base.subir(p); s.markSent(p); });
   en(0, (s) => { s.saveSong(blankSong({ id: 's', title: 'Santo', sections: ['v', 'c', 'p'].map((id) => ({ id, name: id, text: 'la' })) })); s.newSetlist({ id: 'l', name: 'Culto' }); });
   tel.forEach((_, i) => sincroniza(i)); tel.forEach((_, i) => sincroniza(i));
@@ -26,8 +26,8 @@ function corrida(semilla, pasos = 60) {
     (s) => { const l = uno(s.setlists()); if (!(l?.items.length > 1)) return; const i = n(l.items.length - 1); [l.items[i], l.items[i + 1]] = [l.items[i + 1], l.items[i]]; l.orderAt = Date.now(); s.saveSetlist(l); },
     (s) => { const l = uno(s.setlists()); if (!l?.items.length) return; const it = uno(l.items); it.key = uno(['C', 'D', 'E', 'G']); it.keyAt = Date.now(); s.saveSetlist(l); },
     (s) => { const l = uno(s.setlists()); if (!l?.items.length) return; const it = uno(l.items); if (azar() < 0.5) { it.note = `n${++num}`; it.noteAt = Date.now(); escrito.set(`n${it.id}`, it.note); } else { it.capo = ++num; it.capoAt = Date.now(); escrito.set(`c${it.id}`, it.capo); } s.saveSetlist(l); },
-    (s) => { const l = uno(s.setlists()); if (!l) return; l.name = `Culto ${++num}`; s.tocar(l); if (azar() < 0.7) s.saveSetlist(l); },
-    (s) => { const c = s.song('s'); if (!c) return; c.title = `Santo ${++num}`; s.saveSong(c); },
+    (s) => { const l = uno(s.setlists()); if (!l) return; const k = uno(['name', 'time', 'notes']); l[k] = `Culto ${++num}`; marcarDato(l, k); escrito.set(l.id + k, l[k]); s.tocar(l); if (azar() < 0.7) s.saveSetlist(l); },
+    (s) => { const c = s.song('s'); if (!c) return; const k = uno(['title', 'artist', 'dur']); if (k === 'dur' && c.dur && azar() < 0.4) { delete c.dur; } else c[k] = `Santo ${++num}`; marcarDato(c, k); escrito.set(`s${k}`, c[k]); s.saveSong(c); },
     (s) => { const c = s.song('s'); if (!c) return; agregarVideo(c, { parte: 'voces', vid: String(++num).padStart(11, 'x') }); s.saveSong(c); },
     (s) => { const c = s.song('s'), v = uno((c?.videos || []).filter((y) => !y.off)); if (!v) return; quitarVideo(c, v.id); s.saveSong(c); },
     ...[0, 1].map(() => (s) => { const c = s.song('s'), p = uno(c?.sections || []); if (!p) return; p.text = `[G]la ${++num}`; marcarParte(p); escrito.set(p.id, p.text); s.saveSong(c); }),
@@ -53,6 +53,7 @@ function corrida(semilla, pasos = 60) {
   // Sin desfase de relojes, en cada parte queda lo último que se escribió en ella.
   if (!desfase.some(Boolean)) for (const y of c.sections) if (escrito.has(y.id) && y.text !== escrito.get(y.id)) perdidas.push(`texto de ${y.id}`);
   if (!desfase.some(Boolean)) for (const y of l.items) { if (escrito.has(`n${y.id}`) && y.note !== escrito.get(`n${y.id}`)) perdidas.push(`nota de ${y.id}`); if (escrito.has(`c${y.id}`) && y.capo !== escrito.get(`c${y.id}`)) perdidas.push(`cejilla de ${y.id}`); }
+  if (!desfase.some(Boolean)) for (const [y, ks] of [[l, ['name', 'time', 'notes']], [c, ['title', 'artist', 'dur']]]) for (const k of ks) if (escrito.has(y.id + k) && y[k] !== escrito.get(y.id + k)) perdidas.push(`${k} de ${y.id}`);
   return { iguales: f[0] === f[1] && f[1] === f[2], pend: tel.map((s) => s.pending().length), perdidas, revividas: l.items.filter((y) => quitados.has(y.id)).map((y) => y.id), f };
 }
 

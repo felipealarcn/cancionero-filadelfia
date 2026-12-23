@@ -291,3 +291,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.47)
 - La nota y la cejilla de cada canción del servicio se juntan por separado (`noteAt`, `capoAt`), como ya pasaba con el tono.
+
+## Hecho el 22/12/2026 (versión 3.48)
+- Dos personas pueden cambiar a la vez datos distintos del mismo servicio (nombre, fecha, hora, lugar, notas) o de la misma canción (título, autor, tempo, compás, etiquetas, enlace, notas, duración): se conservan ambos (`marcarDato`, `datosAt`).

@@ -2,7 +2,7 @@ import { esperando } from './library.js';
 import { direccion } from '../mudanza.js';
 import { h, icon, iconBtn, sheet, segmented, toggle, copiar, compartir, download, field, despierta, borrar } from '../ui.js';
 import { buildChart, renderChart } from '../chart.js';
-import { resolveArr, knowsKey, setSongKey } from '../store.js';
+import { resolveArr, knowsKey, marcarDato, setSongKey } from '../store.js';
 import { exportChordPro, toPlainChart } from '../chordpro.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, transposeKey, formatKey, diatonic, scaleNotes } from '../chords.js';
 import { TapTempo } from '../audio.js';
@@ -264,13 +264,13 @@ export function songView(app, id, ctx = {}) {
           h('div', { class: 'cn-metro-tiempos' }, h('span', {}, 'Tiempos'), segmented([[2, '2'], [3, '3'], [4, '4'], [6, '6']], m.beats, (v) => { m.beats = v; render(); })),
           h('div', { class: 'cn-row cn-mitades' }, h('button', { class: 'cn-btn', onclick: () => { const t = tap.tap(); if (t) { m.setBpm(t); render(); } } }, 'Tap tempo'),
             h('button', { class: 'cn-btn ' + (m.running ? 'danger' : 'primary'), onclick: () => { m.running ? m.stop() : m.start(); render(); } }, icon(m.running ? 'pause' : 'play', 16), m.running ? 'Detener' : 'Iniciar')),
-          m.bpm !== (arr.bpm || song.bpm) ? h('button', { class: 'cn-btn', onclick: () => { arr.bpm = m.bpm; song.bpm ||= m.bpm; store.saveSong(song); app.toast('Tempo guardado'); render(); } }, `Guardar ♩ ${m.bpm} en la canción`) : null),
+          m.bpm !== (arr.bpm || song.bpm) ? h('button', { class: 'cn-btn', onclick: () => { arr.bpm = m.bpm; if (!song.bpm) { song.bpm = m.bpm; marcarDato(song, 'bpm'); } store.saveSong(song); app.toast('Tempo guardado'); render(); } }, `Guardar ♩ ${m.bpm} en la canción`) : null),
         h('div', { class: 'cn-card' }, h('h3', {}, 'Pad de fondo'), h('p', { class: 'cn-muted' }, `Suena en el tono ${formatKey(key, notation())} y cambia solo con un cruce suave cuando cambias de tono o de canción.`),
           h('div', { class: 'cn-row between' }, h('button', { class: 'cn-btn ' + (pad.on ? 'danger' : ''), onclick: () => { pad.on ? pad.stop() : pad.start(key); render(); } }, pad.on ? 'Apagar pad' : 'Encender pad'),
             h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: pad.volume, 'aria-label': 'Volumen del pad', oninput: (e) => pad.setVolume(+e.target.value) }))),
         h('div', { class: 'cn-card' }, h('h3', {}, 'Avance automático de la letra'),
           h('div', { class: 'cn-row between' }, h('span', {}, 'Duración de la canción'), h('input', { class: 'cn-dur', type: 'text', inputmode: 'numeric', placeholder: '4:30', 'aria-label': 'Duración, minutos y segundos', value: durTexto(song.dur),
-            onchange: (e) => { const d = leerDur(e.target.value); if (d == null) { app.toast('Escríbela así: 4:30'); return; } if (d) song.dur = d; else delete song.dur; store.saveSong(song); app.toast(d ? 'Duración guardada para todos' : 'Duración quitada'); render(); } })),
+            onchange: (e) => { const d = leerDur(e.target.value); if (d == null) { app.toast('Escríbela así: 4:30'); return; } if (d) song.dur = d; else delete song.dur; marcarDato(song, 'dur'); store.saveSong(song); app.toast(d ? 'Duración guardada para todos' : 'Duración quitada'); render(); } })),
           h('p', { class: 'cn-muted' }, song.dur ? 'La letra avanza sola y llega al final junto con la canción.' : 'Si la anotas, la letra avanza justo a ese ritmo. Sin duración usa esta velocidad:'),
           song.dur ? null : h('input', { type: 'range', min: 8, max: 90, step: 1, value: store.settings().scrollSpeed, 'aria-label': 'Velocidad de scroll', oninput: (e) => store.setSetting('scrollSpeed', +e.target.value) })),
         h('button', { class: 'cn-rowbtn', onclick: () => { hoja.close(); afinadorSheet(app); } }, icon('diapason'), h('div', {}, h('b', {}, 'Afinador')), icon('chevR', 18)));

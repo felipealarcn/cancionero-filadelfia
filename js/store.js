@@ -68,6 +68,15 @@ export function fundir(dst, src) {
   return dst;
 }
 
+const DATOS = { song: ['title', 'artist', 'bpm', 'time', 'tags', 'link', 'notes', 'dur'], setlist: ['name', 'date', 'time', 'place', 'notes'] };
+/** Marca que se cambió un dato suelto (nombre, hora, tempo…): cada uno se junta por separado (ver juntarDatos). */
+export const marcarDato = (x, campo) => { x.datosAt = { ...x.datosAt, [campo]: stamp(x.datosAt?.[campo]) }; };
+function juntarDatos(tipo, gana, otra) {
+  const r = { ...gana }, at = { ...gana.datosAt };
+  for (const k of DATOS[tipo]) if ((otra.datosAt?.[k] || 0) > (at[k] || 0)) { at[k] = otra.datosAt[k]; if (k in otra) r[k] = otra[k]; else delete r[k]; }
+  if (Object.keys(at).length) r.datosAt = at;
+  return r;
+}
 /** Marca que se escribió en una parte de la letra (ver juntarPartes). */
 export const marcarParte = (sec) => { sec.at = stamp(sec.at); };
 /** Quita una parte de la letra y del orden, dejando constancia para que no reaparezca al juntar. */
@@ -97,7 +106,7 @@ function juntarPartes(gana, otra) {
 export function combinar(tipo, gana, otra) {
   if (tipo === 'song') {
     const videos = juntarVideos(gana.videos, otra.videos), partes = juntarPartes(gana, otra);
-    return { ...gana, ...partes, ...(videos.length ? { videos } : {}) };
+    return { ...juntarDatos(tipo, gana, otra), ...partes, ...(videos.length ? { videos } : {}) };
   }
   if (tipo === 'setlist') {
     const o = new Map((otra.items || []).map((x) => [x.id, x]));
@@ -115,7 +124,7 @@ export function combinar(tipo, gana, otra) {
       const pos = new Map((otra.items || []).map((x, i) => [x.id, i]));
       junta.sort((a, b) => (pos.get(a.id) ?? 1e6) - (pos.get(b.id) ?? 1e6));
     }
-    return { ...gana, items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
+    return { ...juntarDatos(tipo, gana, otra), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
   }
   return gana;
 }
@@ -125,7 +134,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => ['videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => ['videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {

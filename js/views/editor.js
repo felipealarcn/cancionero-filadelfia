@@ -1,7 +1,7 @@
 import { h, icon, iconBtn, field, debounce, sheet, segmented } from '../ui.js';
 import { tapEditor, copiarAcordes } from '../tocar-acordes.js';
 import { uid, importPlainText, sectionKind } from '../chordpro.js';
-import { agregarPegado, blankSong, marcarParte, quitarSeccion, duplicarSeccion, moverSeccion, setSongKey } from '../store.js';
+import { agregarPegado, blankSong, marcarDato, marcarParte, quitarSeccion, duplicarSeccion, moverSeccion, setSongKey } from '../store.js';
 import { buildChart, renderChart } from '../chart.js';
 import { KEYS_MAJOR, KEYS_MINOR, diatonic, formatKey } from '../chords.js';
 
@@ -23,6 +23,7 @@ export function editorView(app, id, startTab) {
   const guardar = () => { if (!sucio) return; sucio = false; if (store.song(song.id)) store.saveSong(song); };
   const luego = debounce(guardar, 350);
   const save = () => { sucio = true; store.tocar(song); luego(); };
+  const dato = (campo) => { marcarDato(song, campo); save(); };
   app.editando = () => sucio;
   const nueva = !song.title.trim() && !song.sections.some((s) => s.text.trim());
   // Se abrió directo en el editor y recién llegó la canción de la base: se muestra lo nuevo.
@@ -50,18 +51,18 @@ export function editorView(app, id, startTab) {
     const keys = [...KEYS_MAJOR, ...KEYS_MINOR];
     const keySel = h('select', { onchange: (e) => { setSongKey(song, e.target.value); save(); } },
       keys.map((k) => h('option', { value: k, selected: k === song.key }, formatKey(k, n()))));
-    const timeSel = h('select', { onchange: (e) => { song.time = e.target.value; save(); } }, ['4/4', '3/4', '6/8', '2/4', '12/8', '5/4'].map((t) => h('option', { value: t, selected: t === song.time }, t)));
+    const timeSel = h('select', { onchange: (e) => { song.time = e.target.value; dato('time'); } }, ['4/4', '3/4', '6/8', '2/4', '12/8', '5/4'].map((t) => h('option', { value: t, selected: t === song.time }, t)));
     body.append(h('div', { class: 'cn-page cn-stack' },
-      field('Título', h('input', { value: song.title, placeholder: 'Nombre de la canción', autocomplete: 'off', oninput: (e) => { song.title = e.target.value; save(); } })),
-      field('Autor / grupo', h('input', { value: song.artist, placeholder: 'Quién la escribió o la canta', autocomplete: 'off', oninput: (e) => { song.artist = e.target.value; save(); } })),
+      field('Título', h('input', { value: song.title, placeholder: 'Nombre de la canción', autocomplete: 'off', oninput: (e) => { song.title = e.target.value; dato('title'); } })),
+      field('Autor / grupo', h('input', { value: song.artist, placeholder: 'Quién la escribió o la canta', autocomplete: 'off', oninput: (e) => { song.artist = e.target.value; dato('artist'); } })),
       h('div', { class: 'cn-grid3' },
         field('Tono original', keySel),
-        field('BPM', h('input', { type: 'number', inputmode: 'numeric', min: 30, max: 240, value: song.bpm || '', oninput: (e) => { song.bpm = +e.target.value || 0; save(); } })),
+        field('BPM', h('input', { type: 'number', inputmode: 'numeric', min: 30, max: 240, value: song.bpm || '', oninput: (e) => { song.bpm = +e.target.value || 0; dato('bpm'); } })),
         field('Compás', timeSel)),
       h('p', { class: 'cn-muted cn-pista' }, 'El tono en que están escritos los acordes.'),
-      field('Etiquetas', h('input', { value: (song.tags || []).join(', '), placeholder: 'adoración, himno, navidad…', autocomplete: 'off', oninput: (e) => { song.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); save(); } }), 'Separadas por coma'),
-      field('Enlace de referencia', h('input', { type: 'url', value: song.link || '', placeholder: 'YouTube, Spotify…', oninput: (e) => { song.link = e.target.value; save(); } })),
-      field('Notas generales', h('textarea', { rows: 3, value: song.notes || '', placeholder: 'Detalles que todos deben saber', oninput: (e) => { song.notes = e.target.value; save(); } }))));
+      field('Etiquetas', h('input', { value: (song.tags || []).join(', '), placeholder: 'adoración, himno, navidad…', autocomplete: 'off', oninput: (e) => { song.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); dato('tags'); } }), 'Separadas por coma'),
+      field('Enlace de referencia', h('input', { type: 'url', value: song.link || '', placeholder: 'YouTube, Spotify…', oninput: (e) => { song.link = e.target.value; dato('link'); } })),
+      field('Notas generales', h('textarea', { rows: 3, value: song.notes || '', placeholder: 'Detalles que todos deben saber', oninput: (e) => { song.notes = e.target.value; dato('notes'); } }))));
   }
 
   // ---------- Letra y acordes
