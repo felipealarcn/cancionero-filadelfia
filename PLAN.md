@@ -114,3 +114,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 2.7)
 - La convocatoria y la lista que se comparten llevan un enlace que abre el servicio con sus tonos y videos.
+
+## Hecho el 22/12/2026 (versión 2.8)
+- Con la pantalla acostada, las ventanas conservan su margen lateral.

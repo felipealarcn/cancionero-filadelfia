@@ -305,7 +305,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-minota small { display: block; color: var(--muted); }
 
 /* iPhone acostado en el atril: que la cámara no tape el texto ni los botones */
-@media (orientation: landscape) { .cn-main, .cn-sheet-body, .cn-tabbar { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } }
+@media (orientation: landscape) { .cn-main, .cn-tabbar { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } .cn-sheet-body { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); } }
 
 /* Afinador */
 
@@ -401,5 +401,4 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-datos summary > span { min-width: 0; } .cn-datos summary b, .cn-datos summary small { display: block; } .cn-datos summary small { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .cn-datos summary .cn-ic, .cn-datos summary svg { flex: none; }
 .cn-datos[open] summary { border-bottom: 1px solid var(--line); } .cn-datos > .cn-stack { padding: 12px 16px 16px; }
-.cn-pie::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 60px; background: var(--bg); }
-.cn-pie { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px; padding: 10px 8px 4px; background: var(--bg); border-top: 1px solid var(--line); } .cn-pie .cn-btn { width: 100%; }
+.cn-pie { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px; padding: 10px 8px 4px; box-shadow: 0 30px 0 var(--bg); background: var(--bg); border-top: 1px solid var(--line); } .cn-pie .cn-btn { width: 100%; }
