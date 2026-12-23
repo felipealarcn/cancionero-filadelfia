@@ -24,17 +24,18 @@
   const paint = () => { const c = app.root.dataset.theme === 'dark' ? '#131112' : '#ffffff'; document.documentElement.style.background = document.body.style.background = c; document.querySelector('meta[name=theme-color]').content = c; };
   paint(); new MutationObserver(paint).observe(app.root, { attributes: true, attributeFilter: ['data-theme'] });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    const habia = !!navigator.serviceWorker.controller, inicio = Date.now();
+    const habia = !!navigator.serviceWorker.controller, enCancion = () => /^#\/(song|score|set\/[^/]+\/play)/.test(location.hash);
+    let inicio = Date.now();
     navigator.serviceWorker.register('sw.js').then((r) => {
       // La app instalada puede pasar días abierta: al volver a ella se busca si hay una versión nueva.
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (!enCancion()) inicio = Date.now(); r.update().catch(() => {}); });
     }).catch(() => {});
     let ya = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!habia || ya) return; ya = true;
-      // Recién abierta y sin nada a medias: se pone al día sola. Si no, avisa y queda para la próxima vez.
-      const quieta = !app.live.rol && !app.editando?.() && !document.querySelector('.cn-sheet') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
-      if (Date.now() - inicio < 15000 && quieta) location.reload(); else app.toast('Hay una versión nueva: se aplica al cerrar y volver a abrir');
+      // Recién abierta (o recién vuelta, si no está en una canción) y sin nada a medias: se pone al día sola. Si no, avisa.
+      const quieta = !app.live.rol && !app.metro.running && !app.pad.on && !app.editando?.() && !document.querySelector('.cn-sheet') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+      if (Date.now() - inicio < 15000 && quieta) location.reload(); else app.toast('Hay una versión nueva', { texto: 'Actualizar', fn: () => location.reload() });
     });
   }
 </script>

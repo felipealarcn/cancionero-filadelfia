@@ -1,5 +1,5 @@
 // Aviso para instalar la app en el teléfono. No aparece si ya está instalada, en un computador, o si se cerró antes.
-import { h, icon, iconBtn, sheet } from './ui.js';
+import { h, icon, iconBtn, sheet, esIOS } from './ui.js';
 
 let pedir = null; // Android: el navegador ofrece instalarla con un toque
 if (typeof window !== 'undefined') {
@@ -8,15 +8,15 @@ if (typeof window !== 'undefined') {
 }
 
 /** 'iphone', 'android' o '' si no corresponde avisar. */
-export function donde({ ua, instalada, cerrado }) {
+export function donde({ ua, dedos = 0, instalada, cerrado }) {
   if (instalada || cerrado) return '';
-  if (/iPhone|iPad|iPod/.test(ua)) return 'iphone';
+  if (esIOS(ua, dedos)) return 'iphone';
   return /Android/.test(ua) ? 'android' : '';
 }
 
 export function avisoInstalar(app) {
   const instalada = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  const tel = donde({ ua: navigator.userAgent, instalada, cerrado: app.store.settings().sinAvisoInstalar });
+  const tel = donde({ ua: navigator.userAgent, dedos: navigator.maxTouchPoints, instalada, cerrado: app.store.settings().sinAvisoInstalar });
   if (!tel) return null;
   const caja = h('div', { class: 'cn-mudanza cn-instalar' },
     h('button', { class: 'cn-itemmain', onclick: async () => {

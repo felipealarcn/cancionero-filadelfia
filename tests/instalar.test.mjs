@@ -8,5 +8,7 @@ test('el aviso de instalar sale solo en teléfonos, sin instalar y si no se cerr
   assert.equal(donde({ ua: and }), 'android');
   assert.equal(donde({ ua: iph, instalada: true }), '');
   assert.equal(donde({ ua: and, cerrado: true }), '');
-  assert.equal(donde({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }), '');
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
+  assert.equal(donde({ ua: mac }), '');
+  assert.equal(donde({ ua: mac, dedos: 5 }), 'iphone'); // iPad
 });

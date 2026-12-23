@@ -128,9 +128,12 @@ export function toggle(label, value, onChange) {
   return h('div', { class: 'cn-switchrow' }, h('span', { 'aria-hidden': 'true', onclick: () => b.click() }, label), b);
 }
 
+/** iPhone o iPad. El iPad se presenta como un Mac, pero con pantalla táctil. */
+export const esIOS = (ua = navigator.userAgent, dedos = navigator.maxTouchPoints) => /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && dedos > 1);
+
 export function download(filename, text, type = 'text/plain') {
   // En iPhone, la app instalada no siempre baja archivos: ahí se guarda con el menú de compartir (Guardar en Archivos).
-  if (/iPhone|iPad/.test(navigator.userAgent)) {
+  if (esIOS()) {
     const file = new File([text], filename, { type });
     if (navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
   }
