@@ -173,3 +173,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.16)
 - Editor, modo «Escribir»: acordes para insertar en cuadrícula pareja. La paleta se cierra con «Cerrar» (antes había dos «Listo»).
+
+## Hecho el 22/12/2026 (versión 3.17)
+- «Listo» alineado con la columna en teléfono.
