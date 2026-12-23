@@ -172,7 +172,7 @@ export function editorView(app, id, startTab) {
       if (!sec) return;
       list.append(h('div', { class: 'cn-orderrow' },
         h('span', { class: 'cn-num' }, i + 1), h('span', { class: 'cn-chip k-' + sectionKind(sec.name) }, sec.name),
-        h('input', { class: 'cn-ordernote', value: o.note || '', placeholder: 'nota (opcional)', 'aria-label': 'Nota', oninput: (e) => { o.note = e.target.value; save(); } }),
+        h('input', { class: 'cn-ordernote', value: o.note || '', placeholder: 'Nota', 'aria-label': 'Nota', oninput: (e) => { o.note = e.target.value; save(); } }),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => { curArr.order.splice(i, 1); save(); render(); })));
     });
     list.append(h('div', {}, h('small', { class: 'cn-muted' }, 'Agregar al orden:'), h('div', { class: 'cn-chips wrap' }, song.sections.map((s) => h('button', { class: 'cn-pill', onclick: () => { curArr.order.push({ s: s.id, note: '' }); save(); render(); } }, '+ ' + s.name)))));

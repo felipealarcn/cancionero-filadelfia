@@ -125,3 +125,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - A Felipe no le convenció el aspecto 2.0 (bloques vino y crema, títulos con serifa). Reemplazado por uno minimalista: fondo blanco, tinta casi negra, Inter Tight (incluida en `fonts/`), listas con líneas finas y sin tarjetas. El vino solo marca acordes y tonos.
 - En el servicio, una línea por canción; las flechas y la ✕ aparecen con «Ordenar o quitar».
 - Agregar canción o servicio pasa del botón flotante al + de la cabecera.
+
+## Hecho el 22/12/2026 (versión 3.1)
+- Metrónomo rearmado con el pulso en grande; equipo con nombre completo y respuesta en palabras; «Vista» y «Ajustes» con etiqueta a la izquierda y opción a la derecha; solo «En vivo» encendido va en color.

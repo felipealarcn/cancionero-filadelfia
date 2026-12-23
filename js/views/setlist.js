@@ -11,7 +11,7 @@ import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { buildChart, renderChart } from '../chart.js';
 
 export const ROLES = ['Voz principal', 'Coros', 'Guitarra', 'Bajo', 'Teclado', 'Batería', 'Sonido', 'Proyección', 'Otro'];
-const STATUS = { pending: ['Pendiente', '⏳'], yes: ['Confirmó', '✓'], no: ['No puede', '✗'] };
+const STATUS = { pending: ['Pendiente'], yes: ['Confirmó'], no: ['No puede'] };
 const todayISO = () => localISO();
 
 const itemKey = (song, item) => item.key || resolveArr(song, item.arrId).key || song.key;
@@ -163,7 +163,7 @@ export function setlistView(app, id) {
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
         h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
-        h('button', { class: 'cn-keybadge btn', 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || '–'),
+        h('button', { class: 'cn-keybadge btn' + (itemKeyText(s, it, n()) ? '' : ' none'), 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || '–'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
           quitarItems(l, (x) => x === it); store.saveSetlist(l); draw();
           app.toast(`Quitaste «${s.title}»`, { texto: 'Deshacer', fn: () => {
@@ -190,7 +190,7 @@ export function setlistView(app, id) {
       const p = store.person(t.pid); if (!p) return;
       team.append(h('div', { class: 'cn-member' },
         h('div', { class: 'cn-songinfo' }, h('b', {}, p.name), h('small', {}, t.role || p.role)),
-        segmented(Object.entries(STATUS).map(([k, v]) => [k, v[1]]), t.status || 'pending', (v) => { t.status = v; store.saveSetlist(l); }),
+        segmented(Object.entries(STATUS).map(([k, v]) => [k, v[0]]), t.status || 'pending', (v) => { t.status = v; store.saveSetlist(l); }),
         iconBtn('wa', 'Enviar convocatoria por WhatsApp', () => wa(p, t)), iconBtn('x', 'Quitar', () => { l.team = l.team.filter((x) => x !== t); store.saveSetlist(l); draw(); })));
     });
     if (l.team.length) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
@@ -280,7 +280,7 @@ export function teamView(app) {
     list.innerHTML = '';
     if (!store.people().length) list.append(h('div', { class: 'cn-empty' }, icon('users', 40), h('h3', {}, 'Tu equipo'), h('p', {}, 'Agrega a los músicos y cantantes para convocarlos a cada servicio.'), h('button', { class: 'cn-btn primary', onclick: () => personSheet(app, null) }, 'Agregar músico')));
     store.people().forEach((p) => list.append(h('div', { class: 'cn-songrow' }, h('button', { class: 'cn-itemmain', onclick: () => personSheet(app, p) }, h('b', {}, p.name), h('small', {}, [p.role, p.phone].filter(Boolean).join(' · '))),
-      iconBtn('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar músico', text: `Se quitará a ${p.name} del equipo y de los servicios.`, ok: 'Eliminar', danger: true })) store.removePerson(p.id); }, 'danger'))));
+      iconBtn('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar músico', text: `Se quitará a ${p.name} del equipo y de los servicios.`, ok: 'Eliminar', danger: true })) store.removePerson(p.id); }, 'suave'))));
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Equipo', 'Músicos y cantantes', iconBtn('plus', 'Agregar músico', () => personSheet(app, null))), h('div', { class: 'cn-scroll' }, list));
   draw(); app.onCleanup(store.on(draw)); return view;

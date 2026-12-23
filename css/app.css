@@ -491,3 +491,54 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-page.cn-stack { gap: 12px; } .cn-page.cn-stack > .cn-card + :is(.cn-card, .cn-rowbtn), .cn-page.cn-stack > .cn-rowbtn + .cn-card { margin-top: -12px; }
 .cn-card.sec { padding: 18px 0; } .cn-card.sec .cn-secname { padding-left: 0 !important; }
 .cn-app .cn-orderrow .cn-chip { font-size: 15px; color: var(--text); } .cn-orderrow { padding: 8px 0; }
+
+/* Etiqueta a la izquierda, opciones a la derecha */
+.cn-stack > div:has(> b + .cn-seg) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.cn-stack > div:has(> b + .cn-seg) > .cn-seg { margin: 0; } .cn-stack > div:has(> b + .cn-seg) > p { flex-basis: 100%; }
+.cn-card .cn-stack > div:has(> b + .cn-seg) > b, .cn-sheet .cn-stack > div > b, .cn-sheet .cn-switchrow > *:first-child { font-weight: 400; font-size: 16px; color: var(--text); }
+.cn-editor .cn-page { padding-top: 18px; } .cn-editor .cn-field + .cn-field, .cn-editor .cn-stack > .cn-grid2 { margin-top: 4px; }
+
+/* En vivo es lo único encendido en color */
+.cn-app .cn-btn.live { background: var(--chord); }
+.cn-app .cn-btn.live.warn, .cn-app[data-theme="dark"] .cn-btn.live.warn { background: var(--soft); color: var(--danger); }
+
+/* Respuesta al toque */
+.cn-btn, .cn-pill, .cn-key, .cn-iconbtn, .cn-chip-btn, .cn-next { transition: transform .12s ease; }
+:is(.cn-btn, .cn-pill, .cn-key, .cn-iconbtn, .cn-chip-btn):active:not(:disabled) { transform: scale(.95); } .cn-next:active { transform: scale(.985); }
+.cn-songrow:active, .cn-rowbtn:active, .cn-itemmain:active { opacity: .55; }
+@media (hover: none) { .cn-iconbtn:hover { background: none; } .cn-iconbtn.on:hover { background: var(--brand); } }
+@media (prefers-reduced-motion: reduce) { .cn-app * { transition: none !important; } }
+
+/* Metrónomo */
+.cn-metro { display: flex; flex-direction: column; gap: 18px; padding-top: 6px !important; }
+.cn-metro-bpm { display: flex; align-items: center; justify-content: center; gap: 28px; }
+.cn-metro-bpm > div { min-width: 132px; text-align: center; }
+.cn-metro-bpm b { display: block; font-weight: 400; font-size: 76px; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.cn-metro-bpm small { color: var(--muted); font-size: 14px; }
+.cn-metro-bpm .cn-iconbtn { width: 52px; height: 52px; background: var(--soft); }
+.cn-metro-tiempos { display: flex; align-items: center; justify-content: space-between; } .cn-metro-tiempos .cn-seg { margin: 0; }
+.cn-mitades > .cn-btn { flex: 1; } .cn-mitades > .cn-btn.danger { background: var(--soft); }
+.cn-dots { gap: 14px; } .cn-dot { transition: transform .08s; } .cn-dot.on { background: var(--chord); transform: scale(1.5); }
+.cn-sheet .cn-card .cn-row.between { margin: 14px 0; }
+.cn-app .cn-dur { width: 96px; flex: none; }
+/* Deslizadores: línea fina y botón redondo */
+.cn-app input[type=range] { -webkit-appearance: none; appearance: none; height: 40px; background: none; cursor: pointer; }
+.cn-app input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--line-ui); }
+.cn-app input[type=range]::-moz-range-track { height: 3px; border-radius: 2px; background: var(--line-ui); }
+.cn-app input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10.5px; border-radius: 50%; border: 0; background: var(--text); }
+.cn-app input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--text); }
+.cn-sheet .cn-list > .cn-muted { padding-bottom: 8px; }
+.cn-church { margin: 14px 0 12px; }
+.cn-card .cn-btn.danger:not(.cn-mitades *) { padding-left: 0; }
+
+/* Equipo: el nombre completo arriba, la respuesta debajo */
+.cn-iconbtn.suave { color: var(--muted); }
+.cn-songrow .cn-itemmain { padding-left: 0; }
+.cn-member { padding: 14px 0; row-gap: 10px; } .cn-member .cn-songinfo b { white-space: normal; font-weight: 500; font-size: 17px; color: var(--text); }
+.cn-member .cn-seg { order: 9; flex: 1 0 100%; } .cn-member .cn-seg button { flex: 1; padding: 7px 6px; }
+.cn-member .cn-iconbtn { margin: -4px 0; } .cn-member .cn-iconbtn:last-child { margin-right: -10px; color: var(--muted); }
+@media (min-width: 700px) { .cn-member .cn-seg { order: 0; flex: 0 0 auto; } .cn-member .cn-seg button { padding: 7px 16px; } }
+.cn-app .cn-dur.cn-dur { width: 96px !important; flex: none; }
+.cn-secnote, .cn-inline-note, .cn-tap-special { font-style: normal; }
+.cn-card.sec .cn-iconbtn { color: var(--muted); width: 40px; } .cn-palette { padding: 10px 0; } .cn-pchip { justify-content: center; min-height: 46px; }
+.cn-app .cn-row > h3 + * { margin-top: 0; } .cn-itemmain { justify-content: center; } .cn-itemmain small:empty, .cn-songinfo small:empty { display: none; }

@@ -243,28 +243,27 @@ export function songView(app, id, ctx = {}) {
     const dots = h('div', { class: 'cn-dots' });
     const render = () => {
       body.innerHTML = '';
-      body.append(h('button', { class: 'cn-btn', onclick: () => { hoja.close(); afinadorSheet(app); } }, icon('mic', 18), 'Afinador'));
       dots.innerHTML = ''; for (let i = 0; i < m.beats; i++) dots.append(h('i', { class: 'cn-dot' }));
       m.onBeat = (i) => { dots.childNodes.forEach((d, j) => d.classList.toggle('on', j === i)); };
       body.append(
-        h('div', { class: 'cn-card' }, h('b', {}, 'Metrónomo'),
-          h('div', { class: 'cn-row between' }, h('div', { class: 'cn-stepper' }, iconBtn('minus', 'Menos', () => { m.setBpm(m.bpm - 1); render(); }), h('span', { class: 'cn-bpm' }, m.bpm), iconBtn('plus', 'Más', () => { m.setBpm(m.bpm + 1); render(); })),
-            h('button', { class: 'cn-btn', onclick: () => { const t = tap.tap(); if (t) { m.setBpm(t); render(); } } }, 'Tap tempo')),
-          h('div', { class: 'cn-row between' }, h('span', {}, 'Tiempos'), segmented([[2, '2'], [3, '3'], [4, '4'], [6, '6']], m.beats, (v) => { m.beats = v; render(); })),
-          dots,
-          h('button', { class: 'cn-btn ' + (m.running ? 'danger' : 'primary'), onclick: () => { m.running ? m.stop() : m.start(); render(); } }, m.running ? 'Detener' : 'Iniciar'),
+        h('div', { class: 'cn-card cn-metro' }, dots,
+          h('div', { class: 'cn-metro-bpm' }, iconBtn('minus', 'Menos', () => { m.setBpm(m.bpm - 1); render(); }), h('div', {}, h('b', {}, m.bpm), h('small', {}, 'pulsos por minuto')), iconBtn('plus', 'Más', () => { m.setBpm(m.bpm + 1); render(); })),
+          h('div', { class: 'cn-metro-tiempos' }, h('span', {}, 'Tiempos'), segmented([[2, '2'], [3, '3'], [4, '4'], [6, '6']], m.beats, (v) => { m.beats = v; render(); })),
+          h('div', { class: 'cn-row cn-mitades' }, h('button', { class: 'cn-btn', onclick: () => { const t = tap.tap(); if (t) { m.setBpm(t); render(); } } }, 'Tap tempo'),
+            h('button', { class: 'cn-btn ' + (m.running ? 'danger' : 'primary'), onclick: () => { m.running ? m.stop() : m.start(); render(); } }, icon(m.running ? 'pause' : 'play', 16), m.running ? 'Detener' : 'Iniciar')),
           m.bpm !== (arr.bpm || song.bpm) ? h('button', { class: 'cn-btn', onclick: () => { arr.bpm = m.bpm; song.bpm ||= m.bpm; store.saveSong(song); app.toast('Tempo guardado'); render(); } }, `Guardar ♩ ${m.bpm} en la canción`) : null),
-        h('div', { class: 'cn-card' }, h('b', {}, 'Pad de fondo'), h('p', { class: 'cn-muted' }, `Suena en el tono ${formatKey(key, notation())} y cambia solo con un cruce suave cuando cambias de tono o de canción.`),
+        h('div', { class: 'cn-card' }, h('h3', {}, 'Pad de fondo'), h('p', { class: 'cn-muted' }, `Suena en el tono ${formatKey(key, notation())} y cambia solo con un cruce suave cuando cambias de tono o de canción.`),
           h('div', { class: 'cn-row between' }, h('button', { class: 'cn-btn ' + (pad.on ? 'danger' : 'primary'), onclick: () => { pad.on ? pad.stop() : pad.start(key); render(); } }, pad.on ? 'Apagar pad' : 'Encender pad'),
             h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: pad.volume, 'aria-label': 'Volumen del pad', oninput: (e) => pad.setVolume(+e.target.value) }))),
-        h('div', { class: 'cn-card' }, h('b', {}, 'Scroll automático'),
+        h('div', { class: 'cn-card' }, h('h3', {}, 'Avance automático de la letra'),
           h('div', { class: 'cn-row between' }, h('span', {}, 'Duración de la canción'), h('input', { class: 'cn-dur', type: 'text', inputmode: 'numeric', placeholder: '4:30', 'aria-label': 'Duración, minutos y segundos', value: durTexto(song.dur),
             onchange: (e) => { const d = leerDur(e.target.value); if (d == null) { app.toast('Escríbela así: 4:30'); return; } if (d) song.dur = d; else delete song.dur; store.saveSong(song); app.toast(d ? 'Duración guardada para todos' : 'Duración quitada'); render(); } })),
           h('p', { class: 'cn-muted' }, song.dur ? 'La letra avanza sola y llega al final junto con la canción.' : 'Si la anotas, la letra avanza justo a ese ritmo. Sin duración usa esta velocidad:'),
-          song.dur ? null : h('input', { type: 'range', min: 8, max: 90, step: 1, value: store.settings().scrollSpeed, 'aria-label': 'Velocidad de scroll', oninput: (e) => store.setSetting('scrollSpeed', +e.target.value) })));
+          song.dur ? null : h('input', { type: 'range', min: 8, max: 90, step: 1, value: store.settings().scrollSpeed, 'aria-label': 'Velocidad de scroll', oninput: (e) => store.setSetting('scrollSpeed', +e.target.value) })),
+        h('button', { class: 'cn-rowbtn', onclick: () => { hoja.close(); afinadorSheet(app); } }, icon('diapason'), h('div', {}, h('b', {}, 'Afinador')), icon('chevR', 18)));
     };
     render();
-    const hoja = sheet(root, { title: 'Metrónomo, pad y scroll', content: body, onClose: () => { if (!m.running) m.onBeat = null; } });
+    const hoja = sheet(root, { title: 'Metrónomo', content: body, onClose: () => { if (!m.running) m.onBeat = null; } });
   }
 
   /** Apunte de cada músico («aquí entro yo»): no se comparte. */
