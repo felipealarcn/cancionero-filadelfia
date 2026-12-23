@@ -221,7 +221,7 @@ export function ensayarView(app, setlistId) {
     const hay = filas.some((f) => f.toca);
     acciones.hidden = !hay;
     acciones.replaceChildren(
-      h('button', { class: 'cn-btn primary cn-vid-todas', disabled: !hay, onclick: () => reproducir(0) }, '▶ Reproducir todas'),
+      h('button', { class: 'cn-btn primary cn-vid-todas', disabled: !hay, onclick: () => reproducir(0) }, icon('play', 16), 'Reproducir todas'),
       h('button', { class: 'cn-btn', disabled: !hay, onclick: () => window.open(urlLista(videosPara(store.setlist(setlistId), parteId)), '_blank', 'noopener') }, icon('link', 18), 'Abrir lista en YouTube'),
       h('button', { class: 'cn-btn', disabled: !hay, onclick: () => compartir(store.setlist(setlistId)) }, icon('share', 18), 'Compartir'));
     lista.replaceChildren(...(filas.length ? filas.map((f, i) => tarjeta(f, i, notation))

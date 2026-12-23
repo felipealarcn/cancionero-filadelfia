@@ -128,3 +128,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.1)
 - Metrónomo rearmado con el pulso en grande; equipo con nombre completo y respuesta en palabras; «Vista» y «Ajustes» con etiqueta a la izquierda y opción a la derecha; solo «En vivo» encendido va en color.
+
+## Hecho el 22/12/2026 (versión 3.2)
+- «Para ensayar» con acciones en texto en vez de botones llenos; diagramas de acordes más finos y tres por fila; afinador en dos columnas con el celular acostado; opción elegida más visible en oscuro; celulares de 320 px sin nada cortado.

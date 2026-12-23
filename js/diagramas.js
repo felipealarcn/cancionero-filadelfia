@@ -206,7 +206,7 @@ function el(tag, attrs, ...kids) {
   return e;
 }
 const ACENTO = 'var(--chord, currentColor)';
-const linea = (x1, y1, x2, y2, w = 1) => el('line', { x1, y1, x2, y2, stroke: 'currentColor', 'stroke-width': w });
+const linea = (x1, y1, x2, y2, w = 1) => el('line', { x1, y1, x2, y2, stroke: 'currentColor', 'stroke-width': w, 'stroke-linecap': 'round', opacity: w > 1 ? 1 : 0.35 });
 const texto = (x, y, s, size = 11) => el('text', { x, y, fill: 'currentColor', 'font-size': size, 'text-anchor': 'middle' }, s);
 
 export function svgGuitarra(pos) {
@@ -215,25 +215,25 @@ export function svgGuitarra(pos) {
   const yDe = (f) => y0 + (f - base + 0.5) * alto;
   const desc = trastes.map((f) => (f < 0 ? 'x' : f)).join(' ');
   const s = el('svg', {
-    viewBox: '0 0 108 118', width: 120, height: 131, role: 'img', class: 'cn-diag-guitarra',
+    viewBox: '0 0 112 118', width: 120, height: 126, role: 'img', class: 'cn-diag-guitarra',
     'aria-label': `Guitarra, cuerdas 6.ª a 1.ª: ${desc}` + (cejilla ? `; cejilla en el traste ${cejilla}` : '') + (pos.sinBajo ? '; sin el bajo invertido' : ''),
   });
   for (let i = 0; i < 6; i++) s.append(linea(x(i), y0, x(i), y0 + 4 * alto));
-  for (let j = 0; j <= 4; j++) s.append(linea(x(0), y0 + j * alto, x(5), y0 + j * alto, j === 0 && base === 1 ? 4 : 1));
-  if (base > 1) s.append(texto(96, y0 + alto / 2 + 4, `${base}.º`));
+  for (let j = 0; j <= 4; j++) s.append(linea(x(0), y0 + j * alto, x(5), y0 + j * alto, j === 0 && base === 1 ? 2.5 : 1));
+  if (base > 1) s.append(texto(101, y0 + alto / 2 + 4, `${base}.º`));
   if (cejilla) {
     const { i, j } = tramoCejilla(trastes, cejilla);
-    s.append(el('rect', { x: x(i) - 5.5, y: yDe(cejilla) - 5.5, width: x(j) - x(i) + 11, height: 11, rx: 5.5, style: `fill:${ACENTO}` }));
+    s.append(el('rect', { x: x(i) - 3.5, y: yDe(cejilla) - 3.5, width: x(j) - x(i) + 7, height: 7, rx: 3.5, style: `fill:${ACENTO}` }));
   }
   trastes.forEach((f, i) => {
-    if (f <= 0) s.append(texto(x(i), 18, f < 0 ? '×' : '○', f < 0 ? 14 : 11));
+    if (f <= 0) s.append(texto(x(i), 18, f < 0 ? '×' : '○', f < 0 ? 12 : 9));
     else s.append(el('circle', { cx: x(i), cy: yDe(f), r: 5.5, style: `fill:${ACENTO}` }));
   });
   return s;
 }
 
 // El piano va siempre con teclas claras y negras de verdad, también en tema oscuro.
-const MARFIL = '#f7f1ef', EBANO = '#2a1a1f', EN_CLARA = '#9a2542', EN_NEGRA = '#f2a9bc';
+const MARFIL = '#ffffff', EBANO = '#191617', EN_CLARA = '#8f2140', EN_NEGRA = '#f0a3b7';
 const BLANCAS = [0, 2, 4, 5, 7, 9, 11];
 
 /** Teclas (0-23, dos octavas desde Do) que se marcan, con el bajo por debajo del acorde. */
@@ -259,12 +259,12 @@ export function svgPiano(notas) {
     const marcada = teclas.includes(n) || n === bajo;
     if (BLANCAS.includes(n % 12)) {
       const x = 1 + blanca++ * 18;
-      s.append(el('rect', { x, y: 1, width: 18, height: 90, fill: MARFIL, stroke: EBANO }));
+      s.append(el('rect', { x, y: 1, width: 18, height: 90, fill: MARFIL, stroke: '#cfcac9', rx: 2 }));
       if (marcada) s.append(punto(x + 9, 76, 6.5, n === bajo, EN_CLARA));
     } else {
       const x = 1 + blanca * 18 - 6;
       negras.push(el('rect', {
-        x, y: 1, width: 12, height: 56, fill: EBANO,
+        x, y: 1, width: 12, height: 56, fill: EBANO, rx: 2,
       }));
       if (marcada) negras.push(punto(x + 6, 46, 5, n === bajo, EN_NEGRA));
     }

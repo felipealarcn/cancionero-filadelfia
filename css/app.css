@@ -453,7 +453,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 
 /* Celular acostado (en el atril): lo que importa es la letra */
 @media (orientation: landscape) and (max-height: 480px) {
-  .cn-top, .cn-top.home { min-height: 44px; padding-top: calc(env(safe-area-inset-top) + 2px); padding-bottom: 2px; }
+  .cn-top, .cn-top.home { align-items: center; min-height: 44px; padding-top: calc(env(safe-area-inset-top) + 2px); padding-bottom: 2px; }
   .cn-top .cn-title, .cn-top.home .cn-title, .cn-antes { font-size: 20px; -webkit-line-clamp: 1; line-clamp: 1; }
   .cn-top .cn-sub, .cn-antes { display: none; }
   .cn-top.marca { flex-wrap: nowrap; } .cn-top.marca .cn-iglesia { display: none; } .cn-top.marca .cn-titlewrap { order: 0; flex: 1; padding: 0; }
@@ -542,3 +542,22 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-secnote, .cn-inline-note, .cn-tap-special { font-style: normal; }
 .cn-card.sec .cn-iconbtn { color: var(--muted); width: 40px; } .cn-palette { padding: 10px 0; } .cn-pchip { justify-content: center; min-height: 46px; }
 .cn-app .cn-row > h3 + * { margin-top: 0; } .cn-itemmain { justify-content: center; } .cn-itemmain small:empty, .cn-songinfo small:empty { display: none; }
+
+/* La opción elegida resalta también en oscuro */
+.cn-app[data-theme="dark"] .cn-seg button.on { background: #3b3637; } .cn-app[data-theme="dark"] .cn-sheet .cn-seg button.on { background: #454041; }
+.cn-btn { white-space: nowrap; }
+@media (max-width: 360px) {
+  .cn-top.home .cn-title, .cn-antes { font-size: 27px; } .cn-top.marca .cn-iglesia { font-size: 13px; }
+  .cn-next { padding: 16px; } .cn-next .cn-fecha b { font-size: 46px; } .cn-toolrow select { max-width: 84px; padding-left: 10px; padding-right: 26px; }
+  .cn-canciones .cn-btn.sm { padding: 6px 11px; } .cn-canciones .cn-btn.sm svg { display: none; }
+}
+/* Para ensayar: las acciones de cada canción son texto, no botones llenos */
+.cn-vid-cancion { gap: 6px; padding: 18px 0 10px; }
+.cn-vid-cab { gap: 6px; } .cn-vid-cab .cn-num { width: 22px; }
+.cn-app .cn-vid-botones { margin: 0; padding-left: 28px; gap: 22px; }
+.cn-vid-botones .cn-btn { flex: 0 0 auto; background: none; padding: 0; color: var(--muted); font-weight: 400; font-size: 15px; }
+.cn-vid-falta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cn-vid-enlace { padding: 6px 0 2px 28px; gap: 14px; } .cn-vid-cancion > p { padding-left: 28px; }
+.cn-page.cn-stack > .cn-vid-acciones { margin-top: 6px; }
+/* Diagramas de acordes: tres por fila */
+.cn-diagrow { gap: 14px 8px; } .cn-diag-guitarra { width: calc((100% - 16px) / 3); max-width: 128px; } .cn-diag-piano { width: 100%; max-width: 380px; margin-top: 4px; }
