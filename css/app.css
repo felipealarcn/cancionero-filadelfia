@@ -639,3 +639,7 @@ body { background: #ffffff; overscroll-behavior: none; }
   .cn-view > .cn-playnav { right: max(calc(env(safe-area-inset-right) + 116px), calc(50% - 328px)); }
   .cn-app .cn-top:not(.home):not(.marca):has(> .cn-btn:last-child) { padding-right: max(20px, calc(50% - 360px)); }
 }
+
+/* 3.13: a dos columnas, ambas parten a la misma altura */
+.cn-songview.cols2 .cn-chart { padding-top: 24px; }
+.cn-songview.cols2 .cn-sec { margin-top: 0; margin-bottom: 0; padding-bottom: 28px; } .cn-songview.cols2 .cn-sec.collapsed { padding-bottom: 16px; }

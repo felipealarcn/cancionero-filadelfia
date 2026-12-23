@@ -254,7 +254,7 @@ export function songView(app, id, ctx = {}) {
             h('button', { class: 'cn-btn ' + (m.running ? 'danger' : 'primary'), onclick: () => { m.running ? m.stop() : m.start(); render(); } }, icon(m.running ? 'pause' : 'play', 16), m.running ? 'Detener' : 'Iniciar')),
           m.bpm !== (arr.bpm || song.bpm) ? h('button', { class: 'cn-btn', onclick: () => { arr.bpm = m.bpm; song.bpm ||= m.bpm; store.saveSong(song); app.toast('Tempo guardado'); render(); } }, `Guardar ♩ ${m.bpm} en la canción`) : null),
         h('div', { class: 'cn-card' }, h('h3', {}, 'Pad de fondo'), h('p', { class: 'cn-muted' }, `Suena en el tono ${formatKey(key, notation())} y cambia solo con un cruce suave cuando cambias de tono o de canción.`),
-          h('div', { class: 'cn-row between' }, h('button', { class: 'cn-btn ' + (pad.on ? 'danger' : 'primary'), onclick: () => { pad.on ? pad.stop() : pad.start(key); render(); } }, pad.on ? 'Apagar pad' : 'Encender pad'),
+          h('div', { class: 'cn-row between' }, h('button', { class: 'cn-btn ' + (pad.on ? 'danger' : ''), onclick: () => { pad.on ? pad.stop() : pad.start(key); render(); } }, pad.on ? 'Apagar pad' : 'Encender pad'),
             h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: pad.volume, 'aria-label': 'Volumen del pad', oninput: (e) => pad.setVolume(+e.target.value) }))),
         h('div', { class: 'cn-card' }, h('h3', {}, 'Avance automático de la letra'),
           h('div', { class: 'cn-row between' }, h('span', {}, 'Duración de la canción'), h('input', { class: 'cn-dur', type: 'text', inputmode: 'numeric', placeholder: '4:30', 'aria-label': 'Duración, minutos y segundos', value: durTexto(song.dur),

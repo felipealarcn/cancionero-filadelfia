@@ -161,3 +161,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.12)
 - En computador y tablet acostada, las barras de arriba y abajo usan la misma columna que el contenido.
+
+## Hecho el 22/12/2026 (versión 3.13)
+- A dos columnas, ambas parten a la misma altura; en el metrónomo solo «Iniciar» va en negro.
