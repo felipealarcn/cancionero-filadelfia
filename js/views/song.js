@@ -73,14 +73,15 @@ export function songView(app, id, ctx = {}) {
     capoChip.classList.toggle('on', !!capo);
     info.innerHTML = '';
     const bits = store.scoresOf(song.id).map((p) => h('button', { class: 'cn-tag cn-scoretag', onclick: () => app.nav(`/score/${p.id}`) }, icon('book', 14), `Partitura · ${p.instrument}`));
-    if (song.arrangements.length > 1 || arr.name) bits.push(h('button', { class: 'cn-tag', onclick: () => openVersions() }, icon('list', 14), arr.name || 'Versión'));
+    // Al presentar solo queda lo que sirve para tocar; lo demás sigue en ••• y en la canción.
+    if (song.arrangements.length > 1 || (arr.name && !ctx.setlist)) bits.push(h('button', { class: 'cn-tag', onclick: () => openVersions() }, icon('list', 14), arr.name || 'Versión'));
     if (capo) bits.push(h('span', { class: 'cn-tag' }, `Formas en ${formatKey(chart.shapesKey, s.notation)}`));
     if (arr.lead) bits.push(h('span', { class: 'cn-tag' }, icon('mic', 14), arr.lead));
     const bpm = arr.bpm || song.bpm;
     if (bpm) bits.push(h('span', { class: 'cn-tag' }, `♩ ${bpm}`));
     if (/^https?:\/\//i.test(song.link || '') && !idYouTube(song.link)) bits.push(h('a', { class: 'cn-tag', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 14), 'Escuchar'));
     const nv = videosDe(song).length;
-    bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Videos · ${nv}` : 'Agregar video'));
+    if (nv || !ctx.setlist) bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Videos · ${nv}` : 'Agregar video'));
     info.append(...bits);
     if (!tieneAcordes(song) && song.sections.length) info.append(h('div', { class: 'cn-notebox cn-row between wrap' }, h('p', {}, 'Todavía no tiene acordes.'),
       h('button', { class: 'cn-btn sm', onclick: () => app.nav(`/song/${id}/edit/letra`) }, icon('edit', 16), 'Poner acordes')));
@@ -151,7 +152,7 @@ export function songView(app, id, ctx = {}) {
   const pos = h('span', { class: 'cn-pos' });
   const posLabel = () => { pos.textContent = ctx.setlist ? `${ctx.index + 1} / ${ctx.setlist.items.length}` : ''; };
   const top = h('header', { class: 'cn-top' }, back, h('div', { class: 'cn-titlewrap' }, title, sub), pos,
-    iconBtn('edit', 'Editar', () => app.nav(`/song/${id}/edit`)), iconBtn('more', 'Más opciones', () => openMore()));
+    ctx.setlist ? null : iconBtn('edit', 'Editar', () => app.nav(`/song/${id}/edit`)), iconBtn('more', 'Más opciones', () => openMore()));
 
   // ---- Barra inferior
   const step = (d) => setKey(transposeKey(key, d));

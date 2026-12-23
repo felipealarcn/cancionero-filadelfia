@@ -458,8 +458,8 @@ body { background: #ffffff; overscroll-behavior: none; }
   .cn-top .cn-sub, .cn-antes { display: none; }
   .cn-top.marca { flex-wrap: nowrap; } .cn-top.marca .cn-iglesia { display: none; } .cn-top.marca .cn-titlewrap { order: 0; flex: 1; padding: 0; }
   .cn-view { position: relative; }
-  .cn-view > .cn-playnav { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 2px); right: calc(env(safe-area-inset-right) + 156px); padding: 0; border: 0; background: none; }
-  .cn-view:has(> .cn-playnav) .cn-titlewrap { margin-right: 330px; }
+  .cn-view > .cn-playnav { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 2px); right: calc(env(safe-area-inset-right) + 112px); padding: 0; border: 0; background: none; }
+  .cn-view:has(> .cn-playnav) .cn-titlewrap { margin-right: 310px; }
   .cn-playnav .cn-wide { display: none; }
   .cn-playnav .cn-livetxt { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cn-bar { padding-top: 2px; padding-bottom: calc(env(safe-area-inset-bottom) * .35 + 2px); }
@@ -593,3 +593,11 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-app .cn-canciones.editando .cn-itemrow { flex-wrap: nowrap; } .cn-app .cn-canciones.editando .cn-itemmain { flex: 1 1 0; min-width: 0; } .cn-app .cn-canciones.editando .cn-keybadge { display: none; }
 .cn-app .cn-chips.wrap { width: 100%; justify-content: flex-start; padding-left: 0; padding-right: 0; }
 .cn-app .cn-orderrow { flex-wrap: nowrap; min-height: 60px; padding: 0; } .cn-app .cn-orderrow .cn-chip { flex: 0 0 76px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; } .cn-app .cn-orderrow .cn-ordernote { min-width: 0; min-height: 40px !important; }
+
+/* 3.6: presentar con más espacio para la letra */
+.cn-setitem small, .cn-songrow:has(.cn-fecha) small { white-space: normal; }
+.cn-tag + .cn-notebox { margin-top: 8px; }
+@media (min-width: 700px) and (min-height: 481px) {
+  .cn-view > .cn-playnav { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 116px); padding: 0; background: none; }
+  .cn-view:has(> .cn-playnav) .cn-titlewrap { margin-right: 400px; }
+}

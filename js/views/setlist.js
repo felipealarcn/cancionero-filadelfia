@@ -51,7 +51,7 @@ export function setlistsView(app) {
     const row = (l) => {
       const team = l.team || [], yes = team.filter((x) => x.status === 'yes').length;
       return h('a', { class: 'cn-songrow', href: `#/set/${l.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${l.id}`); } },
-        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, `${l.items.length} ${l.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))), icon('chevR', 18));
+        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, `${l.items.length} ${l.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length}\u00a0confirmados` : ''].filter(Boolean).join(' · '))), icon('chevR', 18));
     };
     if (up.length) list.append(h('h4', { class: 'cn-h4' }, 'Próximos'), ...up.map(row));
     if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...past.map(row));

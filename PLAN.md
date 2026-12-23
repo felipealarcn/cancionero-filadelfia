@@ -140,3 +140,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.5)
 - Editor: campos alineados y tono, BPM y compás en una fila; filas del orden y del modo «Ordenar o quitar» en una sola línea; «Importar» deja de ser el botón más fuerte de Ajustes.
+
+## Hecho el 22/12/2026 (versión 3.6)
+- Presentar: fuera el lápiz (está en •••), «Agregar video» y el nombre de la versión cuando hay una sola; en tablet los botones van junto al título. Más letra a la vista.
