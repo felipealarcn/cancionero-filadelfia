@@ -237,3 +237,10 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Copiar y compartir: cancelar no copia; si el teléfono no deja copiar, muestra el texto. El texto de una canción lleva título, autor, tono y cejilla.
 - Avance automático: si ya estabas al final, parte de nuevo.
 - Un dato dañado en la base compartida se ignora en vez de romper las pantallas. Equipo en orden alfabético.
+
+## Hecho el 22/12/2026 (versión 3.34)
+- Editor: al pegar una canción que ya tenía título, el tono sale de lo pegado (antes quedaba en G).
+- Editor: subir o bajar una parte mueve también el orden en que se canta, si nadie lo había cambiado; la parte duplicada entra al orden.
+- «Pegar canción» reconoce también el formato ChordPro (`{title: …}`), con su título, autor, tono y cejilla.
+- Arreglado «Compartir» en Para ensayar, que se rompió en la 3.33. Poner acordes: una sola paleta abierta a la vez.
+- «Eliminar versión» pide confirmación. Una canción nueva sin escribir se descarta sin dejar rastro en la base.

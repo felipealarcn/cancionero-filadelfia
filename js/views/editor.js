@@ -1,7 +1,7 @@
 import { h, icon, iconBtn, field, debounce, sheet, segmented } from '../ui.js';
 import { tapEditor, copiarAcordes } from '../tocar-acordes.js';
 import { uid, importPlainText, sectionKind } from '../chordpro.js';
-import { blankSong, setSongKey } from '../store.js';
+import { agregarPegado, blankSong, duplicarSeccion, moverSeccion, setSongKey } from '../store.js';
 import { buildChart, renderChart } from '../chart.js';
 import { KEYS_MAJOR, KEYS_MINOR, diatonic, formatKey } from '../chords.js';
 
@@ -135,8 +135,8 @@ export function editorView(app, id, startTab) {
     cuales.forEach((ta) => { ta.rows = 3; ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight + 2}px`; });
     body.scrollTop = y;
   }
-  function move(i, d) { const j = i + d; if (j < 0 || j >= song.sections.length) return; [song.sections[i], song.sections[j]] = [song.sections[j], song.sections[i]]; save(); render(); }
-  function dup(i) { const s = song.sections[i]; const c = { id: uid(), name: s.name + ' (copia)', text: s.text }; song.sections.splice(i + 1, 0, c); save(); render(); }
+  function move(i, d) { if (moverSeccion(song, i, d)) { save(); render(); } }
+  function dup(i) { duplicarSeccion(song, i); save(); render(); }
   async function del(i) {
     const s = song.sections[i];
     if (s.text.trim() && !(await app.confirm({ title: 'Eliminar sección', text: `Se borrará «${s.name}» y saldrá del orden.`, ok: 'Eliminar', danger: true }))) return;
@@ -148,10 +148,7 @@ export function editorView(app, id, startTab) {
       h('p', { class: 'cn-muted' }, 'Se agregan las secciones al final y al orden de la versión predeterminada.'), ta,
       h('button', { class: 'cn-btn primary', onclick: () => {
         const r = importPlainText(ta.value); if (!r.sections.length) { app.toast('No encontré texto'); return; }
-        song.sections.push(...r.sections);
-        const a = song.arrangements.find((x) => x.id === song.defaultArr) || song.arrangements[0]; a.order.push(...r.order);
-        if (!song.title) song.key = r.key || song.key;
-        save(); s.close(); render();
+        agregarPegado(song, r); save(); s.close(); render();
       } }, 'Agregar')) });
   }
 
@@ -172,7 +169,7 @@ export function editorView(app, id, startTab) {
       field('Notas de la versión', h('textarea', { rows: 2, value: curArr.notes || '', placeholder: 'Dinámicas, quién entra cuándo…', oninput: (e) => { curArr.notes = e.target.value; save(); } })),
       h('div', { class: 'cn-row wrap' },
         curArr.id !== song.defaultArr ? h('button', { class: 'cn-btn', onclick: () => { song.defaultArr = curArr.id; save(); render(); } }, 'Hacer predeterminada') : null,
-        song.arrangements.length > 1 ? h('button', { class: 'cn-btn danger', onclick: () => { song.arrangements = song.arrangements.filter((a) => a !== curArr); if (song.defaultArr === curArr.id) song.defaultArr = song.arrangements[0].id; curArr = song.arrangements[0]; save(); render(); } }, 'Eliminar versión') : null)));
+        song.arrangements.length > 1 ? h('button', { class: 'cn-btn danger', onclick: async () => { if (!(await app.confirm({ title: 'Eliminar versión', text: `Se borrará «${curArr.name}» con su orden, tono y notas. La letra queda igual.`, ok: 'Eliminar', danger: true }))) return; song.arrangements = song.arrangements.filter((a) => a !== curArr); if (song.defaultArr === curArr.id) song.defaultArr = song.arrangements[0].id; curArr = song.arrangements[0]; save(); render(); } }, 'Eliminar versión') : null)));
     const list = h('div', { class: 'cn-card cn-stack' }, h('b', {}, 'Orden en que se canta'));
     if (!curArr.order.length) list.append(h('p', { class: 'cn-muted' }, 'Aún no hay secciones en el orden. Agrégalas abajo.'));
     curArr.order.forEach((o, i) => {
@@ -200,7 +197,7 @@ export function editorView(app, id, startTab) {
   window.addEventListener('resize', alGirar); app.onCleanup(() => window.removeEventListener('resize', alGirar));
   app.onCleanup(() => {
     const empty = !song.title.trim() && !song.sections.some((s) => s.text.trim());
-    if (empty && nueva) store.removeSong(song.id); else guardar();
+    if (empty && nueva) store.descartar(song.id); else guardar();
   });
   return view;
 }

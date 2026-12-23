@@ -163,7 +163,7 @@ export function ensayarView(app, setlistId) {
     draw();
   }
 
-  function compartir(l) {
+  function hojaCompartir(l) {
     const enviar = async (texto) => {
       await compartir(app, { title: `Para ensayar: ${l.name || 'Servicio'}`, text: texto }, 'Texto copiado: pégalo en WhatsApp');
     };
@@ -222,7 +222,7 @@ export function ensayarView(app, setlistId) {
     acciones.replaceChildren(
       h('button', { class: 'cn-btn primary cn-vid-todas', disabled: !hay, onclick: () => reproducir(0) }, icon('play', 16), 'Reproducir todas'),
       h('button', { class: 'cn-btn', disabled: !hay, onclick: () => window.open(urlLista(videosPara(store.setlist(setlistId), parteId)), '_blank', 'noopener') }, icon('link', 18), 'Abrir lista en YouTube'),
-      h('button', { class: 'cn-btn', disabled: !hay, onclick: () => compartir(store.setlist(setlistId)) }, icon('share', 18), 'Compartir'));
+      h('button', { class: 'cn-btn', disabled: !hay, onclick: () => hojaCompartir(store.setlist(setlistId)) }, icon('share', 18), 'Compartir'));
     lista.replaceChildren(...(filas.length ? filas.map((f, i) => tarjeta(f, i, notation))
       : [h('div', { class: 'cn-empty' }, h('p', {}, 'Este servicio todavía no tiene canciones.'), h('button', { class: 'cn-btn primary', onclick: () => app.nav(`/set/${setlistId}`) }, 'Ir al servicio'))]));
     scroller.scrollTop = y;

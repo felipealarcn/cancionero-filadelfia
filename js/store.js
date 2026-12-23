@@ -118,6 +118,30 @@ export function setSongKey(song, key) {
   song.key = key; song.keyOk = true;
 }
 
+/** Suma a una canción lo que se pegó. Si aún no tenía acordes, el tono es el de lo pegado; las versiones lo siguen. */
+export function agregarPegado(song, r) {
+  const teniaAcordes = song.sections.some((s) => /\[[A-GDRMFSL]/.test(s.text));
+  song.sections.push(...r.sections);
+  const a = song.arrangements.find((x) => x.id === song.defaultArr) || song.arrangements[0]; a?.order.push(...r.order);
+  if (!teniaAcordes && keyInfo(r.key)) setSongKey(song, r.key);
+}
+
+/** Sube o baja una parte de la letra. Si se cantaba tal como estaba escrita, el orden la sigue. */
+export function moverSeccion(song, i, d) {
+  const j = i + d, l = song.sections; if (j < 0 || j >= l.length) return false;
+  const natural = song.arrangements.filter((a) => a.order.length === l.length && a.order.every((o, k) => o.s === l[k].id));
+  [l[i], l[j]] = [l[j], l[i]];
+  natural.forEach((a) => { [a.order[i], a.order[j]] = [a.order[j], a.order[i]]; });
+  return true;
+}
+/** Copia una parte y la deja sonando justo después de la original. */
+export function duplicarSeccion(song, i) {
+  const s = song.sections[i], c = { id: uid(), name: `${s.name} (copia)`, text: s.text };
+  song.sections.splice(i + 1, 0, c);
+  song.arrangements.forEach((a) => { const k = a.order.findIndex((o) => o.s === s.id); if (k >= 0) a.order.splice(k + 1, 0, { s: c.id, note: '' }); });
+  return c;
+}
+
 export function blankSong(partial = {}) {
   const song = {
     id: uid(), title: '', artist: '', key: 'G', bpm: 72, time: '4/4', tags: [], language: 'es',
@@ -170,6 +194,8 @@ export class Store {
     this._persist();
     return song;
   }
+  /** Una canción que nunca salió de este teléfono se descarta sin avisarle a la base. */
+  descartar(id) { if (this.db.sync.sent[`song:${id}`]) { this.removeSong(id); return; } this.db.songs = this.db.songs.filter((s) => s.id !== id); this._persist(); }
   /** Si la app se cerró con una canción nueva sin escribir, se descarta al volver (salvo la que está abierta). */
   quitarEnBlanco(salvo = '') {
     const antes = this.db.songs.length;

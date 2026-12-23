@@ -212,6 +212,7 @@ export function copiarAcordes(textoOrigen, textoDestino) {
 const VARIANTES = ['m', '7', 'm7', 'maj7', 'sus4'];
 const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+let cerrarOtra = null; // una sola paleta abierta entre todas las partes de la canción
 /** Editor táctil de acordes. onChange(texto) se llama con cada cambio. */
 export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = [], onChange } = {}) {
   let texto = String(text);
@@ -263,9 +264,11 @@ export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = 
   function elegir(linea, pos) {
     sel = sel && sel.linea === linea && sel.pos === pos ? null : { linea, pos };
     bajo = false;
+    if (cerrarOtra !== cerrar) { cerrarOtra?.(); cerrarOtra = cerrar; }
     draw();
     destapar();
   }
+  function cerrar() { if (!sel) return; sel = null; bajo = false; if (el.isConnected) draw(); }
 
   // Que la paleta pegada abajo no tape la sílaba elegida.
   function destapar() {
