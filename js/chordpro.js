@@ -237,7 +237,7 @@ export function exportChordPro(song, arr) {
 export function toPlainChart(chart, { chords = true } = {}) {
   const out = [];
   for (const sec of chart.sections) {
-    out.push(sec.label.toUpperCase());
+    out.push(sec.label.toUpperCase() + (sec.note ? ` (${sec.note})` : ''));
     if (sec.collapsed) { out.push(''); continue; }
     for (const l of sec.lines) {
       if (l.t === 'blank') { out.push(''); continue; }

@@ -695,3 +695,5 @@ body { background: #ffffff; overscroll-behavior: none; }
 
 /* Letra con acordes: las líneas largas bajan y el cuadro crece con ellas. */
 .cn-card.sec .cn-mono { white-space: pre-wrap; overflow: hidden; }
+
+.cn-switchrow > span { flex: 1; min-height: 44px; display: flex; align-items: center; cursor: pointer; }

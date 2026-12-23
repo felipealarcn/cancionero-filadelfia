@@ -124,8 +124,8 @@ export function segmented(options, value, onChange) {
 }
 
 export function toggle(label, value, onChange) {
-  const b = h('button', { type: 'button', class: 'cn-switch' + (value ? ' on' : ''), role: 'switch', 'aria-checked': String(!!value), onclick: () => { value = !value; b.classList.toggle('on', value); b.setAttribute('aria-checked', String(value)); onChange(value); } }, h('i'));
-  return h('div', { class: 'cn-switchrow' }, h('span', {}, label), b);
+  const b = h('button', { type: 'button', class: 'cn-switch' + (value ? ' on' : ''), role: 'switch', 'aria-label': label, 'aria-checked': String(!!value), onclick: () => { value = !value; b.classList.toggle('on', value); b.setAttribute('aria-checked', String(value)); onChange(value); } }, h('i'));
+  return h('div', { class: 'cn-switchrow' }, h('span', { 'aria-hidden': 'true', onclick: () => b.click() }, label), b);
 }
 
 export function download(filename, text, type = 'text/plain') {

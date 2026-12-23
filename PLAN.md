@@ -216,3 +216,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.28)
 - Exportar e importar ChordPro conserva las notas de cada parte («x2», «solo voces») como comentario antes de la parte.
+
+## Hecho el 22/12/2026 (versión 3.29)
+- El texto que se copia para WhatsApp dice las notas de cada parte («CORO (x2)»).
+- Interruptores: responde toda la fila y el lector de pantalla dice su nombre.
