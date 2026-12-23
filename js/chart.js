@@ -36,7 +36,9 @@ export function buildChart(song, arr, opts = {}) {
 export function renderChart(chart, { showChords = true, showNotes = true } = {}) {
   const root = h('div', { class: 'cn-chart' + (showChords ? '' : ' nochords') });
   for (const sec of chart.sections) {
-    const block = h('section', { class: 'cn-sec k-' + sec.kind + (sec.collapsed ? ' collapsed' : ''), 'data-idx': sec.idx });
+    // Una sección sin ningún acorde no reserva el espacio de los acordes: la letra queda junta.
+    const conAcordes = showChords && sec.lines.some((l) => l.segs?.some((s) => s.chord));
+    const block = h('section', { class: 'cn-sec k-' + sec.kind + (sec.collapsed ? ' collapsed' : '') + (conAcordes ? '' : ' nochords'), 'data-idx': sec.idx });
     block.append(h('div', { class: 'cn-sec-label' }, h('span', { class: 'cn-chip k-' + sec.kind }, sec.label), sec.collapsed ? h('span', { class: 'cn-rep' }, '↺ repetir') : null));
     if (sec.note && showNotes) block.append(h('div', { class: 'cn-secnote' }, sec.note));
     for (const l of sec.lines) {
@@ -44,7 +46,7 @@ export function renderChart(chart, { showChords = true, showNotes = true } = {})
       if (l.t === 'note') { block.append(h('div', { class: 'cn-inline-note' }, l.text)); continue; }
       if (!showChords && l.t === 'chords') continue;
       const row = h('div', { class: 'cn-line ' + l.t });
-      if (!showChords) row.append(l.segs.map((s) => s.text).join(''));
+      if (!conAcordes) row.append(l.segs.map((s) => s.text).join(''));
       else for (const s of l.segs) row.append(h('span', { class: 'cn-cs' + (s.chord && !s.text.trim() ? ' bare' : '') }, h('span', { class: 'cn-ch' }, s.chord ?? ' '), h('span', { class: 'cn-ly' }, s.text || (l.t === 'chords' ? ' ' : ''))));
       block.append(row);
     }

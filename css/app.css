@@ -133,7 +133,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-ch { color: var(--chord); font-weight: 800; font-size: .88em; line-height: 1.15; min-height: 1.15em; padding-right: .35em; white-space: pre; }
 .cn-ly { white-space: pre-wrap; line-height: 1.3; }
 .cn-cs.bare .cn-ly { min-width: .2em; }
-.cn-chart.nochords .cn-line { line-height: 1.5; white-space: pre-wrap; }
+.cn-chart.nochords .cn-line, .cn-sec.nochords .cn-line { line-height: 1.5; white-space: pre-wrap; }
 .cn-endpad { height: 40vh; }
 
 /* Barra inferior de la canción */
@@ -616,3 +616,6 @@ body { background: #ffffff; overscroll-behavior: none; }
 }
 .cn-sheet .cn-vid-enlace { padding-left: 0; }
 .cn-sheet .cn-iconbtn.danger { color: var(--muted); }
+
+/* 3.9: letra sin acordes, junta y cómoda de leer */
+.cn-sec.nochords .cn-line { line-height: 1.42; margin: 0; }

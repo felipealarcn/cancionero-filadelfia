@@ -149,3 +149,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.8)
 - Afinador: cuerdas centradas, con el ✓ en la esquina, y todo cabe sin cortes en iPhone.
+
+## Hecho el 22/12/2026 (versión 3.9)
+- Las secciones sin acordes ya no dejan un renglón vacío entre líneas: la letra queda junta.
