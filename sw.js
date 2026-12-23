@@ -1,4 +1,4 @@
-const CACHE = 'cancionero-v78';
+const CACHE = 'cancionero-v79';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'assets/ministerio.svg', 'css/afinador.css', 'fonts/InterTight-Regular.woff2', 'fonts/InterTight-Medium.woff2', 'fonts/InterTight-Bold.woff2', 'icons/icon-v3.svg', 'icons/icon-v3-192.png', 'icons/icon-v3-512.png',
   'js/index.js', 'js/chords.js', 'js/chordpro.js', 'js/store.js', 'js/sync.js', 'js/nube.js', 'js/seed.js', 'js/ui.js', 'js/chart.js', 'js/dates.js', 'js/telefono.js', 'js/audio.js', 'js/partituras.js', 'js/historial.js', 'js/videos.js', 'js/duracion.js', 'js/afinador.js', 'js/views/afinador.js', 'js/views/videos.js', 'js/envivo.js', 'js/mudanza.js', 'js/instalar.js', 'js/diagramas.js', 'js/tocar-acordes.js', 'js/views/acorde.js', 'js/views/envivo.js', 'js/views/scores.js',
   'js/views/library.js', 'js/views/song.js', 'js/views/editor.js', 'js/views/setlist.js', 'js/views/settings.js', 'js/views/import.js'];

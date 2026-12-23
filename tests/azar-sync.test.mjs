@@ -25,6 +25,7 @@ function corrida(semilla, pasos = 60) {
     (s) => { const l = uno(s.setlists()); if (!l?.items.length) return; const it = uno(l.items); quitados.add(it.id); quitarItems(l, (y) => y === it); s.saveSetlist(l); },
     (s) => { const l = uno(s.setlists()); if (!(l?.items.length > 1)) return; const i = n(l.items.length - 1); [l.items[i], l.items[i + 1]] = [l.items[i + 1], l.items[i]]; l.orderAt = Date.now(); s.saveSetlist(l); },
     (s) => { const l = uno(s.setlists()); if (!l?.items.length) return; const it = uno(l.items); it.key = uno(['C', 'D', 'E', 'G']); it.keyAt = Date.now(); s.saveSetlist(l); },
+    (s) => { const l = uno(s.setlists()); if (!l?.items.length) return; const it = uno(l.items); if (azar() < 0.5) { it.note = `n${++num}`; it.noteAt = Date.now(); escrito.set(`n${it.id}`, it.note); } else { it.capo = ++num; it.capoAt = Date.now(); escrito.set(`c${it.id}`, it.capo); } s.saveSetlist(l); },
     (s) => { const l = uno(s.setlists()); if (!l) return; l.name = `Culto ${++num}`; s.tocar(l); if (azar() < 0.7) s.saveSetlist(l); },
     (s) => { const c = s.song('s'); if (!c) return; c.title = `Santo ${++num}`; s.saveSong(c); },
     (s) => { const c = s.song('s'); if (!c) return; agregarVideo(c, { parte: 'voces', vid: String(++num).padStart(11, 'x') }); s.saveSong(c); },
@@ -51,6 +52,7 @@ function corrida(semilla, pasos = 60) {
   if (c.arrangements.some((a) => a.order.some((o) => !hay.has(o.s)))) perdidas.push('orden roto');
   // Sin desfase de relojes, en cada parte queda lo último que se escribió en ella.
   if (!desfase.some(Boolean)) for (const y of c.sections) if (escrito.has(y.id) && y.text !== escrito.get(y.id)) perdidas.push(`texto de ${y.id}`);
+  if (!desfase.some(Boolean)) for (const y of l.items) { if (escrito.has(`n${y.id}`) && y.note !== escrito.get(`n${y.id}`)) perdidas.push(`nota de ${y.id}`); if (escrito.has(`c${y.id}`) && y.capo !== escrito.get(`c${y.id}`)) perdidas.push(`cejilla de ${y.id}`); }
   return { iguales: f[0] === f[1] && f[1] === f[2], pend: tel.map((s) => s.pending().length), perdidas, revividas: l.items.filter((y) => quitados.has(y.id)).map((y) => y.id), f };
 }
 

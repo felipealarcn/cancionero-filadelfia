@@ -288,3 +288,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.46)
 - Ajustes más corto: «Importar con enlace» es un botón, los ejemplos solo se ofrecen si no hay canciones y «Borrar todo» se llama «Vaciar este teléfono», que es lo que hace.
+
+## Hecho el 22/12/2026 (versión 3.47)
+- La nota y la cejilla de cada canción del servicio se juntan por separado (`noteAt`, `capoAt`), como ya pasaba con el tono.

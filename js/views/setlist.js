@@ -113,8 +113,8 @@ function editItemSheet(app, l, it, onDone) {
       song.arrangements.length > 1 ? field('Versión', h('select', { onchange: (e) => { it.arrId = e.target.value; it.key = ''; it.keyAt = Date.now(); store.saveSetlist(l); render(); } }, song.arrangements.map((a) => h('option', { value: a.id, selected: a.id === arr.id }, a.name)))) : null,
       h('div', {}, h('b', {}, 'Tono en este servicio (para todos)'), h('div', { class: 'cn-keygrid' }, keys.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === keyInfo(cur).semi ? ' on' : ''), onclick: () => { it.key = k; it.keyAt = Date.now(); app.tonos.delete(it.id); store.saveSetlist(l); app.sync?.schedule(0); render(); } }, formatKey(k, n))))),
       isLink(song.link) ? h('a', { class: 'cn-btn', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 18), 'Escuchar para ensayar') : null,
-      field('Cejilla sugerida', h('select', { onchange: (e) => { it.capo = +e.target.value; store.saveSetlist(l); } }, Array.from({ length: 8 }, (_, i) => h('option', { value: i, selected: i === (it.capo ?? arr.capo ?? 0) }, i || 'Sin')))),
-      field('Nota para este servicio', h('input', { value: it.note || '', placeholder: 'Ej. Entra Ana en el 2.º verso', oninput: (e) => { it.note = e.target.value; store.saveSetlist(l); } }))].filter(Boolean));
+      field('Cejilla sugerida', h('select', { onchange: (e) => { it.capo = +e.target.value; it.capoAt = Date.now(); store.saveSetlist(l); } }, Array.from({ length: 8 }, (_, i) => h('option', { value: i, selected: i === (it.capo ?? arr.capo ?? 0) }, i || 'Sin')))),
+      field('Nota para este servicio', h('input', { value: it.note || '', placeholder: 'Ej. Entra Ana en el 2.º verso', oninput: (e) => { it.note = e.target.value; it.noteAt = Date.now(); store.saveSetlist(l); } }))].filter(Boolean));
   };
   render();
   sheet(app.root, { title: song.title, content: body, onClose: onDone });

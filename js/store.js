@@ -101,7 +101,11 @@ export function combinar(tipo, gana, otra) {
   }
   if (tipo === 'setlist') {
     const o = new Map((otra.items || []).map((x) => [x.id, x]));
-    const items = gana.items.map((it) => { const b = o.get(it.id); return b && (b.keyAt || 0) > (it.keyAt || 0) ? { ...it, key: b.key, keyAt: b.keyAt, arrId: b.arrId || '' } : it; });
+    const items = gana.items.map((it) => {
+      const b = o.get(it.id); if (!b) return it;
+      const tono = (b.keyAt || 0) > (it.keyAt || 0), nota = (b.noteAt || 0) > (it.noteAt || 0), cejilla = (b.capoAt || 0) > (it.capoAt || 0);
+      return tono || nota || cejilla ? { ...it, ...(tono && { key: b.key, keyAt: b.keyAt, arrId: b.arrId || '' }), ...(nota && { note: b.note, noteAt: b.noteAt }), ...(cejilla && { capo: b.capo, capoAt: b.capoAt }) } : it;
+    });
     // Lo que el otro agregó también queda, salvo que alguien lo haya quitado a propósito.
     const quitados = { ...otra.quitados, ...gana.quitados }, ya = new Set(items.map((x) => x.id));
     const junta = items.filter((x) => !quitados[x.id]).concat((otra.items || []).filter((x) => x.id && !ya.has(x.id) && !quitados[x.id]));
