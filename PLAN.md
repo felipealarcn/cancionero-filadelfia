@@ -249,3 +249,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Al volver de una canción, la lista conserva la búsqueda, el filtro, el orden y el lugar. También los servicios y las partituras.
 - Buscar: las palabras calzan en cualquier orden y no estorba el espacio que agrega el teclado del iPhone.
 - «Himno» e «himno» son una sola etiqueta. Mensajes en singular o plural según corresponda.
+
+## Hecho el 22/12/2026 (versión 3.36)
+- iPad y computador: dos columnas solas cuando así la canción cabe entera sin deslizar (Vista → Columnas: Auto, 1 o 2).
+- Un acorde al final de la línea va a la altura de los demás, no a la de la letra.

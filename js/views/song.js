@@ -59,8 +59,17 @@ export function songView(app, id, ctx = {}) {
   const applyPrefs = () => {
     const s = store.settings();
     view.style.setProperty('--fs', s.fontSize + 'px');
-    view.classList.toggle('cols2', s.columns === 2);
+    acomodar();
   };
+  /** Auto: en pantallas anchas, dos columnas solo si así la canción cabe entera sin deslizar. */
+  function acomodar() {
+    const c = store.settings().columnas, poner = (si) => view.classList.toggle('cols2', si);
+    if (c !== 'auto') { poner(c === 2); return; }
+    poner(false);
+    if (!view.isConnected || view.clientWidth < 900) return;
+    const cabe = () => chartHost.getBoundingClientRect().bottom + scroller.scrollTop <= scroller.getBoundingClientRect().bottom;
+    if (!cabe()) { poner(true); if (!cabe()) poner(false); }
+  }
 
   function draw() {
     const s = store.settings();
@@ -93,7 +102,7 @@ export function songView(app, id, ctx = {}) {
     if (mia) info.append(h('button', { class: 'cn-notebox cn-minota', 'aria-label': 'Editar mi nota', onclick: () => openNota() }, h('small', {}, 'Mi nota · solo en este teléfono'), h('p', {}, mia)));
     if (app.pad.on) app.pad.start(key);
     posLabel();
-    drawMap(chart); drawTono(); drawSigue();
+    drawMap(chart); drawTono(); drawSigue(); acomodar();
     if (inLive('dirige') && (live.estado?.item !== item.id || live.estado.key !== key)) live.publicar({ item: item.id, key, sec });
   }
 
@@ -227,7 +236,7 @@ export function songView(app, id, ctx = {}) {
         toggle('Grados (números) en vez de acordes', s().nashville, (v) => set('nashville', v)),
         toggle('Notas de la versión', s().showNotes, (v) => set('showNotes', v)),
         h('div', {}, h('b', {}, 'Repeticiones'), segmented([['label', 'Solo título'], ['full', 'Completas']], s().repeats, (v) => set('repeats', v))),
-        h('div', {}, h('b', {}, 'Columnas'), segmented([[1, '1'], [2, '2']], s().columns, (v) => set('columns', v))),
+        h('div', {}, h('b', {}, 'Columnas'), segmented([['auto', 'Auto'], [1, '1'], [2, '2']], s().columnas, (v) => set('columnas', v))),
         h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Oscuro']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); }))),
     });
   }
@@ -365,6 +374,7 @@ export function songView(app, id, ctx = {}) {
   app.onCleanup(store.on(() => { compartido = deTodos(); draw(); }));
   descargarTodas(store.scoresOf(song.id), app.cloud);
   applyPrefs(); draw();
+  if (globalThis.ResizeObserver) { const ro = new ResizeObserver(() => acomodar()); ro.observe(scroller); app.onCleanup(() => ro.disconnect()); } // al abrir y al girar
   if (sec != null) requestAnimationFrame(() => goSec(sec));
 
   // Teclado y pedal bluetooth (flechas / PageUp / PageDown / espacio)

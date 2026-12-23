@@ -21,7 +21,7 @@ export class MemoryAdapter {
 
 export const DEFAULT_SETTINGS = {
   theme: 'auto', notation: 'abc', fontSize: 20, showChords: true, nashville: false,
-  repeats: 'label', columns: 1, scrollSpeed: 28, showNotes: true,
+  repeats: 'label', columnas: 'auto', scrollSpeed: 28, showNotes: true,
 };
 
 // deleted: borrados por avisar a la base · sync: hasta dónde se bajó y qué versión de cada cosa ya está arriba.
@@ -166,6 +166,8 @@ export class Store {
     this.ready = Promise.resolve(adapter.load()).then((d) => {
       if (d && d.songs) this.db = { ...empty(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) }, sync: { ...empty().sync, ...(d.sync || {}) } };
       this.db.setlists.forEach((l) => { if (Array.isArray(l.items)) ponerIds(l.items); if (l.quitados) delete l.quitados.undefined; });
+      if (this.db.settings.columns === 2) this.db.settings.columnas = 2; // quien había elegido dos columnas las conserva
+      delete this.db.settings.columns;
       if (this.db.settings.cejillas) delete this.db.settings.cejillas.undefined;
       // La versión anterior saltaba las partituras: se baja todo de nuevo una vez.
       if (d && d.songs && d.sync?.v !== 2) { this.db.sync.cursor = 0; this.db.sync.v = 2; }

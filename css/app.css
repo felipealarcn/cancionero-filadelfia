@@ -697,3 +697,12 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-card.sec .cn-mono { white-space: pre-wrap; overflow: hidden; }
 
 .cn-switchrow > span { flex: 1; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+
+/* Acorde al final de la línea, sin letra debajo: a la altura de los demás acordes */
+.cn-line.lyric .cn-ly:empty::before { content: '\200b'; }
+.cn-junto { display: inline-block; vertical-align: bottom; }
+/* Dos columnas: se aprovecha todo el ancho */
+@media (min-width: 900px) {
+  .cn-songview.cols2 .cn-info, .cn-songview.cols2 .cn-chart-host, .cn-songview.cols2 .cn-sigue { max-width: 1160px; }
+  .cn-songview.cols2 .cn-map { padding-left: max(20px, calc(50% - 580px)); }
+}

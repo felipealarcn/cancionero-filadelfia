@@ -47,7 +47,14 @@ export function renderChart(chart, { showChords = true, showNotes = true } = {})
       if (!showChords && l.t === 'chords') continue;
       const row = h('div', { class: 'cn-line ' + l.t });
       if (!conAcordes) row.append(l.segs.map((s) => s.text).join(''));
-      else for (const s of l.segs) row.append(h('span', { class: 'cn-cs' + (s.chord && !s.text.trim() ? ' bare' : '') }, h('span', { class: 'cn-ch' }, s.chord ?? ' '), h('span', { class: 'cn-ly' }, s.text || (l.t === 'chords' ? ' ' : ''))));
+      else for (const s of l.segs) {
+        const parte = h('span', { class: 'cn-cs' + (s.chord && !s.text.trim() ? ' bare' : '') }, h('span', { class: 'cn-ch' }, s.chord ?? ' '), h('span', { class: 'cn-ly' }, s.text || (l.t === 'chords' ? ' ' : '')));
+        // Un acorde sin letra debajo va pegado a la palabra anterior: si no caben, bajan juntos.
+        const antes = l.t === 'lyric' && s.chord && !s.text ? row.lastElementChild : null;
+        if (!antes) row.append(parte);
+        else if (antes.classList.contains('cn-junto')) antes.append(parte);
+        else { const junto = h('span', { class: 'cn-junto' }); antes.replaceWith(junto); junto.append(antes, parte); }
+      }
       block.append(row);
     }
     root.append(block);
