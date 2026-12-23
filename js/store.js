@@ -68,14 +68,36 @@ export function fundir(dst, src) {
   return dst;
 }
 
+/** Marca que se escribió en una parte de la letra (ver juntarPartes). */
+export const marcarParte = (sec) => { sec.at = stamp(sec.at); };
+/** Quita una parte de la letra y del orden, dejando constancia para que no reaparezca al juntar. */
+export function quitarSeccion(song, i) {
+  const [s] = song.sections.splice(i, 1);
+  (song.partesQuitadas ||= {})[s.id] = Date.now();
+  song.arrangements.forEach((a) => { a.order = a.order.filter((o) => o.s !== s.id); });
+}
+/** Dos personas en partes distintas de la misma canción: de cada parte queda lo último que se escribió en ella. */
+function juntarPartes(gana, otra) {
+  const partesQuitadas = { ...otra.partesQuitadas, ...gana.partesQuitadas }, o = new Map((otra.sections || []).map((s) => [s.id, s]));
+  const sections = gana.sections.filter((s) => !partesQuitadas[s.id]).map((s) => { const b = o.get(s.id); return b && (b.at || 0) > (s.at || 0) ? b : s; });
+  const ya = new Set(sections.map((s) => s.id));
+  const nuevas = (otra.sections || []).filter((s) => s.at && !ya.has(s.id) && !partesQuitadas[s.id]); // sin hora no se sabe si la agregaron o la quitaron
+  const orden = new Map((otra.arrangements || []).map((a) => [a.id, a.order]));
+  const arrangements = gana.arrangements.map((a) => {
+    const suma = (orden.get(a.id) || []).filter((x) => nuevas.some((s) => s.id === x.s)), queda = a.order.filter((x) => !partesQuitadas[x.s]);
+    return suma.length || queda.length < a.order.length ? { ...a, order: [...queda, ...suma] } : a;
+  });
+  return { sections: [...sections, ...nuevas], arrangements, ...(Object.keys(partesQuitadas).length ? { partesQuitadas } : {}) };
+}
+
 /**
  * Gana la versión más nueva, pero se rescata de la otra lo que dos personas suelen cambiar a la vez:
- * los videos de una canción y el tono de cada canción del servicio.
+ * los videos y cada parte de la letra de una canción, y el tono de cada canción del servicio.
  */
 export function combinar(tipo, gana, otra) {
   if (tipo === 'song') {
-    const videos = juntarVideos(gana.videos, otra.videos);
-    return videos.length ? { ...gana, videos } : gana;
+    const videos = juntarVideos(gana.videos, otra.videos), partes = juntarPartes(gana, otra);
+    return { ...gana, ...partes, ...(videos.length ? { videos } : {}) };
   }
   if (tipo === 'setlist') {
     const o = new Map((otra.items || []).map((x) => [x.id, x]));
@@ -99,7 +121,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => ['videos', 'items', 'quitados', 'orderAt'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => ['videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {
@@ -121,6 +143,7 @@ export function setSongKey(song, key) {
 /** Suma a una canción lo que se pegó. Si aún no tenía acordes, el tono es el de lo pegado; las versiones lo siguen. */
 export function agregarPegado(song, r) {
   const teniaAcordes = song.sections.some((s) => /\[[A-GDRMFSL]/.test(s.text));
+  r.sections.forEach(marcarParte);
   song.sections.push(...r.sections);
   const a = song.arrangements.find((x) => x.id === song.defaultArr) || song.arrangements[0]; a?.order.push(...r.order);
   if (!teniaAcordes && keyInfo(r.key)) setSongKey(song, r.key);
@@ -136,7 +159,7 @@ export function moverSeccion(song, i, d) {
 }
 /** Copia una parte y la deja sonando justo después de la original. */
 export function duplicarSeccion(song, i) {
-  const s = song.sections[i], c = { id: uid(), name: `${s.name} (copia)`, text: s.text };
+  const s = song.sections[i], c = { id: uid(), name: `${s.name} (copia)`, text: s.text }; marcarParte(c);
   song.sections.splice(i + 1, 0, c);
   song.arrangements.forEach((a) => { const k = a.order.findIndex((o) => o.s === s.id); if (k >= 0) a.order.splice(k + 1, 0, { s: c.id, note: '' }); });
   return c;

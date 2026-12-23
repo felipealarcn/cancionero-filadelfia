@@ -274,3 +274,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Un servicio nuevo que se deja vacío avisa al salir y se puede quitar con un toque (`descartarSetlist`).
 - Corregido: lo que se escribía justo cuando respondía la nube se perdía, en servicios y canciones. El cambio se marca con cada letra (`store.tocar`).
 - Prueba al azar: 1.429 toques por toda la app sin errores y con los datos íntegros.
+
+## Hecho el 22/12/2026 (versión 3.43)
+- Dos personas pueden trabajar en partes distintas de la misma canción: al juntar queda lo último que se escribió en cada parte (`juntarPartes`, `marcarParte`, `quitarSeccion`). Antes ganaba entera la última guardada.
+- `tests/azar-sync.test.mjs`: tres teléfonos con relojes distintos editan al azar; siempre deben terminar iguales y sin perder nada. Con `AZAR=1500` corre más veces.

@@ -1,7 +1,7 @@
 import { h, icon, iconBtn, field, debounce, sheet, segmented } from '../ui.js';
 import { tapEditor, copiarAcordes } from '../tocar-acordes.js';
 import { uid, importPlainText, sectionKind } from '../chordpro.js';
-import { agregarPegado, blankSong, duplicarSeccion, moverSeccion, setSongKey } from '../store.js';
+import { agregarPegado, blankSong, marcarParte, quitarSeccion, duplicarSeccion, moverSeccion, setSongKey } from '../store.js';
 import { buildChart, renderChart } from '../chart.js';
 import { KEYS_MAJOR, KEYS_MINOR, diatonic, formatKey } from '../chords.js';
 
@@ -75,7 +75,7 @@ export function editorView(app, id, startTab) {
     const label = ['Verso', 'Coro', 'Puente', 'Pre-coro'].includes(name) && count ? `${name} ${count + 1}` : name === 'Verso' ? 'Verso 1' : name;
     const sec = { id: uid(), name: label, text: '' };
     mode = 'escribir';
-    song.sections.push(sec);
+    marcarParte(sec); song.sections.push(sec);
     const a = song.arrangements.find((x) => x.id === song.defaultArr) || song.arrangements[0];
     a?.order.push({ s: sec.id, note: '' });
     save(); render();
@@ -94,12 +94,12 @@ export function editorView(app, id, startTab) {
       h('p', { class: 'cn-muted' }, 'Elige el tono, toca la sílaba donde cambia el acorde y luego el acorde.'));
     const recientes = [...new Set(song.sections.flatMap((s) => [...s.text.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1])))].slice(0, 8);
     song.sections.forEach((sec) => {
-      const ed = tapEditor({ text: sec.text, key: song.key, notation: n(), recientes, onChange: (t) => { sec.text = t; save(); copyDraws.forEach((f) => f()); } });
+      const ed = tapEditor({ text: sec.text, key: song.key, notation: n(), recientes, onChange: (t) => { sec.text = t; marcarParte(sec); save(); copyDraws.forEach((f) => f()); } });
       const copy = h('div', { class: 'cn-chips wrap' });
       const drawCopy = () => {
         copy.innerHTML = '';
         const from = song.sections.filter((s) => s !== sec && hasChord(s.text) && sectionKind(s.name) === sectionKind(sec.name));
-        if (!hasChord(sec.text)) from.slice(0, 3).forEach((s) => copy.append(h('button', { class: 'cn-pill', onclick: () => { sec.text = copiarAcordes(s.text, sec.text); ed.setText(sec.text); save(); drawCopy(); app.toast('Acordes copiados: revisa que calcen'); } }, `Copiar acordes de ${s.name}`)));
+        if (!hasChord(sec.text)) from.slice(0, 3).forEach((s) => copy.append(h('button', { class: 'cn-pill', onclick: () => { sec.text = copiarAcordes(s.text, sec.text); marcarParte(sec); ed.setText(sec.text); save(); drawCopy(); app.toast('Acordes copiados: revisa que calcen'); } }, `Copiar acordes de ${s.name}`)));
       };
       drawCopy(); copyDraws.push(drawCopy);
       wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id }, h('span', { class: 'cn-chip k-' + sectionKind(sec.name) }, sec.name), copy, ed.el));
@@ -117,8 +117,8 @@ export function editorView(app, id, startTab) {
     wrap.append(pal);
     song.sections.forEach((sec, i) => {
       const ta = h('textarea', { class: 'cn-mono', spellcheck: 'false', value: sec.text, placeholder: 'Escribe la letra y pon los acordes entre corchetes:\n[G]Sublime [C]gracia', rows: Math.max(3, sec.text.split('\n').length),
-        onfocus: () => { activeTa = ta; }, oninput: () => { sec.text = ta.value; crecer([ta]); save(); } });
-      const nameIn = h('input', { class: 'cn-secname', value: sec.name, list: 'cn-secnames', 'aria-label': 'Nombre de la sección', oninput: (e) => { sec.name = e.target.value; save(); } });
+        onfocus: () => { activeTa = ta; }, oninput: () => { sec.text = ta.value; marcarParte(sec); crecer([ta]); save(); } });
+      const nameIn = h('input', { class: 'cn-secname', value: sec.name, list: 'cn-secnames', 'aria-label': 'Nombre de la sección', oninput: (e) => { sec.name = e.target.value; marcarParte(sec); save(); } });
       wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id },
         h('div', { class: 'cn-row between' }, nameIn, h('div', { class: 'cn-row tight' },
           iconBtn('up', 'Subir sección', () => move(i, -1)), iconBtn('down', 'Bajar sección', () => move(i, 1)), iconBtn('copy', 'Duplicar sección', () => dup(i)), iconBtn('trash', 'Eliminar sección', () => del(i), 'danger'))), ta));
@@ -140,7 +140,7 @@ export function editorView(app, id, startTab) {
   async function del(i) {
     const s = song.sections[i];
     if (s.text.trim() && !(await app.confirm({ title: 'Eliminar sección', text: `Se borrará «${s.name}» y saldrá del orden.`, ok: 'Eliminar', danger: true }))) return;
-    song.sections.splice(i, 1); song.arrangements.forEach((a) => { a.order = a.order.filter((o) => o.s !== s.id); }); save(); render();
+    quitarSeccion(song, i); save(); render();
   }
   function pasteInto() {
     const ta = h('textarea', { rows: 12, class: 'cn-mono', spellcheck: 'false', placeholder: 'Pega aquí…' });
