@@ -384,7 +384,9 @@ body { background: #ffffff; overscroll-behavior: none; }
   .cn-top.home .cn-mark { width: 30px; height: 30px; }
   .cn-view { position: relative; }
   .cn-view > .cn-playnav { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 2px); right: calc(env(safe-area-inset-right) + 156px); padding: 0; border: 0; background: none; }
-  .cn-view:has(> .cn-playnav) .cn-titlewrap { margin-right: 356px; }
+  .cn-view:has(> .cn-playnav) .cn-titlewrap { margin-right: 330px; }
+  .cn-playnav .cn-wide { display: none; }
+  .cn-playnav .cn-livetxt { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cn-map { padding: 3px 12px; }
   .cn-bar { padding-top: 2px; padding-bottom: calc(env(safe-area-inset-bottom) * .35 + 2px); }
   .cn-nextwrap { padding: 2px 14px 10px; }
@@ -399,3 +401,5 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-datos summary > span { min-width: 0; } .cn-datos summary b, .cn-datos summary small { display: block; } .cn-datos summary small { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .cn-datos summary .cn-ic, .cn-datos summary svg { flex: none; }
 .cn-datos[open] summary { border-bottom: 1px solid var(--line); } .cn-datos > .cn-stack { padding: 12px 16px 16px; }
+.cn-pie::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 60px; background: var(--bg); }
+.cn-pie { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px; padding: 10px 8px 4px; background: var(--bg); border-top: 1px solid var(--line); } .cn-pie .cn-btn { width: 100%; }

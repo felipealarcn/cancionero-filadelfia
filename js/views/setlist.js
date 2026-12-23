@@ -80,19 +80,21 @@ export function addToSetlistSheet(app, songId) {
 function pickSongsSheet(app, l, onDone) {
   const { store } = app; const chosen = new Set(); const uso = usoDeCanciones(store.setlists(), localISO());
   const q = h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar', oninput: draw });
-  const list = h('div', { class: 'cn-list pick' });
+  const list = h('div', { class: 'cn-list pick' }), ya = new Set(l.items.map((x) => x.songId));
+  const listo = h('button', { class: 'cn-btn primary', onclick: () => { [...chosen].forEach((id) => l.items.push({ id: uid(), songId: id, arrId: '', key: '', capo: null, note: '' })); store.saveSetlist(l); sh.close(); onDone(); } });
   function draw() {
+    listo.disabled = !chosen.size;
+    listo.textContent = !chosen.size ? 'Elige canciones' : chosen.size === 1 ? 'Agregar 1 canción' : `Agregar ${chosen.size} canciones`;
     list.innerHTML = '';
     const t = norm(q.value);
     store.songs().filter((s) => !t || norm(s.title + ' ' + s.artist).includes(t)).sort((a, b) => a.title.localeCompare(b.title, 'es')).forEach((s) => {
       const on = chosen.has(s.id);
-      list.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), onclick: () => { on ? chosen.delete(s.id) : chosen.add(s.id); draw(); } },
-        h('div', {}, h('b', {}, s.title), h('small', {}, [s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · '))), on ? icon('check') : null));
+      list.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': s.id, onclick: () => { on ? chosen.delete(s.id) : chosen.add(s.id); draw(); [...list.children].find((x) => x.dataset.id === s.id)?.focus({ preventScroll: true }); } },
+        h('div', {}, h('b', {}, s.title), h('small', {}, [ya.has(s.id) ? 'Ya está en este servicio' : '', s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · '))), on ? icon('check') : null));
     });
-    if (!list.children.length) list.append(h('p', { class: 'cn-muted' }, 'No hay canciones. Agrégalas en la pestaña Canciones.'));
+    if (!list.children.length) list.append(h('p', { class: 'cn-muted' }, t ? `Nada con «${q.value.trim()}». Revisa cómo está escrito o agrégala en la pestaña Canciones.` : 'No hay canciones. Agrégalas en la pestaña Canciones.'));
   }
-  const sh = sheet(app.root, { title: 'Agregar canciones', wide: true, content: h('div', { class: 'cn-stack' }, q, list,
-    h('button', { class: 'cn-btn primary', onclick: () => { [...chosen].forEach((id) => l.items.push({ id: uid(), songId: id, arrId: '', key: '', capo: null, note: '' })); store.saveSetlist(l); sh.close(); onDone(); } }, 'Agregar')) });
+  const sh = sheet(app.root, { title: 'Agregar canciones', wide: true, content: h('div', { class: 'cn-stack' }, q, list, h('div', { class: 'cn-pie' }, listo)) });
   draw();
 }
 

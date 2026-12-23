@@ -307,7 +307,7 @@ export function songView(app, id, ctx = {}) {
   const drawLive = () => {
     if (!liveBtn) return;
     const l = live.setId === ctx.setlist.id ? liveLabel(live) : { text: 'En vivo', on: false };
-    liveBtn.innerHTML = ''; liveBtn.append(icon('live', 18), l.text);
+    liveBtn.innerHTML = ''; liveBtn.append(icon('live', 18), h('span', { class: 'cn-livetxt' }, l.text));
     liveBtn.classList.toggle('live', l.on); liveBtn.classList.toggle('warn', !!l.warn);
   };
   app.onCleanup(live.on((tipo) => {
