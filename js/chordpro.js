@@ -155,14 +155,17 @@ export function importChordPro(raw) {
   let cur = null;
   let paragraph = 0;
   let pendingName = null;
-  const open = (name) => { cur = { id: uid(), name, lines: [] }; };
+  const open = (name, note = '') => { cur = { id: uid(), name, note, lines: [] }; };
+  // Un comentario justo antes de una parte con nombre es la nota de esa parte.
+  const tomarNota = () => { const n = pendingName || ''; pendingName = null; return n; };
+  const abrir = (name) => open(name, tomarNota());
   const close = () => {
     if (!cur) return;
     while (cur.lines.length && !cur.lines[cur.lines.length - 1].trim()) cur.lines.pop();
     if (cur.lines.length) {
       const text = cur.lines.join('\n'), igual = sections.find((s) => s.name === cur.name && s.text === text); // parte repetida
       if (!igual) sections.push({ id: cur.id, name: cur.name, text });
-      order.push({ s: igual ? igual.id : cur.id, note: '' });
+      order.push({ s: igual ? igual.id : cur.id, note: cur.note });
     }
     cur = null;
   };
@@ -178,15 +181,16 @@ export function importChordPro(raw) {
       else if (k === 'tempo') meta.bpm = parseInt(v, 10) || undefined;
       else if (k === 'time') meta.time = v;
       else if (k === 'capo') meta.capo = parseInt(v, 10) || 0;
-      else if (['start_of_verse', 'sov'].includes(k)) { close(); open(labelOf(v, 'Verso')); inBlock = true; }
-      else if (['start_of_chorus', 'soc'].includes(k)) { close(); open(labelOf(v, 'Coro')); inBlock = true; }
-      else if (['start_of_bridge', 'sob'].includes(k)) { close(); open(labelOf(v, 'Puente')); inBlock = true; }
-      else if (['start_of_part', 'start_of_intro', 'start_of_outro'].includes(k)) { close(); open(labelOf(v, k.replace('start_of_', ''))); inBlock = true; }
+      else if (['start_of_verse', 'sov'].includes(k)) { close(); abrir(labelOf(v, 'Verso')); inBlock = true; }
+      else if (['start_of_chorus', 'soc'].includes(k)) { close(); abrir(labelOf(v, 'Coro')); inBlock = true; }
+      else if (['start_of_bridge', 'sob'].includes(k)) { close(); abrir(labelOf(v, 'Puente')); inBlock = true; }
+      else if (['start_of_part', 'start_of_intro', 'start_of_outro'].includes(k)) { close(); abrir(labelOf(v, k.replace('start_of_', ''))); inBlock = true; }
       else if (['end_of_verse', 'eov', 'end_of_chorus', 'eoc', 'end_of_bridge', 'eob', 'end_of_part', 'end_of_intro', 'end_of_outro'].includes(k)) { close(); inBlock = false; }
       else if (k === 'chorus') {
         close();
         const prev = [...sections].reverse().find((s) => sectionKind(s.name) === 'chorus');
-        if (prev) order.push({ s: prev.id, note: '' });
+        const note = tomarNota();
+        if (prev) order.push({ s: prev.id, note });
       } else if (['comment', 'c', 'comment_italic', 'ci'].includes(k)) {
         if (!inBlock) { close(); pendingName = v; } else cur.lines.push(`{c: ${v}}`);
       }
@@ -218,7 +222,8 @@ export function exportChordPro(song, arr) {
   for (const o of arr?.order || song.sections.map((s) => ({ s: s.id }))) {
     const sec = song.sections.find((s) => s.id === o.s);
     if (!sec) continue;
-    const kind = sectionKind(sec.name);
+    const kind = sectionKind(sec.name), nota = (o.note || '').replace(/[{}\n]/g, ' ').trim();
+    if (nota) out.push(`{comment: ${nota}}`);
     if (kind === 'chorus' && ultimoCoro === sec.id) { out.push('{chorus}', ''); continue; }
     if (kind === 'chorus') ultimoCoro = sec.id;
     const tag = kind === 'chorus' ? 'soc' : kind === 'bridge' ? 'sob' : 'sov';
