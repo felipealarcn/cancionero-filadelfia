@@ -619,3 +619,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 
 /* 3.9: letra sin acordes, junta y cómoda de leer */
 .cn-sec.nochords .cn-line { line-height: 1.42; margin: 0; }
+
+/* 3.10: sin tono, el botón lo pide con palabras; el aviso de «sin acordes» no lleva barra de nota */
+.cn-keybadge.none { color: var(--muted); font-size: 14px; }
+.cn-app .cn-sinacordes { border-left: 0; padding-left: 0; }

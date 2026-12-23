@@ -163,7 +163,7 @@ export function setlistView(app, id) {
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
         h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
-        h('button', { class: 'cn-keybadge btn' + (itemKeyText(s, it, n()) ? '' : ' none'), 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || '–'),
+        h('button', { class: 'cn-keybadge btn' + (itemKeyText(s, it, n()) ? '' : ' none'), 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || 'Tono'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
           quitarItems(l, (x) => x === it); store.saveSetlist(l); draw();
           app.toast(`Quitaste «${s.title}»`, { texto: 'Deshacer', fn: () => {

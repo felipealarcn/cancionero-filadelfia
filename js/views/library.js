@@ -75,7 +75,7 @@ export function libraryView(app) {
     };
     rows.forEach((s) => list.append(h('a', { class: 'cn-songrow', href: `#/song/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/song/${s.id}`); } },
       h('div', { class: 'cn-songinfo' }, h('b', {}, s.title || 'Sin título'), h('small', {}, detail(s))),
-      knowsKey(s) ? h('span', { class: 'cn-keybadge' }, formatKey(s.key, n)) : h('span', { class: 'cn-keybadge none', title: 'Falta el tono' }, '–'))));
+      knowsKey(s) ? h('span', { class: 'cn-keybadge' }, formatKey(s.key, n)) : null)));
   }
 
   // El título grande se va con la lista; al bajar, su nombre queda en la barra y el buscador, a mano.

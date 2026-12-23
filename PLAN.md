@@ -152,3 +152,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.9)
 - Las secciones sin acordes ya no dejan un renglón vacío entre líneas: la letra queda junta.
+
+## Hecho el 22/12/2026 (versión 3.10)
+- Sin guiones «–» en la lista; en el servicio, una canción sin tono muestra «Tono». El aviso de sin acordes ya no parece una nota.

@@ -83,7 +83,7 @@ export function songView(app, id, ctx = {}) {
     const nv = videosDe(song).length;
     if (nv || !ctx.setlist) bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Videos · ${nv}` : 'Agregar video'));
     info.append(...bits);
-    if (!tieneAcordes(song) && song.sections.length) info.append(h('div', { class: 'cn-notebox cn-row between wrap' }, h('p', {}, 'Todavía no tiene acordes.'),
+    if (!tieneAcordes(song) && song.sections.length) info.append(h('div', { class: 'cn-notebox cn-sinacordes cn-row between wrap' }, h('p', {}, 'Todavía no tiene acordes.'),
       h('button', { class: 'cn-btn sm', onclick: () => app.nav(`/song/${id}/edit/letra`) }, icon('edit', 16), 'Poner acordes')));
     const note = [item?.note, arr.notes, song.notes].filter(Boolean);
     if (s.showNotes && note.length) info.append(h('div', { class: 'cn-notebox' }, note.map((n) => h('p', {}, n))));
