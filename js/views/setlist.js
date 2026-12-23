@@ -1,9 +1,9 @@
 import { direccion } from '../mudanza.js';
-import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, calza } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, calza, cuantos } from '../ui.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
 import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
-import { usoDeCanciones, haceCuanto, proximoDe } from '../historial.js';
+import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior } from '../historial.js';
 import { uid } from '../chordpro.js';
 import { durTexto } from '../duracion.js';
 import { domingoLibre, localISO, proximaIgual } from '../dates.js';
@@ -14,6 +14,7 @@ import { buildChart, renderChart } from '../chart.js';
 export const ROLES = ['Voz principal', 'Coros', 'Guitarra', 'Bajo', 'Teclado', 'Batería', 'Sonido', 'Proyección', 'Otro'];
 const STATUS = { pending: ['Pendiente'], yes: ['Confirmó'], no: ['No puede'] };
 const todayISO = () => localISO();
+const fechaCorta = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 const porNombre = (l) => [...l].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
 
 const itemKey = (song, item) => item.key || resolveArr(song, item.arrId).key || song.key;
@@ -28,7 +29,7 @@ const enlaceServicio = (app, l, antes = '') => (app.sync ? `${antes}${direccion(
 export function setlistText(app, l) {
   const n = app.store.settings().notation;
   const lines = [`*${l.name || 'Servicio'}*`, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')];
-  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) { const k = itemKeyText(s, it, n); lines.push(`${i + 1}. ${s.title}${k ? ` — ${k}` : ''}${it.note ? ` (${it.note})` : ''}`); if (isLink(s.link)) lines.push(`   ${s.link}`); } });
+  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) { const k = itemKeyText(s, it, n); lines.push(`${i + 1}. ${s.title || 'Sin título'}${k ? ` — ${k}` : ''}${it.note ? ` (${it.note})` : ''}`); if (isLink(s.link)) lines.push(`   ${s.link}`); } });
   if (l.notes) lines.push('', l.notes);
   const enlace = enlaceServicio(app, l); if (enlace) lines.push('', enlace);
   return lines.filter((x, i) => x || i > 1).join('\n');
@@ -93,7 +94,7 @@ function pickSongsSheet(app, l, onDone) {
     store.songs().filter((s) => !t || calza(`${s.title} ${s.artist}`, t)).sort((a, b) => a.title.localeCompare(b.title, 'es')).forEach((s) => {
       const on = chosen.has(s.id);
       list.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': s.id, onclick: () => { on ? chosen.delete(s.id) : chosen.add(s.id); draw(); [...list.children].find((x) => x.dataset.id === s.id)?.focus({ preventScroll: true }); } },
-        h('div', {}, h('b', {}, s.title), h('small', {}, [ya.has(s.id) ? 'Ya está en este servicio' : '', s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · '))), on ? icon('check') : null));
+        h('div', {}, h('b', {}, s.title || 'Sin título'), h('small', {}, [ya.has(s.id) ? 'Ya está en este servicio' : '', s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · '))), on ? icon('check') : null));
     });
     if (!list.children.length) list.append(h('p', { class: 'cn-muted' }, t ? `Nada con «${q.value.trim()}». Revisa cómo está escrito o agrégala en la pestaña Canciones.` : 'No hay canciones. Agrégalas en la pestaña Canciones.'));
   }
@@ -161,11 +162,11 @@ export function setlistView(app, id) {
       }
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
-        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
+        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
         h('button', { class: 'cn-keybadge btn' + (itemKeyText(s, it, n()) ? '' : ' none'), 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || 'Tono'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
           quitarItems(l, (x) => x === it); store.saveSetlist(l); draw();
-          app.toast(`Quitaste «${s.title}»`, { texto: 'Deshacer', fn: () => {
+          app.toast(`Quitaste «${s.title || 'Sin título'}»`, { texto: 'Deshacer', fn: () => {
             const v = store.setlist(l.id); if (!v) return;
             const nid = uid(), cej = store.settings().cejillas || {};
             v.items.splice(Math.min(i, v.items.length), 0, { ...it, id: nid });
@@ -190,7 +191,13 @@ export function setlistView(app, id) {
       team.append(h('div', { class: 'cn-member' },
         h('div', { class: 'cn-songinfo' }, h('b', {}, p.name), h('small', {}, t.role || p.role)),
         segmented(Object.entries(STATUS).map(([k, v]) => [k, v[0]]), t.status || 'pending', (v) => { t.status = v; store.saveSetlist(l); }),
-        iconBtn('wa', 'Enviar convocatoria por WhatsApp', () => wa(p, t)), iconBtn('x', 'Quitar', () => { l.team = l.team.filter((x) => x !== t); store.saveSetlist(l); draw(); })));
+        iconBtn('wa', 'Enviar convocatoria por WhatsApp', () => wa(p, t)), iconBtn('x', 'Quitar', () => {
+          const i = l.team.indexOf(t); l.team = l.team.filter((x) => x !== t); store.saveSetlist(l); draw();
+          app.toast(`Quitaste a ${p.name}`, { texto: 'Deshacer', fn: () => {
+            const v = store.setlist(l.id); if (!v || !store.person(t.pid) || (v.team || []).some((x) => x.pid === t.pid)) return;
+            (v.team ||= []).splice(Math.min(i, v.team.length), 0, t); store.saveSetlist(v); if (body.isConnected) draw();
+          } });
+        })));
     });
     if (l.team.length) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
       h('small', { class: 'cn-muted' }, 'El estado lo marcas tú según te respondan.')));
@@ -212,7 +219,7 @@ export function setlistView(app, id) {
     const when = [fmtDate(l.date), l.time && `a las ${l.time}`, l.place && `en ${l.place}`].filter(Boolean).join(' ');
     const hi = p ? `Hola ${p.name.split(' ')[0]}, ` : 'Hola equipo, ';
     const role = t?.role || p?.role;
-    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Responde «Sí» o «No» a este mensaje 🙏${enlaceServicio(app, l, '\n\nLista, tonos y videos:\n')}`;
+    return `${hi}te convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title || 'Sin título'}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n¿Puedes? Responde «Sí» o «No» a este mensaje 🙏${enlaceServicio(app, l, '\n\nLista, tonos y videos:\n')}`;
   }
   function wa(p, t) {
     const phone = telWhatsApp(p.phone);
@@ -220,14 +227,27 @@ export function setlistView(app, id) {
     window.open(url, '_blank', 'noopener');
   }
   function addMember() {
-    const body2 = h('div', { class: 'cn-list' });
-    const s = sheet(app.root, { title: 'Agregar músico', content: body2 });
-    const draw2 = () => {
-      body2.innerHTML = '';
-      porNombre(store.people()).filter((p) => !l.team.some((t) => t.pid === p.id)).forEach((p) => body2.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.team.push({ pid: p.id, role: p.role, status: 'pending' }); store.saveSetlist(l); s.close(); draw(); } }, icon('user'), h('div', {}, h('b', {}, p.name), h('small', {}, p.role)))));
-      body2.append(h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); personSheet(app, null, (p) => { l.team.push({ pid: p.id, role: p.role, status: 'pending' }); store.saveSetlist(l); draw(); }); } }, icon('plus'), h('b', {}, 'Nuevo músico')));
+    const elegidos = new Set(), lista = h('div', { class: 'cn-list pick' });
+    const sumar = (gente) => { gente.forEach((p) => { if (!l.team.some((t) => t.pid === p.id)) l.team.push({ pid: p.id, role: p.role, status: 'pending' }); }); store.saveSetlist(l); draw(); };
+    const libres = () => porNombre(store.people()).filter((p) => !l.team.some((t) => t.pid === p.id));
+    const nuevo = () => { const van = [...elegidos]; s.close(); personSheet(app, null, (p) => sumar([...store.people().filter((x) => van.includes(x.id)), p])); };
+    if (!libres().length) { personSheet(app, null, (p) => sumar([p])); return; }
+    const listo = h('button', { class: 'cn-btn primary', onclick: () => { s.close(); sumar(libres().filter((p) => elegidos.has(p.id))); } });
+    // El equipo se repite mucho: se puede partir del servicio anterior.
+    const antes = equipoAnterior(store.setlists(), l), mismos = antes ? libres().filter((p) => antes.team.some((t) => t.pid === p.id)) : [];
+    const pintar = () => {
+      listo.disabled = !elegidos.size;
+      listo.textContent = elegidos.size ? `Agregar ${cuantos(elegidos.size, 'músico', 'músicos')}` : 'Elige músicos';
+      const foco = document.activeElement?.dataset?.id; lista.innerHTML = '';
+      libres().forEach((p) => { const on = elegidos.has(p.id); lista.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': p.id, onclick: () => { on ? elegidos.delete(p.id) : elegidos.add(p.id); pintar(); } }, h('div', {}, h('b', {}, p.name), h('small', {}, p.role)), on ? icon('check', 18) : null)); });
+      if (foco) [...lista.children].find((x) => x.dataset.id === foco)?.focus({ preventScroll: true });
     };
-    draw2();
+    const s = sheet(app.root, { title: 'Agregar músicos', content: h('div', { class: 'cn-stack' },
+      h('div', { class: 'cn-row wrap' },
+        mismos.length ? h('button', { class: 'cn-btn sm', onclick: () => { mismos.forEach((p) => elegidos.add(p.id)); pintar(); } }, `Los del ${fechaCorta(antes.date)}`) : null,
+        h('button', { class: 'cn-btn sm', onclick: nuevo }, icon('plus', 16), 'Nuevo músico')),
+      lista, h('div', { class: 'cn-pie' }, listo)) });
+    pintar();
   }
 
   const menu = () => {
@@ -257,7 +277,7 @@ export function printSet(app, l) {
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
     const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });
-    box.append(h('article', { class: 'cn-print-song' }, l.sola ? null : h('h2', {}, s.title, h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
+    box.append(h('article', { class: 'cn-print-song' }, l.sola ? null : h('h2', {}, s.title || 'Sin título', h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
   });
   document.body.append(box); document.documentElement.classList.add('cn-printing');
   const done = () => { box.remove(); document.documentElement.classList.remove('cn-printing'); window.removeEventListener('afterprint', done); };

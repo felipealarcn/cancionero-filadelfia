@@ -360,11 +360,11 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-list > :last-child { border-bottom: 0; }
 .cn-songinfo b, .cn-rowbtn b, .cn-itemmain b { font-size: 17px; line-height: 1.3; letter-spacing: 0; }
 .cn-songinfo small, .cn-rowbtn small, .cn-itemmain small { font-size: 14px; }
-.cn-rowbtn.on { background: none; }
+.cn-rowbtn.on { background: none; border-color: var(--line); }
 .cn-keybadge { background: none; font-weight: 500; font-size: 17px; min-width: 32px; padding: 0; text-align: right; }
 .cn-keybadge.btn { min-height: 40px; min-width: 48px; text-align: center; background: var(--soft); border-radius: 999px; }
 .cn-keybadge.none { color: var(--line-ui); }
-.cn-songrow > svg, .cn-rowbtn > svg:last-child { color: var(--line-ui); }
+.cn-songrow > svg, .cn-rowbtn > svg:last-child { color: var(--line-ui); } .cn-rowbtn.on > svg:last-child { color: inherit; }
 .cn-h4 { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 400; margin: 26px 0 2px; }
 .cn-toolrow { padding: 14px 20px 4px; } .cn-toolrow select { max-width: 112px; }
 .cn-chips { padding: 8px 20px 6px; }

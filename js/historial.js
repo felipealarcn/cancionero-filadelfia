@@ -77,3 +77,6 @@ export function proximoDe(servicios, pid, hoy) {
   const l = servicios.filter((x) => x.date >= hoy && (x.team || []).some((t) => t.pid === pid)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0];
   return l ? { l, status: l.team.find((t) => t.pid === pid).status || 'pending' } : null;
 }
+
+/** El servicio con equipo más reciente antes de este, para repetir a los mismos. */
+export const equipoAnterior = (servicios, l) => servicios.filter((x) => x.id !== l.id && x.team?.length && x.date && (!l.date || x.date <= l.date)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0] || null;

@@ -263,3 +263,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.39)
 - Equipo: cada músico muestra su próximo servicio y si confirmó; «Eliminar» pasa a su ficha; un rol fuera de la lista ya no aparece como «Voz principal».
+
+## Hecho el 22/12/2026 (versión 3.40)
+- Servicio: se agregan varios músicos de una vez, con un botón para repetir a los del servicio anterior; quitar a alguien se puede deshacer.

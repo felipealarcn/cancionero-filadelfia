@@ -300,7 +300,7 @@ export function songView(app, id, ctx = {}) {
         menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
         menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: song.title, url }, 'Enlace copiado'); }),
         menu('copy', 'Duplicar', () => { const c = store.duplicateSong(song.id); app.nav(`/song/${c.id}`); }),
-        menu('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar canción', text: `Se eliminará «${song.title}» de la app y de los servicios.`, ok: 'Eliminar', danger: true })) { store.removeSong(song.id); app.nav('/'); } }, true)),
+        menu('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar canción', text: `Se eliminará «${song.title || 'Sin título'}» de la app y de los servicios.`, ok: 'Eliminar', danger: true })) { store.removeSong(song.id); app.nav('/'); } }, true)),
     });
     function menu(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   }

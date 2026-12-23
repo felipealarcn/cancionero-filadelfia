@@ -72,6 +72,7 @@ export function sheet(root, { title, content, wide = false, onClose }) {
   const box = h('div', { class: 'cn-sheet' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', tabindex: '-1', 'aria-label': title || 'Opciones' },
     h('div', { class: 'cn-sheet-head' }, h('b', {}, title || ''), iconBtn('x', 'Cerrar', () => close())),
     h('div', { class: 'cn-sheet-body' }, content));
+  root.querySelectorAll('.cn-toast.accion').forEach((x) => x.remove()); // un «Deshacer» anterior taparía la hoja
   const previo = document.activeElement;
   let cerrada = false;
   const teclas = (e) => {
