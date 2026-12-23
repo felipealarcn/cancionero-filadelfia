@@ -73,3 +73,7 @@
   .cn-af2 > .cn-pie { grid-column: 1 / -1; }
   .cn-app .cn-af2-cuerdas button { min-height: 46px; } .cn-af2-nota { font-size: 58px; }
 }
+/* 3.8: cuerdas centradas; el ✓ va en la esquina y no mueve la letra */
+.cn-app .cn-af2-cuerdas button { position: relative; min-height: 48px; padding: 0; }
+.cn-af2-cuerdas i { position: absolute; top: 4px; right: 7px; min-height: 0; font-size: 11px; }
+.cn-af2-estado { min-height: 24px; } .cn-af2-historial { height: 26px; }

@@ -146,3 +146,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.7)
 - Hoja impresa con el aspecto nuevo; selector de archivos integrado; sin línea sobrante al final de los menús.
+
+## Hecho el 22/12/2026 (versión 3.8)
+- Afinador: cuerdas centradas, con el ✓ en la esquina, y todo cabe sin cortes en iPhone.
