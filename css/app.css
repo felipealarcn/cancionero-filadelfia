@@ -601,3 +601,18 @@ body { background: #ffffff; overscroll-behavior: none; }
   .cn-view > .cn-playnav { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 116px); padding: 0; background: none; }
   .cn-view:has(> .cn-playnav) .cn-titlewrap { margin-right: 400px; }
 }
+
+/* 3.7: el selector de archivos sigue el estilo de la app; sin línea al final de las listas */
+.cn-app input[type="file"] { padding: 6px; color: var(--muted); font-size: 15px; height: auto; }
+.cn-app input[type="file"]::file-selector-button { margin-right: 12px; padding: 9px 16px; border: 0; border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
+.cn-sheet .cn-list > .cn-rowbtn:last-child { border-bottom: 0; }
+/* Hoja impresa: tinta negra, líneas finas y acordes en vino */
+@media print {
+  .cn-printing .cn-print { font-family: 'Inter Tight', system-ui, sans-serif; color: #191617; --chord: #8f2140; --muted: #6d6768; --text: #191617; --line: #dcd8d6; }
+  .cn-print-head { border-bottom: 1px solid #dcd8d6; padding-bottom: 14px; margin-bottom: 18px; gap: 18px; } .cn-print-head img { width: auto; height: 34px; }
+  .cn-print h1 { font-size: 24px; font-weight: 500; letter-spacing: -.02em; color: #191617; }
+  .cn-print h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; margin-bottom: 10px; } .cn-print h2 small { color: #8f2140; font-size: 16px; }
+  .cn-print .cn-chart .cn-chip { background: none !important; color: #6d6768; padding: 0; font-weight: 500; font-size: 12px; letter-spacing: 0; text-transform: none; } .cn-print .cn-ch { color: #8f2140; font-weight: 700; }
+}
+.cn-sheet .cn-vid-enlace { padding-left: 0; }
+.cn-sheet .cn-iconbtn.danger { color: var(--muted); }

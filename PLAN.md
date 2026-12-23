@@ -143,3 +143,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.6)
 - Presentar: fuera el lápiz (está en •••), «Agregar video» y el nombre de la versión cuando hay una sola; en tablet los botones van junto al título. Más letra a la vista.
+
+## Hecho el 22/12/2026 (versión 3.7)
+- Hoja impresa con el aspecto nuevo; selector de archivos integrado; sin línea sobrante al final de los menús.
