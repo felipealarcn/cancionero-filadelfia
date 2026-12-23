@@ -1,5 +1,5 @@
 import { direccion } from '../mudanza.js';
-import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, norm } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, calza } from '../ui.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
 import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
@@ -89,8 +89,8 @@ function pickSongsSheet(app, l, onDone) {
     listo.disabled = !chosen.size;
     listo.textContent = !chosen.size ? 'Elige canciones' : chosen.size === 1 ? 'Agregar 1 canción' : `Agregar ${chosen.size} canciones`;
     list.innerHTML = '';
-    const t = norm(q.value);
-    store.songs().filter((s) => !t || norm(s.title + ' ' + s.artist).includes(t)).sort((a, b) => a.title.localeCompare(b.title, 'es')).forEach((s) => {
+    const t = q.value.trim();
+    store.songs().filter((s) => !t || calza(`${s.title} ${s.artist}`, t)).sort((a, b) => a.title.localeCompare(b.title, 'es')).forEach((s) => {
       const on = chosen.has(s.id);
       list.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': s.id, onclick: () => { on ? chosen.delete(s.id) : chosen.add(s.id); draw(); [...list.children].find((x) => x.dataset.id === s.id)?.focus({ preventScroll: true }); } },
         h('div', {}, h('b', {}, s.title), h('small', {}, [ya.has(s.id) ? 'Ya está en este servicio' : '', s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · '))), on ? icon('check') : null));

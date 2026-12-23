@@ -13,6 +13,7 @@ import { settingsView } from './views/settings.js';
 import { scoresView, scoreView } from './views/scores.js';
 import { descargarTodas } from './partituras.js';
 import { EnVivo, canalRealtime } from './envivo.js';
+import { textoImportado } from './views/import.js';
 import { ensayarView } from './views/videos.js';
 
 export function mountCancionero(container, opts = {}) {
@@ -74,6 +75,10 @@ export function mountCancionero(container, opts = {}) {
     if (currentPath() !== dest) app.nav(dest);
   });
 
+  // En las listas se vuelve al mismo lugar donde se iba.
+  const lugares = new Map();
+  const esLista = (p) => /^\/(sets|scores|team|set\/[^/]+)?$/.test(p);
+
   let routeSeq = 0;
   async function route() {
     const mine = ++routeSeq;
@@ -83,7 +88,8 @@ export function mountCancionero(container, opts = {}) {
     app.metro.onBeat = null; app.editando = null;
     root.querySelectorAll('.cn-sheet, .cn-backdrop').forEach((n) => n.remove());
     document.querySelectorAll('.cn-print').forEach((n) => n.remove()); // iOS a veces no avisa que terminó de imprimir
-    const path = currentPath();
+    const path = currentPath(), deslizable = main.querySelector('.cn-scroll');
+    if (app.ruta && deslizable && esLista(app.ruta)) lugares.set(app.ruta, deslizable.scrollTop);
     if (path !== app.ruta) { app.anterior = app.ruta; app.ruta = path; }
     // Fuera de las canciones no hay cómo apagarlos.
     if (!/^\/(song\/|score\/|set\/[^/]+\/play)/.test(path)) { app.metro.stop(); if (app.pad.on) app.pad.stop(); }
@@ -104,6 +110,8 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'import') { view = await importView(app, seg[1]); if (mine !== routeSeq) return; }
     else view = libraryView(app);
     main.innerHTML = ''; main.append(view);
+    // La portada parte de arriba, salvo al volver de una canción.
+    if (esLista(path) && lugares.get(path) && (path !== '/' || /^\/song\//.test(app.anterior || ''))) { const s = main.querySelector('.cn-scroll'); if (s) s.scrollTop = lugares.get(path); }
     const immersive = !['sets', 'scores', 'team', 'settings'].includes(seg[0]) && seg.length > 0;
     root.classList.toggle('immersive', immersive);
     drawTabs(path);
@@ -132,7 +140,7 @@ async function importView(app, code) {
     page.append(h('div', { class: 'cn-card cn-stack' }, h('h3', {}, 'Te compartieron canciones'),
       h('ul', {}, bundle.songs.map((s) => h('li', {}, s.title)), bundle.setlists.map((l) => h('li', {}, `Servicio: ${l.name}`))),
       h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Cancelar'),
-        h('button', { class: 'cn-btn primary', onclick: () => { const r = app.store.importBundle(bundle, 'merge'); app.toast(!r.songs && !r.setlists ? 'Ya las tenías al día' : r.songs === 1 ? '1 canción importada' : r.songs ? `${r.songs} canciones importadas` : 'Servicio importado'); app.nav(bundle.setlists[0] ? `/set/${bundle.setlists[0].id}` : bundle.songs[0] ? `/song/${bundle.songs[0].id}` : '/'); } }, 'Importar'))));
+        h('button', { class: 'cn-btn primary', onclick: () => { const r = app.store.importBundle(bundle, 'merge'); app.toast(textoImportado(r)); app.nav(bundle.setlists[0] ? `/set/${bundle.setlists[0].id}` : bundle.songs[0] ? `/song/${bundle.songs[0].id}` : '/'); } }, 'Importar'))));
   } catch { page.append(h('div', { class: 'cn-empty' }, 'El enlace no es válido o está incompleto.', h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Ir a las canciones'))); }
   return box;
 }

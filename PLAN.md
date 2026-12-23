@@ -244,3 +244,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - «Pegar canción» reconoce también el formato ChordPro (`{title: …}`), con su título, autor, tono y cejilla.
 - Arreglado «Compartir» en Para ensayar, que se rompió en la 3.33. Poner acordes: una sola paleta abierta a la vez.
 - «Eliminar versión» pide confirmación. Una canción nueva sin escribir se descarta sin dejar rastro en la base.
+
+## Hecho el 22/12/2026 (versión 3.35)
+- Al volver de una canción, la lista conserva la búsqueda, el filtro, el orden y el lugar. También los servicios y las partituras.
+- Buscar: las palabras calzan en cualquier orden y no estorba el espacio que agrega el teclado del iPhone.
+- «Himno» e «himno» son una sola etiqueta. Mensajes en singular o plural según corresponda.

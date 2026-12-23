@@ -1,6 +1,9 @@
-import { h, icon, sheet, field } from '../ui.js';
+import { h, icon, sheet, field, cuantos } from '../ui.js';
 import { importPlainText, importChordPro } from '../chordpro.js';
 import { blankSong } from '../store.js';
+
+/** Cómo contar lo que entró. */
+export const textoImportado = (r) => (!r.songs && !r.setlists ? 'Ya las tenías al día' : r.songs ? cuantos(r.songs, 'canción importada', 'canciones importadas') : 'Servicio importado');
 
 const esChordPro = (t) => /\{\s*(title|t|soc|start_of_\w+|key|artist)\s*(:|\})/i.test(t);
 function desdeChordPro(text, titulo, artista = '') {

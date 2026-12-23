@@ -1,6 +1,6 @@
 import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
-import { h, icon, iconBtn, norm, fmtDate } from '../ui.js';
+import { h, icon, iconBtn, norm, calza, fmtDate } from '../ui.js';
 import { formatKey } from '../chords.js';
 import { newSongSheet } from './import.js';
 import { sampleSongs } from '../seed.js';
@@ -31,16 +31,19 @@ export function esperando(app, texto) {
 }
 
 const SIN = '\0sin-acordes';
+let memoria = { q: '', tag: '', sort: 'title' }; // lo que se estaba mirando, para volver a lo mismo
 
 export function libraryView(app) {
   const { store } = app;
-  let q = '', tag = '', sort = 'title';
+  // La búsqueda solo se repone al volver de una canción; el filtro y el orden, siempre.
+  let { tag, sort } = memoria, q = /^\/song\//.test(app.anterior || '') ? memoria.q : '';
   const list = h('div', { class: 'cn-list songs' });
   const chips = h('div', { class: 'cn-chips' });
   const nextBox = h('div', { class: 'cn-nextwrap' });
-  const search = h('input', { type: 'search', placeholder: 'Buscar canción o letra', 'aria-label': 'Buscar', oninput: (e) => { q = norm(e.target.value); scroller.classList.toggle('buscando', !!q); draw(); } });
+  const search = h('input', { type: 'search', placeholder: 'Buscar canción o letra', 'aria-label': 'Buscar', value: q, oninput: (e) => { q = norm(e.target.value).trim(); scroller.classList.toggle('buscando', !!q); draw(); } });
   const sortSel = h('select', { 'aria-label': 'Ordenar', onchange: (e) => { sort = e.target.value; draw(); } },
     h('option', { value: 'title' }, 'A–Z'), h('option', { value: 'recent' }, 'Recientes'), h('option', { value: 'key' }, 'Tono'), h('option', { value: 'rest' }, 'Menos cantadas'));
+  sortSel.value = sort;
 
   function drawNext() {
     const t = localISO();
@@ -57,19 +60,22 @@ export function libraryView(app) {
   }
 
   function draw() {
+    memoria = { q, tag, sort };
     drawNext();
     const all = store.songs();
     const today = localISO(), uso = usoDeCanciones(store.setlists(), today);
     const sin = all.filter((s) => !tieneAcordes(s)).length;
     if (tag === SIN && !sin) tag = '';
-    const tags = [...new Set(all.flatMap((s) => s.tags || []))].sort();
+    // «Himno» e «himno» son la misma etiqueta
+    const tags = [...new Map(all.flatMap((s) => s.tags || []).map((t) => [norm(t), t])).values()].sort((a, b) => a.localeCompare(b, 'es'));
+    if (tag && tag !== SIN && !tags.some((t) => norm(t) === norm(tag))) tag = '';
     chips.innerHTML = '';
     if (tags.length || sin) {
       chips.append(h('button', { class: 'cn-pill' + (tag ? '' : ' on'), onclick: () => { tag = ''; draw(); } }, 'Todas'));
       if (sin) chips.append(h('button', { class: 'cn-pill' + (tag === SIN ? ' on' : ''), onclick: () => { tag = tag === SIN ? '' : SIN; draw(); } }, `Sin acordes · ${sin}`));
-      tags.forEach((t) => chips.append(h('button', { class: 'cn-pill' + (tag === t ? ' on' : ''), onclick: () => { tag = tag === t ? '' : t; draw(); } }, t)));
+      tags.forEach((t) => chips.append(h('button', { class: 'cn-pill' + (norm(tag) === norm(t) ? ' on' : ''), onclick: () => { tag = norm(tag) === norm(t) ? '' : t; draw(); } }, t)));
     }
-    let rows = all.filter((s) => (!tag || (tag === SIN ? !tieneAcordes(s) : (s.tags || []).includes(tag))) && (!q || norm([s.title, s.artist, ...(s.tags || [])].join(' ')).includes(q) || buscarEnLetra(s, q)));
+    let rows = all.filter((s) => (!tag || (tag === SIN ? !tieneAcordes(s) : (s.tags || []).some((t) => norm(t) === norm(tag)))) && (!q || calza([s.title, s.artist, ...(s.tags || [])].join(' '), q) || buscarEnLetra(s, q)));
     const last = (s) => uso.get(s.id)?.ultima || '';
     rows.sort(sort === 'rest' ? (a, b) => last(a).localeCompare(last(b)) || a.title.localeCompare(b.title, 'es') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (knowsKey(a) ? a.key : 'Z').localeCompare(knowsKey(b) ? b.key : 'Z') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
     // Al buscar: primero los que calzan en el título, al final los que solo calzan en la letra.
@@ -85,7 +91,7 @@ export function libraryView(app) {
     if (!rows.length) { list.append(h('div', { class: 'cn-empty' }, h('p', {}, 'Nada coincide con tu búsqueda.'))); return; }
     const n = store.settings().notation;
     const detail = (s) => {
-      const hit = q && !norm(s.title).includes(q) && buscarEnLetra(s, q);
+      const hit = q && !calza([s.title, s.artist, ...(s.tags || [])].join(' '), q) && buscarEnLetra(s, q);
       if (hit) return `«${hit}»`;
       const u = uso.get(s.id);
       return [s.artist, (s.tags || []).slice(0, 2).join(', '), u ? `cantada ${haceCuanto(u.ultima, today)}` : ''].filter(Boolean).join(' · ');
@@ -100,6 +106,7 @@ export function libraryView(app) {
   const top = h('header', { class: 'cn-top marca' }, barra, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => newSongSheet(app)));
   const titulo = h('h1', { class: 'cn-portada' }, 'Alabanza y Adoración');
   const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
+  scroller.classList.toggle('buscando', !!q);
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
   const view = h('div', { class: 'cn-view' }, top, scroller);
   draw();

@@ -165,3 +165,7 @@ export const fmtDate = (iso) => {
   return d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
 };
 export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+/** ¿Están todas las palabras buscadas? En cualquier orden, sin tildes y sin que estorbe un espacio de más. */
+export const calza = (texto, busca) => { const t = norm(texto); return norm(busca).split(/\s+/).every((p) => t.includes(p)); };
+/** «1 cambio», «3 cambios». */
+export const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;

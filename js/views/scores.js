@@ -1,4 +1,4 @@
-import { h, icon, iconBtn, sheet, field, norm, despierta } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, norm, calza, despierta } from '../ui.js';
 import { uid } from '../chordpro.js';
 import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, descargarTodas } from '../partituras.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, primeraBajada } from './library.js';
@@ -8,7 +8,7 @@ export function scoresView(app) {
   let q = '', inst = '';
   const list = h('div', { class: 'cn-list' });
   const chips = h('div', { class: 'cn-chips' });
-  const search = h('input', { type: 'search', placeholder: 'Buscar partitura', 'aria-label': 'Buscar', oninput: (e) => { q = norm(e.target.value); draw(); } });
+  const search = h('input', { type: 'search', placeholder: 'Buscar partitura', 'aria-label': 'Buscar', oninput: (e) => { q = e.target.value.trim(); draw(); } });
   const tools = h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search));
   const add = () => addScoreSheet(app, {});
 
@@ -19,7 +19,7 @@ export function scoresView(app) {
     tools.hidden = !all.length;
     chips.innerHTML = '';
     if (used.length > 1) ['', ...used].forEach((i) => chips.append(h('button', { class: 'cn-pill' + (inst === i ? ' on' : ''), onclick: () => { inst = i; draw(); } }, i || 'Todas')));
-    const rows = all.filter((s) => (!inst || s.instrument === inst) && (!q || norm(`${s.title} ${s.instrument}`).includes(q))).sort((a, b) => a.title.localeCompare(b.title, 'es'));
+    const rows = all.filter((s) => (!inst || s.instrument === inst) && (!q || calza(`${s.title} ${s.instrument}`, q))).sort((a, b) => a.title.localeCompare(b.title, 'es'));
     list.innerHTML = '';
     if (!all.length && primeraBajada(app)) list.append(bajando('Bajando las partituras…'));
     else if (!all.length) list.append(h('div', { class: 'cn-empty' }, icon('book', 40), h('h3', {}, 'Todavía no hay partituras'), h('p', {}, 'Sube un PDF o una foto y queda para todo el equipo.'), h('button', { class: 'cn-btn primary', onclick: add }, 'Agregar partitura')));

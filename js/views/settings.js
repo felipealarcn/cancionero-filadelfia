@@ -1,6 +1,6 @@
 import { afinadorSheet } from './afinador.js';
-import { h, icon, segmented, toggle, download } from '../ui.js';
-import { importFiles } from './import.js';
+import { h, icon, segmented, toggle, download, cuantos } from '../ui.js';
+import { importFiles, textoImportado } from './import.js';
 import { sampleSongs } from '../seed.js';
 import { brandHeader } from './library.js';
 import { localISO } from '../dates.js';
@@ -27,9 +27,9 @@ export function settingsView(app) {
         linkBox(app)),
       sect('Datos', h('div', { class: 'cn-row wrap' },
         h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
-        h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${store.pending().length} cambio(s) que aún no se suben y se perderían. Conéctate a internet antes. ` : '') + 'Se vacía solo este teléfono, incluido el equipo. Las canciones y servicios compartidos vuelven a bajar.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, 'Borrar todo'))),
+        h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${cuantos(store.pending().length, 'cambio', 'cambios')} sin subir y se perderían. Conéctate a internet antes. ` : '') + 'Se vacía solo este teléfono, incluido el equipo. Las canciones y servicios compartidos vuelven a bajar.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../assets/ministerio.svg', import.meta.url).href, alt: 'Iglesia Bautista Filadelfia, Ministerio de Alabanza' }),
-        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.34.')))));
+        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.35.')))));
 }
 
 function syncBox(app) {
@@ -38,7 +38,7 @@ function syncBox(app) {
     const n = app.store.pending().length;
     const hora = at ? at.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
     line.textContent = state === 'sync' ? 'Sincronizando…'
-      : state === 'error' ? `Sin conexión con la base. ${n ? `${n} cambio(s) se subirán solos.` : 'Lo tuyo está guardado aquí.'}`
+      : state === 'error' ? `Sin conexión con la base. ${n ? `${cuantos(n, 'cambio se subirá solo', 'cambios se subirán solos')}.` : 'Lo tuyo está guardado aquí.'}`
       : at ? `Al día (${hora}).` : 'Aún no se sincroniza.';
   };
   show(app.sync.status);
@@ -57,7 +57,7 @@ function linkBox(app) {
       if (b.kind !== 'cancionero') throw new Error('x');
       const r = app.store.importBundle(b, 'merge');
       box.value = '';
-      app.toast(`Importado: ${r.songs} canción(es)`);
+      app.toast(textoImportado(r));
       app.nav('/');
     } catch { app.toast('El enlace no es válido o está incompleto'); }
   };
