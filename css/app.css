@@ -141,7 +141,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-bar { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 6px 8px calc(env(safe-area-inset-bottom) * .35 + 6px); background: var(--surface); border-top: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .cn-chip-btn { border: 1px solid var(--line); background: var(--brand-soft); color: var(--chord); border-radius: 12px; padding: 8px 10px; font-weight: 800; font-size: 14px; white-space: nowrap; cursor: pointer; min-height: 40px; }
 .cn-chip-btn.on { background: var(--brand); color: #fff; border-color: var(--brand); } .cn-app[data-theme="dark"] .cn-chip-btn.on { color: #150c0f; }
-.cn-barsep { flex: 1; min-width: 6px; } .cn-aa { font-weight: 800; font-size: 20px; } .cn-aa.sm { font-size: 14px; }
+
 .cn-playnav { display: flex; gap: 8px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); justify-content: space-between; } .cn-playnav .cn-btn { min-height: 40px; padding: 6px 12px; }
 .cn-keygrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 8px 0; } @media (max-width: 420px) { .cn-keygrid { grid-template-columns: repeat(4, 1fr); } }
 .cn-key { padding: 12px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 800; cursor: pointer; } .cn-key.on { background: var(--brand); color: #fff; border-color: var(--brand); } .cn-app[data-theme="dark"] .cn-key.on { color: #150c0f; }
@@ -361,3 +361,15 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-sheet-head b { font-family: var(--serif); font-weight: 400; font-size: 25px; line-height: 1.15; }
 .cn-top .cn-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .cn-page:not(.cn-stack) > .cn-card + .cn-card { margin-top: 12px; }
+.cn-songrow .cn-fecha { color: var(--chord); border-right-color: var(--line); min-width: 46px; padding-right: 12px; }
+.cn-songrow .cn-fecha b { font-size: 34px; } .cn-songrow .cn-fecha span { font-size: 12px; }
+.cn-vid-botones { flex-wrap: nowrap; } .cn-vid-botones .cn-btn { flex: 1 1 auto; padding: 6px 8px; font-size: 13.5px; white-space: nowrap; gap: 6px; }
+
+/* Bordes de controles con contraste 3:1 y zonas de toque de 40 px o más */
+.cn-app { --line-ui: #94807c; } .cn-app[data-theme="dark"] { --line-ui: #84676f; }
+.cn-app input:not([type=range]):not([type=checkbox]):not(.cn-secname), .cn-app select, .cn-app textarea { border-color: var(--line-ui); }
+.cn-switch { background: var(--line-ui); }
+.cn-switch::after { content: ''; position: absolute; inset: -7px 0; }
+.cn-seg button, .cn-pill, .cn-keybadge.btn { min-height: 40px; }
+.cn-secname { min-height: 44px !important; }
+.cn-itemrow .cn-itemmain { min-height: 40px; } button.cn-tag { min-height: 40px; }

@@ -13,6 +13,9 @@ export function brandHeader(title, sub, actions, antes) {
   return h('header', { class: 'cn-top home' }, MARK(), h('div', { class: 'cn-titlewrap' }, antes ? h('div', { class: 'cn-antes' }, antes) : null, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
 }
 
+/** Día y mes en grande; el lector de pantalla usa la fecha escrita al lado. */
+export const fechaGrande = (iso) => (iso ? h('div', { class: 'cn-fecha', 'aria-hidden': 'true' }, h('b', {}, String(+iso.slice(8))), h('span', {}, new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { month: 'short' }).replace('.', ''))) : null);
+
 const SIN = '\0sin-acordes';
 
 export function libraryView(app) {
@@ -32,7 +35,7 @@ export function libraryView(app) {
     if (!next) return;
     const team = next.team || [], yes = team.filter((x) => x.status === 'yes').length;
     nextBox.append(h('a', { class: 'cn-next', href: `#/set/${next.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${next.id}`); } },
-      h('div', { class: 'cn-fecha', 'aria-hidden': 'true' }, h('b', {}, String(+next.date.slice(8))), h('span', {}, new Date(next.date + 'T12:00:00').toLocaleDateString('es-CL', { month: 'short' }).replace('.', ''))),
+      fechaGrande(next.date),
       h('div', { class: 'cn-songinfo' }, h('small', {}, 'Próximo servicio'), h('b', {}, next.name || 'Servicio'),
         h('small', {}, [fmtDate(next.date), next.time].filter(Boolean).join(' · ')),
         h('small', {}, [`${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),

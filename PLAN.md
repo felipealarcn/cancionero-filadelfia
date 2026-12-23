@@ -86,3 +86,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Aspecto nuevo: títulos en Instrument Serif, próximo servicio con fecha grande, listas agrupadas. Salió de dos láminas hechas con Gemini.
 - Afinador rehecho: medidor, historial, cuerda por cuerda, tono de referencia, afinaciones, ukelele y violín, calibración del La.
 - La app de la iglesia (filadelfia-web) solo tiene un enlace a esta, y ya no le borra lo guardado.
+
+## Hecho el 22/12/2026 (versión 2.1)
+- Servicios con la fecha en grande; «Para ensayar» muestra las acciones solo cuando hay videos.
+- Bordes de campos e interruptores con contraste 3:1 y zonas de toque de 40 px o más.

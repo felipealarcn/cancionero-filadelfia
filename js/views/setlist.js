@@ -1,5 +1,5 @@
 import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, copyText, norm } from '../ui.js';
-import { brandHeader } from './library.js';
+import { brandHeader, fechaGrande } from './library.js';
 import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto } from '../historial.js';
@@ -46,7 +46,7 @@ export function setlistsView(app) {
     const row = (l) => {
       const team = l.team || [], yes = team.filter((x) => x.status === 'yes').length;
       return h('a', { class: 'cn-songrow', href: `#/set/${l.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${l.id}`); } },
-        h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date), `${l.items.length} canciones`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))), icon('chevR', 18));
+        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, `${l.items.length} ${l.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))), icon('chevR', 18));
     };
     if (up.length) list.append(h('h4', { class: 'cn-h4' }, 'Próximos'), ...up.map(row));
     if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...past.map(row));
@@ -57,7 +57,7 @@ export function setlistsView(app) {
     const l = store.newSetlist({ name: 'Culto dominical', date: iso, time: '10:00' });
     app.nav(`/set/${l.id}`);
   }
-  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, list), h('button', { class: 'cn-fab', 'aria-label': 'Nuevo servicio', onclick: create }, icon('plus', 24)));
+  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo'), h('div', { class: 'cn-scroll' }, list), h('button', { class: 'cn-fab', 'aria-label': 'Nuevo servicio', onclick: create }, icon('plus', 24)));
   draw(); app.onCleanup(store.on(draw));
   return view;
 }

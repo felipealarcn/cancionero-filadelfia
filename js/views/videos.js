@@ -219,7 +219,7 @@ export function ensayarView(app, setlistId) {
     firmaLista = fl;
     const y = scroller.scrollTop;
     const hay = filas.some((f) => f.toca);
-    acciones.hidden = !filas.length;
+    acciones.hidden = !hay;
     acciones.replaceChildren(
       h('button', { class: 'cn-btn primary cn-vid-todas', disabled: !hay, onclick: () => reproducir(0) }, '▶ Reproducir todas'),
       h('button', { class: 'cn-btn', disabled: !hay, onclick: () => window.open(urlLista(videosPara(store.setlist(setlistId), parteId)), '_blank', 'noopener') }, icon('link', 18), 'Abrir lista en YouTube'),
