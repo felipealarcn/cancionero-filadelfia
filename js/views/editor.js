@@ -116,8 +116,8 @@ export function editorView(app, id, startTab) {
       h('button', { class: 'cn-pchip', onmousedown: (e) => e.preventDefault(), onclick: () => insertAtCursor('N.C.') }, 'N.C.'));
     wrap.append(pal);
     song.sections.forEach((sec, i) => {
-      const ta = h('textarea', { class: 'cn-mono', spellcheck: 'false', value: sec.text, placeholder: 'Escribe la letra y pon los acordes entre corchetes:\n[G]Sublime [C]gracia', rows: Math.max(3, sec.text.split('\n').length + 1),
-        onfocus: () => { activeTa = ta; }, oninput: () => { sec.text = ta.value; ta.rows = Math.max(3, ta.value.split('\n').length + 1); save(); } });
+      const ta = h('textarea', { class: 'cn-mono', spellcheck: 'false', value: sec.text, placeholder: 'Escribe la letra y pon los acordes entre corchetes:\n[G]Sublime [C]gracia', rows: Math.max(3, sec.text.split('\n').length),
+        onfocus: () => { activeTa = ta; }, oninput: () => { sec.text = ta.value; crecer([ta]); save(); } });
       const nameIn = h('input', { class: 'cn-secname', value: sec.name, list: 'cn-secnames', 'aria-label': 'Nombre de la sección', oninput: (e) => { sec.name = e.target.value; save(); } });
       wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id },
         h('div', { class: 'cn-row between' }, nameIn, h('div', { class: 'cn-row tight' },
@@ -127,6 +127,13 @@ export function editorView(app, id, startTab) {
     wrap.append(h('div', { class: 'cn-card' }, h('b', {}, 'Agregar sección'), h('div', { class: 'cn-chips wrap' }, QUICK.map(([v, l]) => h('button', { class: 'cn-pill', onclick: () => addSection(v) }, '+ ' + l))),
       h('button', { class: 'cn-btn', onclick: () => pasteInto() }, icon('copy', 18), 'Pegar canción completa')));
     body.append(wrap);
+    requestAnimationFrame(() => crecer());
+  }
+  /** Cada cuadro mide lo que su letra: las líneas largas bajan en vez de cortarse. */
+  function crecer(cuales = body.querySelectorAll('.cn-card.sec textarea')) {
+    const y = body.scrollTop;
+    cuales.forEach((ta) => { ta.rows = 3; ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight + 2}px`; });
+    body.scrollTop = y;
   }
   function move(i, d) { const j = i + d; if (j < 0 || j >= song.sections.length) return; [song.sections[i], song.sections[j]] = [song.sections[j], song.sections[i]]; save(); render(); }
   function dup(i) { const s = song.sections[i]; const c = { id: uid(), name: s.name + ' (copia)', text: s.text }; song.sections.splice(i + 1, 0, c); save(); render(); }
@@ -189,6 +196,8 @@ export function editorView(app, id, startTab) {
   function render() { activeTa = null; copyDraws = []; drawTabs(); body.innerHTML = ''; ({ datos: renderDatos, letra: renderLetra, orden: renderOrden, vista: renderVista })[tab](); }
   const view = h('div', { class: 'cn-view cn-editor' }, top, tabs, body);
   render();
+  const alGirar = () => crecer();
+  window.addEventListener('resize', alGirar); app.onCleanup(() => window.removeEventListener('resize', alGirar));
   app.onCleanup(() => {
     const empty = !song.title.trim() && !song.sections.some((s) => s.text.trim());
     if (empty && nueva) store.removeSong(song.id); else guardar();

@@ -692,3 +692,6 @@ body { background: #ffffff; overscroll-behavior: none; }
 /* Al buscar quedan solo el buscador y los resultados: con el teclado abierto no alcanza para más. */
 .cn-scroll.buscando > :not(.cn-toolrow):not(.cn-chips):not(.cn-list) { display: none; }
 .cn-toolrow[hidden] { display: none; }
+
+/* Letra con acordes: las líneas largas bajan y el cuadro crece con ellas. */
+.cn-card.sec .cn-mono { white-space: pre-wrap; overflow: hidden; }

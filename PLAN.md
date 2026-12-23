@@ -207,3 +207,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.25)
 - Al buscar una canción se esconden el título, el aviso y el próximo servicio, para que los resultados se vean con el teclado abierto.
 - Partituras: el buscador aparece solo cuando hay partituras.
+
+## Hecho el 22/12/2026 (versión 3.26)
+- Editor, «Escribir»: las líneas largas bajan en vez de cortarse y cada cuadro crece con su letra.
