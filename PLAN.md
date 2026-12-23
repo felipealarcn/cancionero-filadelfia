@@ -164,3 +164,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.13)
 - A dos columnas, ambas parten a la misma altura; en el metrónomo solo «Iniciar» va en negro.
+
+## Hecho el 22/12/2026 (versión 3.14)
+- «Para ensayar»: la cuenta de videos aparece solo en las partes que tienen alguno, y hay más aire arriba.

@@ -210,7 +210,7 @@ export function ensayarView(app, setlistId) {
     if (fp !== firmaPastillas) {
       firmaPastillas = fp;
       const x = pastillas.scrollLeft;
-      pastillas.replaceChildren(...PARTES.map((p, i) => h('button', { class: 'cn-pill' + (p.id === parteId ? ' on' : ''), 'aria-pressed': String(p.id === parteId), onclick: () => elegir(p.id) }, `${p.nombre} ${cuentas[i]}/${filas.length}`)));
+      pastillas.replaceChildren(...PARTES.map((p, i) => h('button', { class: 'cn-pill' + (p.id === parteId ? ' on' : ''), 'aria-pressed': String(p.id === parteId), 'aria-label': `${p.nombre}, ${cuentas[i]} de ${filas.length} con video`, onclick: () => elegir(p.id) }, cuentas[i] ? `${p.nombre} · ${cuentas[i]}` : p.nombre)));
       pastillas.scrollLeft = x;
     }
 
