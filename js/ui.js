@@ -24,7 +24,7 @@ const P = {
   play: 'M7 4l13 8-13 8z', pause: 'M7 4h3v16H7zM14 4h3v16h-3z', music: 'M9 18V5l12-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM21 16a3 3 0 11-6 0 3 3 0 016 0z',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 00-2-1.2L14 3h-4l-.6 2.6a7 7 0 00-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 000 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 002 1.2L10 21h4l.6-2.6a7 7 0 002-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z',
   search: 'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3', check: 'M5 12l5 5 9-10', x: 'M6 6l12 12M18 6L6 18',
-  up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', chevR: 'M9 6l6 6-6 6', chevL: 'M15 18l-6-6 6-6',
+  up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', nota: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', texto: 'M5 6h14M5 11h14M5 16h8', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', chevR: 'M9 6l6 6-6 6', chevL: 'M15 18l-6-6 6-6',
   download: 'M12 3v12M8 11l4 4 4-4M5 21h14', upload: 'M12 15V3M8 7l4-4 4 4M5 21h14', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', users: 'M9 12a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6',
   sliders: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', text: 'M4 20l6-16 6 16M6.5 14h7M17 12h4M19 10v4',
@@ -104,7 +104,7 @@ export function confirmDialog(root, { title, text, ok = 'Aceptar', danger = fals
       title,
       onClose: () => res(false),
       content: h('div', { class: 'cn-stack' }, h('p', {}, text),
-        h('div', { class: 'cn-row end' },
+        h('div', { class: 'cn-row end cn-decide' },
           h('button', { class: 'cn-btn', onclick: () => s.close() }, 'Cancelar'),
           h('button', { class: 'cn-btn ' + (danger ? 'danger' : 'primary'), onclick: () => { res(true); s.close(); } }, ok))),
     });

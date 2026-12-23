@@ -131,3 +131,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.2)
 - «Para ensayar» con acciones en texto en vez de botones llenos; diagramas de acordes más finos y tres por fila; afinador en dos columnas con el celular acostado; opción elegida más visible en oscuro; celulares de 320 px sin nada cortado.
+
+## Hecho el 22/12/2026 (versión 3.3)
+- Menús compactos sin líneas y con un icono distinto por acción; confirmaciones con dos botones iguales; en el editor los «+» van en una columna a la derecha; «No puede» en una línea en tablet.

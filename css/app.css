@@ -561,3 +561,13 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-page.cn-stack > .cn-vid-acciones { margin-top: 6px; }
 /* Diagramas de acordes: tres por fila */
 .cn-diagrow { gap: 14px 8px; } .cn-diag-guitarra { width: calc((100% - 16px) / 3); max-width: 128px; } .cn-diag-piano { width: 100%; max-width: 380px; margin-top: 4px; }
+
+/* 3.3: menús compactos, confirmaciones con dos botones iguales, «+» del editor en su columna */
+.cn-sheet .cn-list:not(:has(small)) > .cn-rowbtn:has(> svg:first-child) { border-bottom: 0; min-height: 50px; padding: 11px 0; }
+.cn-sheet .cn-rowbtn > svg:first-child { color: var(--muted); } .cn-sheet .cn-rowbtn.danger > svg:first-child { color: inherit; }
+.cn-decide { margin-top: 8px; } .cn-app .cn-decide .cn-btn { flex: 1; min-height: 50px; }
+.cn-app .cn-decide .cn-btn.danger { background: var(--danger); color: var(--bg); }
+.cn-seg button { white-space: nowrap; }
+.cn-tap-line { position: relative; padding-right: 40px; }
+.cn-app .cn-tap .cn-tap-end { position: absolute; right: -8px; bottom: 0; margin: 0; width: 44px; min-width: 44px; min-height: 44px; padding: 0; background: none; font-size: 20px; }
+.cn-app .cn-tap .cn-tap-end.on { border: 0; background: var(--soft); }
