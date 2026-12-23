@@ -308,7 +308,6 @@ body { background: #ffffff; overscroll-behavior: none; }
 @media (orientation: landscape) { .cn-main, .cn-sheet-body, .cn-tabbar { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } }
 
 /* Afinador */
-@media (prefers-reduced-motion: reduce) { .cn-afi-aguja { transition: none; } }
 
 .cn-toast.accion { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 4px 6px 4px 16px; width: max-content; max-width: 92%; }
 .cn-toast.accion button { background: none; border: 0; color: #f3b9c9; font-weight: 800; min-height: 44px; padding: 0 12px; cursor: pointer; flex: none; }

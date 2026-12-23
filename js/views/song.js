@@ -352,12 +352,14 @@ export function songView(app, id, ctx = {}) {
   const onKey = (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (root.querySelector('.cn-sheet') || (e.key === ' ' && e.target.closest?.('button, a'))) return;
+    if (e.ctrlKey || e.metaKey) return;
+    const k = e.key === 'ArrowDown' ? 'PageDown' : e.key === 'ArrowUp' ? 'PageUp' : e.key; // muchos pedales mandan flechas
     if (ctx.setlist && (e.key === 'ArrowRight')) { e.preventDefault(); go(1); }
     else if (ctx.setlist && (e.key === 'ArrowLeft')) { e.preventDefault(); go(-1); }
-    else if (ctx.setlist && e.key === 'PageDown' && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) { e.preventDefault(); if (!e.repeat) go(1); } // pedal: al final, pasa a la siguiente
-    else if (ctx.setlist && e.key === 'PageUp' && scroller.scrollTop <= 4) { e.preventDefault(); if (!e.repeat) go(-1); }
-    else if (e.key === 'PageDown' || (!ctx.setlist && e.key === 'ArrowDown' && e.altKey)) { e.preventDefault(); pagina(1); }
-    else if (e.key === 'PageUp') { e.preventDefault(); pagina(-1); }
+    else if (ctx.setlist && k === 'PageDown' && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) { e.preventDefault(); if (!e.repeat) go(1); } // pedal: al final, pasa a la siguiente
+    else if (ctx.setlist && k === 'PageUp' && scroller.scrollTop <= 4) { e.preventDefault(); if (!e.repeat) go(-1); }
+    else if (k === 'PageDown') { e.preventDefault(); pagina(1); }
+    else if (k === 'PageUp') { e.preventDefault(); pagina(-1); }
     else if (e.key === ' ') { e.preventDefault(); toggleScroll(); }
   };
   document.addEventListener('keydown', onKey);

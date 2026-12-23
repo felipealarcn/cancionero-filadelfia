@@ -94,3 +94,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 2.2)
 - La fecha del próximo servicio se lee en modo oscuro.
 - Celular acostado: la letra pasa de 145 a 233 px de alto al presentar.
+
+## Hecho el 22/12/2026 (versión 2.3)
+- Afinador: otra cuerda que quedó sonando ya no se marca como afinada; más exacto con cuerdas rígidas; ignora el zumbido eléctrico; el estado no parpadea.
+- Pedales que mandan flechas ↑/↓ también pasan la página.
+- Límite conocido: en bajo, E1 puede marcar hasta 9 cents de más con cuerdas muy rígidas (medido en simulación).

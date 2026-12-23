@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { frecuencia, notaDe, CUERDAS, INSTRUMENTOS, normalizarAjustes, cuerdasDe, cuerdaCercana, centsEntre,
-  mediana, estabilizador, detectorAfinada, consejo } from '../js/afinador.js';
+  mediana, estabilizador, detectorAfinada, consejo, seguidor, histeresis } from '../js/afinador.js';
 
 let semilla = 7;
 const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647) * 2 - 1;
@@ -97,4 +97,68 @@ test('afinada solo si se mantiene 0,7 s, y textos de ayuda', () => {
   assert.equal(consejo(-10), 'Aprieta la cuerda');
   assert.equal(consejo(10), 'Suelta la cuerda');
   assert.equal(consejo(-3), 'Afinada');
+});
+
+// ---- Señales realistas: cuerda pulsada, zumbido y voz ----
+const SR = 48000, N = 4096, SALTO = 2880;
+const GUITARRA = cuerdasDe('guitarra', 'estandar');
+/** Suma a x una cuerda pulsada con inarmonicidad B; el parcial 1 queda en f0. */
+function pulsar(x, f0, B, amp, t0, tau = 2) {
+  for (let n = 1; n <= 12; n++) {
+    const f = n * f0 * Math.sqrt((1 + B * n * n) / (1 + B)), a = (amp * Math.abs(Math.sin(Math.PI * n * 0.18))) / n / Math.sin(Math.PI * 0.18);
+    for (let i = Math.floor(t0 * SR); i < x.length; i++) {
+      const t = i / SR - t0;
+      x[i] += a * Math.min(1, t / 0.004) * Math.exp((-t * (1 + 0.25 * (n - 1))) / tau) * Math.sin(2 * Math.PI * f * t + n);
+    }
+  }
+}
+const conRuido = (x, r = 0.003) => { for (let i = 0; i < x.length; i++) x[i] += azar() * r; return x; };
+function escuchar(x, lista, manual = null) {
+  const seguir = seguidor(), salida = [];
+  for (let e = N; e <= x.length; e += SALTO) salida.push(seguir(x.subarray(e - N, e), SR, lista, e / 48, manual));
+  return salida;
+}
+
+test('E4 con E2 resonando al 30 %: gana la cuerda con ataque', () => {
+  const x = new Float32Array(SR * 2);
+  pulsar(x, GUITARRA[0].hz, 2e-4, 0.045, 0, 4);
+  pulsar(x, GUITARRA[5].hz, 2e-4, 0.15, 0.3);
+  const oido = escuchar(conRuido(x), GUITARRA).slice(5).filter((o) => o.f);
+  assert.ok(oido.filter((o) => o.i === 5).length > oido.length * 0.85);
+  assert.ok(!oido.some((o) => o.i === 0 && o.fresca), 'E2 no puede ganar la ✓');
+});
+
+test('A2 con B=3e-4: sesgo < 2 cents', () => {
+  const x = new Float32Array(SR);
+  pulsar(x, 110, 3e-4, 0.15, 0);
+  conRuido(x);
+  const f = frecuencia(x.subarray(9600, 9600 + N), SR);
+  assert.ok(Math.abs(cents(f, 110)) < 2, `${cents(f, 110)}`);
+});
+
+test('zumbido sin ataque no es una nota; G1 pulsada sí', () => {
+  const zumbido = conRuido(Float32Array.from({ length: SR }, (_, i) => 0.012 * Math.sin((2 * Math.PI * 50 * i) / SR) + 0.005 * Math.sin((2 * Math.PI * 100 * i) / SR)), 0.001);
+  const bajo = cuerdasDe('bajo', 'cuatro');
+  for (const lista of [bajo, []]) assert.ok(escuchar(zumbido, lista).every((o) => !o.f));
+  const x = new Float32Array(SR);
+  pulsar(x, bajo[3].hz, 2e-4, 0.15, 0.2);
+  assert.ok(escuchar(conRuido(x), bajo).filter((o) => o.i === 3).length > 8);
+});
+
+test('voz con vibrato en cromático y cambio de tono sin ataque', () => {
+  let fase = 0;
+  const voz = Float32Array.from({ length: SR }, (_, i) => {
+    fase += (2 * Math.PI * 220 * 2 ** ((30 * Math.sin((2 * Math.PI * 5.5 * i) / SR)) / 1200)) / SR;
+    return 0.1 * Math.sin(fase) + 0.05 * Math.sin(2 * fase);
+  });
+  assert.ok(escuchar(voz, []).every((o) => Math.abs(cents(o.f, 220)) < 40));
+  const tono = Float32Array.from({ length: SR * 2 }, (_, i) => 0.2 * Math.sin((2 * Math.PI * (i < SR ? 110 : 146.83) * i) / SR));
+  const oido = escuchar(tono, GUITARRA);
+  assert.equal(oido.at(-1).i, 2);
+  assert.ok(oido.at(-1).fresca);
+});
+
+test('histéresis: entra en ±3 y sale en ±6', () => {
+  const h = histeresis();
+  assert.deepEqual([4, 2, 5, -5.9, 7, 4].map((c) => h(1, c)), [false, true, true, true, false, false]);
 });

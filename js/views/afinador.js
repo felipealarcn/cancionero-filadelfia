@@ -2,8 +2,8 @@
 import { sheet, h, segmented } from '../ui.js';
 import { parseChord, renderChord } from '../chords.js';
 import { modoAudio, audioCtx } from '../audio.js';
-import { frecuencia, notaDe, INSTRUMENTOS, LA_MIN, LA_MAX, ZONA, limitarLa, normalizarAjustes, cuerdasDe,
-  centsEntre, cuerdaCercana, estabilizador, detectorAfinada, consejo } from '../afinador.js';
+import { notaDe, INSTRUMENTOS, LA_MIN, LA_MAX, ZONA, limitarLa, normalizarAjustes, cuerdasDe,
+  centsEntre, cuerdaCercana, estabilizador, detectorAfinada, consejo, seguidor, histeresis } from '../afinador.js';
 
 const NOMBRES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const SVG = 'http://www.w3.org/2000/svg';
@@ -31,6 +31,7 @@ export function afinadorSheet(app) {
   const aj = normalizarAjustes(app.store.settings().afinador);
   let stream = null, ctx = null, timer = 0, turno = 0, activo = false, cerrado = false;
   let hz = 0, visto = 0, suavizar = estabilizador(), estable = detectorAfinada();
+  let seguir = seguidor(), zona = histeresis(), oyendo = -1, bien = false;
   let manual = false, elegida = 0, lista = [], botones = [], hechas = new Set();
   let historial = [], tono = null, sordo = 0, cuadro = 0, angulo = 0, meta = 0, antes = 0;
 
@@ -48,7 +49,8 @@ export function afinadorSheet(app) {
     ...marcas, ...rotulos, aguja);
   const nota = h('div', { class: 'cn-af2-nota' }, '–');
   const detalle = h('div', { class: 'cn-af2-detalle' }, ' ');
-  const estado = h('div', { class: 'cn-af2-estado', role: 'status' });
+  const estado = h('div', { class: 'cn-af2-estado' });
+  const anuncio = h('div', { class: 'cn-af2-anuncio', role: 'status' });
   const lienzo = h('canvas', { class: 'cn-af2-historial', 'aria-hidden': 'true' });
   const cuerdas = h('div', { class: 'cn-af2-cuerdas' });
   const aviso = h('p', { class: 'cn-af2-error', role: 'alert' });
@@ -62,12 +64,12 @@ export function afinadorSheet(app) {
   const selInstrumento = h('select', { 'aria-label': 'Instrumento', onchange: (e) => elegir(e.target.value) },
     Object.entries(INSTRUMENTOS).map(([k, x]) => h('option', { value: k }, x.nombre)));
   const selAfinacion = h('select', { 'aria-label': 'Afinación', onchange: (e) => elegir(aj.instrumento, e.target.value) });
-  const modos = segmented([['auto', 'Automático'], ['manual', 'Manual']], 'auto', (v) => { manual = v === 'manual'; reiniciarLectura(); pintar(); });
+  const modos = segmented([['auto', 'Automático'], ['manual', 'Manual']], 'auto', (v) => { manual = v === 'manual'; marcarModo(); reiniciarLectura(); pintar(); });
   const filaModo = h('div', { class: 'cn-af2-modo' }, modos);
   const panel = h('div', { class: 'cn-af2' },
     h('div', { class: 'cn-af2-selectores' }, selInstrumento, selAfinacion), filaModo,
     h('div', { class: 'cn-af2-cara' }, medidor, h('div', { class: 'cn-af2-centro' }, nota, detalle)),
-    estado, lienzo, cuerdas, escuchar,
+    estado, anuncio, lienzo, cuerdas, escuchar,
     h('div', { class: 'cn-af2-calibre' }, menos, la, mas, reponer),
     aviso, boton,
     h('p', { class: 'cn-muted cn-af2-privado' }, 'El sonido no se graba ni sale de tu teléfono'));
@@ -76,10 +78,15 @@ export function afinadorSheet(app) {
   const guardar = () => app.store.setSetting('afinador', { ...aj });
   const etiqueta = (c) => `${nombre(c.semi)}${c.octava}`;
 
-  function reiniciarLectura() { hz = 0; historial = []; suavizar = estabilizador(); estable = detectorAfinada(); }
+  const marcarModo = () => [...modos.children].forEach((b, k) => {
+    b.classList.toggle('on', k === (manual ? 1 : 0));
+    b.setAttribute('aria-pressed', String(k === (manual ? 1 : 0)));
+  });
+
+  function reiniciarLectura() { zona = histeresis(); oyendo = -1; bien = false; hz = 0; historial = []; suavizar = estabilizador(); estable = detectorAfinada(); }
 
   function armar() {
-    callar(); reiniciarLectura();
+    callar(); reiniciarLectura(); seguir = seguidor(); poner(anuncio, ''); marcarModo();
     lista = cuerdasDe(aj.instrumento, aj.afinacion, aj.la);
     hechas = new Set(); elegida = Math.min(elegida, Math.max(0, lista.length - 1));
     selInstrumento.value = aj.instrumento;
@@ -90,7 +97,7 @@ export function afinadorSheet(app) {
     filaModo.hidden = !lista.length;
     botones = lista.map((c, i) => h('button', { type: 'button', onclick: () => {
       elegida = i; manual = true;
-      [...modos.children].forEach((b, k) => b.classList.toggle('on', k === 1));
+      marcarModo();
       reiniciarLectura(); pintar();
       if (tono) { callar(); sonar(); }
     } }, h('span', {}, nombre(c.semi), h('small', {}, String(c.octava))), h('i', { 'aria-hidden': 'true' })));
@@ -110,14 +117,14 @@ export function afinadorSheet(app) {
   function medir() {
     const oida = notaDe(hz, aj.la);
     if (!lista.length) return { oida, objetivo: { semi: oida.semi, octava: oida.octava }, cents: oida.cents, clave: `${oida.semi}/${oida.octava}` };
-    if (!manual) elegida = cuerdaCercana(hz, lista);
+    if (!manual) elegida = oyendo >= 0 ? oyendo : cuerdaCercana(hz, lista);
     return { oida, objetivo: lista[elegida], cents: centsEntre(hz, lista[elegida].hz), clave: elegida };
   }
 
   function pintar() {
     const m = hz ? medir() : null;
     const objetivo = m?.objetivo || (manual ? lista[elegida] : null);
-    const bien = !!m && Math.abs(m.cents) <= ZONA;
+    bien = !!m && zona(m.clave, m.cents);
     nota.textContent = '';
     nota.append(objetivo ? nombre(objetivo.semi) : '–', objetivo ? h('small', {}, String(objetivo.octava)) : '');
     if (m) {
@@ -201,7 +208,7 @@ export function afinadorSheet(app) {
     const ref = referencia();
     let c;
     try { c = audioCtx(); } catch { return; }
-    if (activo) modoAudio('play-and-record'); // crear el contexto de salida no debe cortar el micrófono
+    if (activo || boton.disabled) modoAudio('play-and-record'); // crear el contexto de salida no debe cortar el micrófono
     c.resume?.()?.catch?.(() => {});
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
     // Los graves llevan armónicos: el parlante del teléfono no reproduce la fundamental.
@@ -251,6 +258,11 @@ export function afinadorSheet(app) {
       const an = c.createAnalyser();
       an.fftSize = c.sampleRate > 50000 ? 8192 : 4096;
       c.createMediaStreamSource(s).connect(an); // nunca a la salida
+      // iOS: una llamada deja el contexto «interrupted» y el micrófono mudo.
+      c.onstatechange = () => {
+        if (stream !== s || c.state !== 'interrupted') return;
+        detener(); aviso.textContent = 'El micrófono se interrumpió. Toca «Empezar» de nuevo.';
+      };
       const buf = new Float32Array(an.fftSize);
       stream = s; ctx = c; activo = true;
       boton.disabled = false; boton.textContent = 'Detener';
@@ -261,14 +273,20 @@ export function afinadorSheet(app) {
         const ahora = performance.now();
         if (tono || ahora < sordo) return; // mientras suena la referencia no se lee
         an.getFloatTimeDomainData(buf);
-        const f = frecuencia(buf, c.sampleRate);
+        const oido = seguir(buf, c.sampleRate, lista, ahora, manual && lista.length ? elegida : null);
+        const f = oido.f;
         historial = historial.filter((p) => ahora - p.t < 4000);
         if (f) {
           visto = ahora;
+          if (oido.i !== oyendo) suavizar = estabilizador();
+          oyendo = oido.i;
           hz = suavizar(f, ahora);
           const m = medir();
           historial.push({ t: ahora, c: m.cents });
-          if (estable(m.clave, m.cents, ahora) && lista.length) hechas.add(m.clave);
+          if (estable(m.clave, m.cents, ahora) && lista.length && oido.fresca && !hechas.has(m.clave)) {
+            hechas.add(m.clave);
+            poner(anuncio, hechas.size === lista.length ? '¡Todas las cuerdas afinadas!' : `Cuerda ${etiqueta(lista[m.clave])} lista`);
+          }
           pintar();
         } else {
           historial.push({ t: ahora, c: null });

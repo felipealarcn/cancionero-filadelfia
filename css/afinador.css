@@ -40,3 +40,4 @@
 .cn-af2-error:empty { display: none; }
 .cn-af2-privado { font-size: 12px; margin: 0; }
 .cn-af2:has(.cn-af2-aguja.apagada) .cn-af2-nota { color: var(--muted); font-weight: 400; }
+.cn-af2-anuncio { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
