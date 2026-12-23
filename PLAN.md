@@ -104,3 +104,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - «Duplicar servicio» de un culto pasado queda con la fecha del próximo mismo día de la semana.
 - WhatsApp: a los celulares chilenos escritos sin código se les agrega el 56.
 - Ventanas: se cierran con Escape y el foco del teclado no se escapa detrás.
+
+## Hecho el 22/12/2026 (versión 2.5)
+- Servicio: los datos se pliegan cuando ya hay canciones, así la lista queda arriba.

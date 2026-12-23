@@ -121,6 +121,7 @@ export function setlistView(app, id) {
   const n = () => store.settings().notation;
   const body = h('div', { class: 'cn-scroll' });
   const save = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
+  let abiertos = false;
   const titleEl = h('div', { class: 'cn-title' });
 
   const subEl = h('div', { class: 'cn-sub' });
@@ -128,11 +129,20 @@ export function setlistView(app, id) {
     titleEl.textContent = l.name || 'Servicio'; subEl.textContent = fmtDate(l.date);
     body.innerHTML = '';
     const page = h('div', { class: 'cn-page cn-stack' });
-    page.append(h('div', { class: 'cn-card cn-stack' },
+    const datos = [
       field('Nombre', h('input', { value: l.name, oninput: (e) => { l.name = e.target.value; titleEl.textContent = l.name || 'Servicio'; save(); } })),
       h('div', { class: 'cn-grid2' }, field('Fecha', h('input', { type: 'date', value: l.date, onchange: (e) => { l.date = e.target.value; subEl.textContent = fmtDate(l.date); save(); } })), field('Hora', h('input', { type: 'time', value: l.time || '', onchange: (e) => { l.time = e.target.value; save(); } }))),
       field('Lugar', h('input', { value: l.place || '', placeholder: 'Templo', oninput: (e) => { l.place = e.target.value; save(); } })),
-      field('Notas', h('textarea', { rows: 2, value: l.notes || '', placeholder: 'Ensayo a las 9:00, tema del culto…', oninput: (e) => { l.notes = e.target.value; save(); } }))));
+      field('Notas', h('textarea', { rows: 2, value: l.notes || '', placeholder: 'Ensayo a las 9:00, tema del culto…', oninput: (e) => { l.notes = e.target.value; save(); } }))];
+    // Con canciones ya elegidas, los datos se pliegan: lo primero que se busca es la lista.
+    if (l.items.length) {
+      const resumen = h('small', { class: 'cn-wraptext' });
+      const resumir = () => { resumen.textContent = [l.time, l.place, l.notes].filter(Boolean).join(' · ') || 'Nombre, fecha, lugar y notas'; };
+      resumir();
+      page.append(h('details', { class: 'cn-card cn-datos', open: abiertos, ontoggle: (e) => { abiertos = e.target.open; resumir(); } },
+        h('summary', {}, h('span', {}, h('b', {}, 'Datos del servicio'), resumen), icon('edit', 18)),
+        h('div', { class: 'cn-stack' }, datos)));
+    } else page.append(h('div', { class: 'cn-card cn-stack' }, datos));
 
     const songs = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Canciones'),
       l.items.length ? h('div', { class: 'cn-row' }, liveBtn(), h('button', { class: 'cn-btn primary sm', onclick: () => app.nav(`/set/${l.id}/play/${Math.max(0, l.items.findIndex((x) => store.song(x.songId)))}`) }, icon('play', 16), 'Presentar')) : null));
