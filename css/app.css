@@ -628,3 +628,14 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-app .cn-muted + .cn-row, .cn-app .cn-muted + .cn-stack, .cn-app .cn-muted + .cn-btn { margin-top: 14px; }
 .cn-app .cn-ajuste .cn-stack { align-items: flex-start; } .cn-app .cn-ajuste .cn-stack > textarea { width: 100%; }
 .cn-app .cn-ajuste .cn-stack > p[role=status] { margin: 0; font-size: 15px; }
+
+/* 3.12: en pantallas anchas, las barras usan la misma columna que el contenido */
+@media (min-width: 900px) {
+  .cn-app .cn-top:not(.home):not(.marca) { padding-left: max(8px, calc(50% - 374px)); padding-right: max(8px, calc(50% - 374px)); }
+  .cn-app .cn-top:not(.home):not(.marca):has(~ .cn-map) { padding-left: max(8px, calc(50% - 444px)); padding-right: max(8px, calc(50% - 444px)); }
+  .cn-app .cn-tabbar, .cn-app .cn-tabs2 { padding-left: calc(50% - 360px); padding-right: calc(50% - 360px); }
+}
+@media (min-width: 900px) {
+  .cn-view > .cn-playnav { right: max(calc(env(safe-area-inset-right) + 116px), calc(50% - 328px)); }
+  .cn-app .cn-top:not(.home):not(.marca):has(> .cn-btn:last-child) { padding-right: max(20px, calc(50% - 360px)); }
+}

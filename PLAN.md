@@ -158,3 +158,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.11)
 - Ajustes con aire parejo y sin botón negro; confirmados en su propia línea; en un servicio vacío, «Agregar canciones» es la acción principal.
+
+## Hecho el 22/12/2026 (versión 3.12)
+- En computador y tablet acostada, las barras de arriba y abajo usan la misma columna que el contenido.
