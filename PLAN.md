@@ -90,3 +90,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 2.1)
 - Servicios con la fecha en grande; «Para ensayar» muestra las acciones solo cuando hay videos.
 - Bordes de campos e interruptores con contraste 3:1 y zonas de toque de 40 px o más.
+
+## Hecho el 22/12/2026 (versión 2.2)
+- La fecha del próximo servicio se lee en modo oscuro.
+- Celular acostado: la letra pasa de 145 a 233 px de alto al presentar.

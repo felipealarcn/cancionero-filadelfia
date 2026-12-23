@@ -373,3 +373,23 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-seg button, .cn-pill, .cn-keybadge.btn { min-height: 40px; }
 .cn-secname { min-height: 44px !important; }
 .cn-itemrow .cn-itemmain { min-height: 40px; } button.cn-tag { min-height: 40px; }
+
+/* La tarjeta es crema también en oscuro: su texto va siempre en vino */
+.cn-app .cn-next { color: #5b1a2b; }
+
+/* Celular acostado (en el atril): lo que importa es la letra */
+@media (orientation: landscape) and (max-height: 480px) {
+  .cn-top, .cn-top.home { min-height: 44px; padding-top: calc(env(safe-area-inset-top) + 2px); padding-bottom: 2px; }
+  .cn-top .cn-title, .cn-top.home .cn-title { font-size: 20px; -webkit-line-clamp: 1; line-clamp: 1; }
+  .cn-top .cn-sub, .cn-antes { display: none; }
+  .cn-top.home .cn-mark { width: 30px; height: 30px; }
+  .cn-view { position: relative; }
+  .cn-view > .cn-playnav { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 2px); right: calc(env(safe-area-inset-right) + 156px); padding: 0; border: 0; background: none; }
+  .cn-view:has(> .cn-playnav) .cn-titlewrap { margin-right: 356px; }
+  .cn-map { padding: 3px 12px; }
+  .cn-bar { padding-top: 2px; padding-bottom: calc(env(safe-area-inset-bottom) * .35 + 2px); }
+  .cn-nextwrap { padding: 2px 14px 10px; }
+  .cn-next { padding: 8px 14px; } .cn-next .cn-songinfo small:first-child, .cn-next .cn-songinfo small:last-child { display: none; }
+  .cn-fecha b { font-size: 34px; }
+  .cn-tabbar a { flex-direction: row; justify-content: center; gap: 4px; padding: 2px; min-height: 42px; }
+}
