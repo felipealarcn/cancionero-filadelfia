@@ -181,3 +181,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Logo oficial del Ministerio de Alabanza (cruz azul, corazón gris plata) en portada, Ajustes, hoja impresa e ícono (v3).
 - El respaldo incluye las notas personales.
 - El proyecto vive en la organización `iglesia-filadelfia`; la dirección anterior muestra un aviso que lleva a la nueva.
+
+## Hecho el 22/12/2026 (versión 3.19)
+- Primera vez que se abre: «Bajando las canciones…» en vez de «Todavía no hay canciones»; igual en servicios, partituras y enlaces compartidos.
+- Hoja impresa en dos columnas con letra más grande (18 px).
+- Los enlaces que se comparten desde la dirección anterior llevan a la nueva.

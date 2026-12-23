@@ -666,9 +666,20 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-app[data-theme="dark"] .cn-logo { filter: brightness(0) invert(1); }
 .cn-top.marca.bajo .cn-logo { opacity: 0; }
 .cn-app .cn-church { height: 52px; }
-@media print { .cn-print-head img { height: 42px; } }
+@media print {
+  .cn-print-head img { height: 42px; }
+  /* dos columnas: letra más grande sin gastar otra hoja */
+  .cn-printing .cn-print { --fs: 18px; }
+  .cn-print .cn-chart { font-size: 18px; columns: 2; column-gap: 36px; }
+  .cn-print .cn-chart > * { break-inside: avoid; margin: 0 0 22px; padding-top: 0; } .cn-print .cn-chart > .collapsed:has(+ .collapsed) { margin-bottom: 12px; }
+  .cn-print h2 { margin-bottom: 18px; }
+}
 .cn-mudanza { display: flex; align-items: center; gap: 12px; width: calc(100% - 40px); max-width: 720px; margin: 0 auto 12px; padding: 14px 20px; border: 1px solid var(--line-ui); border-radius: 20px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .cn-mudanza small { white-space: normal; }
 .cn-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
 .cn-pasos li { display: flex; gap: 14px; } .cn-pasos p { margin: 2px 0 10px; }
 .cn-paso { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font-weight: 500; font-size: 14px; }
+.cn-bajando { display: grid; gap: 0; } .cn-bajando p { margin: 0 0 6px; color: var(--muted); }
+.cn-bajando i { display: block; height: 73px; border-bottom: 1px solid var(--line); position: relative; }
+.cn-bajando i::before, .cn-bajando i::after { content: ''; position: absolute; left: 0; height: 12px; border-radius: 6px; background: var(--soft); }
+.cn-bajando i::before { top: 20px; width: 46%; } .cn-bajando i::after { top: 42px; width: 30%; } .cn-bajando i:nth-of-type(2n)::before { width: 58%; }

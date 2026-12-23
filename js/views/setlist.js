@@ -1,5 +1,6 @@
+import { direccion } from '../mudanza.js';
 import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, copyText, norm } from '../ui.js';
-import { brandHeader, fechaGrande } from './library.js';
+import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
 import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto } from '../historial.js';
@@ -21,7 +22,7 @@ const itemKeyText = (song, item, n) => (item.key || knowsKey(song) ? formatKey(i
 const isLink = (u) => /^https?:\/\//i.test(u || '');
 
 /** Dirección que abre este servicio en cualquier teléfono (solo si la base compartida está activa). */
-const enlaceServicio = (app, l, antes = '') => (app.sync ? `${antes}${location.href.split(/[?#]/)[0]}#/set/${l.id}` : '');
+const enlaceServicio = (app, l, antes = '') => (app.sync ? `${antes}${direccion()}#/set/${l.id}` : '');
 
 export function setlistText(app, l) {
   const n = app.store.settings().notation;
@@ -47,6 +48,7 @@ export function setlistsView(app) {
     const up = all.filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     const past = all.filter((l) => l.date < t).sort((a, b) => b.date.localeCompare(a.date));
     list.innerHTML = '';
+    if (!all.length && primeraBajada(app)) { list.append(bajando('Bajando los servicios…')); return; }
     if (!all.length) { list.append(h('div', { class: 'cn-empty' }, icon('cal', 40), h('h3', {}, 'Aún no hay servicios'), h('p', {}, 'Arma la lista del próximo culto, elige el tono de cada canción y convoca a tu equipo.'), h('button', { class: 'cn-btn primary', onclick: create }, 'Nuevo servicio'))); return; }
     const row = (l) => {
       const team = l.team || [], yes = team.filter((x) => x.status === 'yes').length;
@@ -63,7 +65,7 @@ export function setlistsView(app) {
     app.nav(`/set/${l.id}`);
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, list));
-  draw(); app.onCleanup(store.on(draw));
+  draw(); app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
   return view;
 }
 
@@ -123,7 +125,7 @@ function editItemSheet(app, l, it, onDone) {
 // ---------------- Detalle del servicio
 export function setlistView(app, id) {
   const { store } = app; const l = store.setlist(id);
-  if (!l) return h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Servicio no encontrado.', h('button', { class: 'cn-btn', onclick: () => app.nav('/sets') }, 'Volver')));
+  if (!l) return esperando(app, 'Bajando el servicio…') || h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Servicio no encontrado.', h('button', { class: 'cn-btn', onclick: () => app.nav('/sets') }, 'Volver')));
   const n = () => store.settings().notation;
   const body = h('div', { class: 'cn-scroll' });
   const save = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
@@ -234,7 +236,7 @@ export function setlistView(app, id) {
   const menu = () => {
     const s = sheet(app.root, { title: l.name, content: h('div', { class: 'cn-list' },
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
-      row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = location.href.split('#')[0] + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: l.name, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
+      row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = direccion() + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: l.name, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
       row('book', 'Imprimir / guardar PDF', () => printSet(app, l)),
       row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name}».`, ok: 'Eliminar', danger: true })) { store.removeSetlist(l.id); app.nav('/sets'); } }, true)) });

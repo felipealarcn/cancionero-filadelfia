@@ -1,3 +1,5 @@
+import { esperando } from './library.js';
+import { direccion } from '../mudanza.js';
 import { h, icon, iconBtn, sheet, segmented, toggle, copyText, download, field, despierta } from '../ui.js';
 import { buildChart, renderChart } from '../chart.js';
 import { resolveArr, knowsKey, setSongKey } from '../store.js';
@@ -20,7 +22,7 @@ import { afinadorSheet } from './afinador.js';
 export function songView(app, id, ctx = {}) {
   const { store, root } = app;
   const song = store.song(id);
-  if (!song) return h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Canción no encontrada.', h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Volver')));
+  if (!song) return esperando(app, 'Bajando la canción…') || h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Canción no encontrada.', h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Volver')));
   const item = ctx.setlist ? ctx.setlist.items[ctx.index] : null;
   let arr = resolveArr(song, item?.arrId);
   const S = store.settings();
@@ -285,7 +287,7 @@ export function songView(app, id, ctx = {}) {
         menu('cal', 'Añadir a un servicio', () => addToSetlistSheet(app, song.id)),
         menu('texto', 'Copiar con acordes (texto)', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copyText(toPlainChart(c)); app.toast('Copiada'); }),
         menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
-        menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = location.href.split('#')[0] + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: song.title, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
+        menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = direccion() + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: song.title, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
         menu('copy', 'Duplicar', () => { const c = store.duplicateSong(song.id); app.nav(`/song/${c.id}`); }),
         menu('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar canción', text: `Se eliminará «${song.title}» de la app y de los servicios.`, ok: 'Eliminar', danger: true })) { store.removeSong(song.id); app.nav('/'); } }, true)),
     });

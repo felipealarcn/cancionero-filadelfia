@@ -1,7 +1,7 @@
 import { h, icon, iconBtn, sheet, field, norm, despierta } from '../ui.js';
 import { uid } from '../chordpro.js';
 import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, descargarTodas } from '../partituras.js';
-import { brandHeader } from './library.js';
+import { alTerminarBajada, bajando, brandHeader, esperando, primeraBajada } from './library.js';
 
 export function scoresView(app) {
   const { store } = app;
@@ -19,7 +19,8 @@ export function scoresView(app) {
     if (used.length > 1) ['', ...used].forEach((i) => chips.append(h('button', { class: 'cn-pill' + (inst === i ? ' on' : ''), onclick: () => { inst = i; draw(); } }, i || 'Todas')));
     const rows = all.filter((s) => (!inst || s.instrument === inst) && (!q || norm(`${s.title} ${s.instrument}`).includes(q))).sort((a, b) => a.title.localeCompare(b.title, 'es'));
     list.innerHTML = '';
-    if (!all.length) list.append(h('div', { class: 'cn-empty' }, icon('book', 40), h('h3', {}, 'Todavía no hay partituras'), h('p', {}, 'Sube un PDF o una foto y queda para todo el equipo.'), h('button', { class: 'cn-btn primary', onclick: add }, 'Agregar partitura')));
+    if (!all.length && primeraBajada(app)) list.append(bajando('Bajando las partituras…'));
+    else if (!all.length) list.append(h('div', { class: 'cn-empty' }, icon('book', 40), h('h3', {}, 'Todavía no hay partituras'), h('p', {}, 'Sube un PDF o una foto y queda para todo el equipo.'), h('button', { class: 'cn-btn primary', onclick: add }, 'Agregar partitura')));
     else if (!rows.length) list.append(h('div', { class: 'cn-empty' }, h('p', {}, 'Nada coincide con tu búsqueda.')));
     rows.forEach((s) => list.append(h('a', { class: 'cn-songrow', href: `#/score/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/score/${s.id}`); } },
       icon('book', 22), h('div', { class: 'cn-songinfo' }, h('b', {}, s.title), h('small', {}, [s.instrument, store.song(s.songId)?.title].filter(Boolean).join(' · '))), icon('chevR', 18))));
@@ -29,7 +30,7 @@ export function scoresView(app) {
     brandHeader('Partituras', 'Para leer mientras tocas', iconBtn('plus', 'Agregar partitura', add)),
     h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search)), chips, list));
   draw();
-  app.onCleanup(store.on(draw));
+  app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
   descargarTodas(store.scores(), app.cloud);
   return view;
 }
@@ -77,7 +78,7 @@ export function addScoreSheet(app, { songId = '' }) {
 export function scoreView(app, id) {
   const { store } = app;
   const sc = store.score(id);
-  if (!sc) return h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Partitura no encontrada.', h('button', { class: 'cn-btn', onclick: () => app.nav('/scores') }, 'Ver partituras')));
+  if (!sc) return esperando(app, 'Bajando la partitura…') || h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Partitura no encontrada.', h('button', { class: 'cn-btn', onclick: () => app.nav('/scores') }, 'Ver partituras')));
   const host = h('div', { class: 'cn-scorehost' }, h('p', { class: 'cn-muted' }, 'Cargando…'));
   const scroller = h('div', { class: 'cn-scroll cn-scorescroll' }, host);
   let url = null, gone = false, lock = null;

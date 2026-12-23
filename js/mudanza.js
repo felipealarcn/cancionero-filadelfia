@@ -6,6 +6,9 @@ import { localISO } from './dates.js';
 export const NUEVA = 'https://iglesia-filadelfia.github.io/cancionero-filadelfia/';
 export const enDireccionVieja = (l = location) => l.hostname === 'felipealarcn.github.io';
 
+/** La dirección que se comparte: siempre la nueva, aunque el enlace salga de la app anterior. */
+export const direccion = (l = location) => (enDireccionVieja(l) ? NUEVA : l.href.split(/[?#]/)[0]);
+
 export function avisoMudanza(app) {
   return h('button', { class: 'cn-mudanza', onclick: () => mudanzaSheet(app) },
     h('span', { class: 'cn-songinfo' }, h('b', {}, 'La app tiene una dirección nueva'), h('small', {}, 'Cámbiate en un minuto, sin perder nada')), icon('chevR', 18));

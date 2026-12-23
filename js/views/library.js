@@ -17,6 +17,18 @@ export function brandHeader(title, sub, actions) {
 /** Día y mes en grande; el lector de pantalla usa la fecha escrita al lado. */
 export const fechaGrande = (iso) => (iso ? h('div', { class: 'cn-fecha', 'aria-hidden': 'true' }, h('b', {}, String(+iso.slice(8))), h('span', {}, new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { month: 'short' }).replace('.', ''))) : null);
 
+/** Recién instalada, la app parte vacía mientras baja lo compartido: no es lo mismo que no tener nada. */
+export const primeraBajada = (app) => !!app.sync && !app.sync.status.at && app.sync.status.state !== 'error' && navigator.onLine !== false;
+export const bajando = (texto) => h('div', { class: 'cn-bajando', role: 'status' }, h('p', {}, texto), h('i'), h('i'), h('i'), h('i'));
+export const alTerminarBajada = (app, draw) => { if (primeraBajada(app)) app.onCleanup(app.sync.on(() => { if (!primeraBajada(app)) draw(); })); };
+
+/** Se abrió un enlace compartido y aún no baja: se espera antes de decir que no existe. */
+export function esperando(app, texto) {
+  if (!primeraBajada(app)) return null;
+  alTerminarBajada(app, app.recargar);
+  return h('div', { class: 'cn-view' }, h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-list', style: 'padding-top:32px' }, bajando(texto))));
+}
+
 const SIN = '\0sin-acordes';
 
 export function libraryView(app) {
@@ -60,6 +72,7 @@ export function libraryView(app) {
     const last = (s) => uso.get(s.id)?.ultima || '';
     rows.sort(sort === 'rest' ? (a, b) => last(a).localeCompare(last(b)) || a.title.localeCompare(b.title, 'es') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (knowsKey(a) ? a.key : 'Z').localeCompare(knowsKey(b) ? b.key : 'Z') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
     list.innerHTML = '';
+    if (!all.length && primeraBajada(app)) { list.append(bajando('Bajando las canciones…')); return; }
     if (!all.length) {
       list.append(h('div', { class: 'cn-empty' }, icon('music', 40), h('h3', {}, 'Todavía no hay canciones'), h('p', {}, 'Agrega tu primera canción, pega una con acordes o importa un archivo.'),
         h('div', { class: 'cn-row center' }, h('button', { class: 'cn-btn primary', onclick: () => newSongSheet(app) }, 'Nueva canción'),
@@ -87,6 +100,6 @@ export function libraryView(app) {
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
   const view = h('div', { class: 'cn-view' }, top, scroller);
   draw();
-  app.onCleanup(store.on(draw));
+  app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
   return view;
 }
