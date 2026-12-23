@@ -71,8 +71,9 @@ export function afinadorSheet(app) {
     h('div', { class: 'cn-af2-cara' }, medidor, h('div', { class: 'cn-af2-centro' }, nota, detalle)),
     estado, anuncio, lienzo, cuerdas, escuchar,
     h('div', { class: 'cn-af2-calibre' }, menos, la, mas, reponer),
-    aviso, boton,
-    h('p', { class: 'cn-muted cn-af2-privado' }, 'El sonido no se graba ni sale de tu teléfono'));
+    aviso,
+    h('p', { class: 'cn-muted cn-af2-privado' }, 'El sonido no se graba ni sale de tu teléfono'),
+    h('div', { class: 'cn-pie' }, boton)); // siempre a la vista, aunque Safari tape parte de la hoja
 
   function poner(el, texto) { if (el.textContent !== texto) el.textContent = texto; }
   const guardar = () => app.store.setSetting('afinador', { ...aj });

@@ -117,3 +117,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 2.8)
 - Con la pantalla acostada, las ventanas conservan su margen lateral.
+
+## Hecho el 22/12/2026 (versión 2.9)
+- Visto en el simulador de iPhone (Safari): «Empezar» del afinador queda siempre a la vista y los menús desplegables tienen 44 px de alto.

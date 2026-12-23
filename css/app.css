@@ -402,3 +402,5 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-datos summary .cn-ic, .cn-datos summary svg { flex: none; }
 .cn-datos[open] summary { border-bottom: 1px solid var(--line); } .cn-datos > .cn-stack { padding: 12px 16px 16px; }
 .cn-pie { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px; padding: 10px 8px 4px; box-shadow: 0 30px 0 var(--bg); background: var(--bg); border-top: 1px solid var(--line); } .cn-pie .cn-btn { width: 100%; }
+/* iOS ignora el alto de los menús nativos: flecha propia y 44 px */
+.cn-app select { -webkit-appearance: none; appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2394807c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; text-overflow: ellipsis; }
