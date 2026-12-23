@@ -253,3 +253,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.36)
 - iPad y computador: dos columnas solas cuando así la canción cabe entera sin deslizar (Vista → Columnas: Auto, 1 o 2).
 - Un acorde al final de la línea va a la altura de los demás, no a la de la letra.
+
+## Hecho el 22/12/2026 (versión 3.37)
+- Al pegar o importar, el tono se deduce de todos los acordes y no solo del primero (`adivinarTono`). El usuario lo puede corregir como siempre.

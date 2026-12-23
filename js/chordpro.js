@@ -1,5 +1,5 @@
 // Formato de letra con acordes: [G]texto. Lectura, conversión desde texto plano y exportación.
-import { parseChord, renderChord, keyInfo, semisBetween, transposeChordText } from './chords.js';
+import { parseChord, renderChord, chordSemi, keyInfo, semisBetween, transposeKey, transposeChordText, KEYS_MAJOR, KEYS_MINOR } from './chords.js';
 
 export const uid = () =>
   (globalThis.crypto?.randomUUID?.() ?? 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -48,10 +48,28 @@ export function lyricsOnly(text = '') {
     .join('\n');
 }
 
-/** Primer acorde de un texto (para adivinar el tono). */
-export function firstChord(text = '') {
-  for (const m of text.matchAll(/\[([^\]]+)\]/g)) { const c = parseChord(m[1]); if (c) return c; }
-  return null;
+/**
+ * El tono más probable según todos los acordes: en cuál calzan más, con peso para el primero y el último.
+ * Con menos de tres acordes distintos no hay de dónde deducir: manda el primero.
+ */
+export function adivinarTono(text = '') {
+  const l = [...text.matchAll(/\[([^\]]+)\]/g)].map((m) => parseChord(m[1])).filter(Boolean)
+    .map((c) => ({ s: chordSemi(c), menor: /^(?:m(?!aj)|min|-)/.test(c.suffix), nombre: renderChord({ ...c, suffix: '', bass: null }, { notation: 'abc' }) }));
+  if (!l.length) return '';
+  const uno = l[0], fin = l[l.length - 1], directo = transposeKey(uno.nombre + (uno.menor ? 'm' : ''), 0);
+  if (new Set(l.map((c) => `${c.s}${c.menor}`)).size < 3) return directo;
+  // Grados de una escala mayor, en semitonos: I IV V mayores, ii iii vi menores.
+  const calza = (c, t) => { const d = (c.s - t + 12) % 12; return c.menor ? [2, 4, 9].includes(d) : [0, 5, 7].includes(d) ? true : d === 4 ? 0.5 : false; };
+  const es = (c, t) => (!c.menor && c.s === t ? 1 : c.menor && c.s === (t + 9) % 12 ? 0.6 : 0);
+  let mejor = -1, tono = 0;
+  for (let k = 0; k < 12; k++) {
+    const t = (uno.s + k) % 12; // en un empate gana el del primer acorde
+    const p = l.reduce((n, c) => n + Number(calza(c, t)), 0) + es(uno, t) + 1.5 * es(fin, t);
+    if (p > mejor + 1e-9) { mejor = p; tono = t; }
+  }
+  const veces = (s, menor) => l.filter((c) => c.s === s && c.menor === menor).length, sexto = (tono + 9) % 12;
+  const esMenor = uno.menor && uno.s === sexto && ((fin.menor && fin.s === sexto) || veces(sexto, true) > veces(tono, false));
+  return esMenor ? KEYS_MINOR[sexto] : KEYS_MAJOR[tono];
 }
 
 // ---------- Convertir texto con acordes encima de la letra ----------
@@ -142,9 +160,7 @@ export function importPlainText(raw) {
     if (!sec) { sec = { id: uid(), name, text }; sections.push(sec); }
     order.push({ s: sec.id, note: b.note || '' });
   }
-  const fc = firstChord(sections.map((s) => s.text).join('\n'));
-  const key = fc ? renderChord({ ...fc, suffix: '', bass: null }, { notation: 'abc' }) + (/^(?:m(?!aj)|min|-)/.test(fc.suffix) ? 'm' : '') : '';
-  return { sections, order, key };
+  return { sections, order, key: adivinarTono(sections.map((s) => s.text).join('\n')) };
 }
 
 // ---------- ChordPro (.cho / .pro / .crd) ----------
@@ -202,6 +218,8 @@ export function importChordPro(raw) {
     cur.lines.push(line);
   }
   close();
+  // Sin {key} válido se deduce; «Sol» o «A#» quedan con el nombre que usa la app.
+  meta.key = keyInfo(meta.key) ? transposeKey(meta.key, 0) : adivinarTono(sections.map((s) => s.text).join('\n'));
   return { meta, sections, order };
 }
 
