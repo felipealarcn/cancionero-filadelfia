@@ -278,7 +278,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-vid-cancion { display: flex; flex-direction: column; gap: 8px; }
 .cn-app button.cn-vid-tocar { cursor: pointer; }
 .cn-vid-tocar { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
-.cn-vid-cab { display: flex; align-items: center; gap: 10px; }
+.cn-vid-cab { width: 100%; display: flex; align-items: center; gap: 10px; }
 .cn-vid-cab b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cn-vid-enlace { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .cn-vid-thumb { flex: none; width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--brand-soft); }
