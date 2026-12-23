@@ -132,7 +132,7 @@ async function importView(app, code) {
     page.append(h('div', { class: 'cn-card cn-stack' }, h('h3', {}, 'Te compartieron canciones'),
       h('ul', {}, bundle.songs.map((s) => h('li', {}, s.title)), bundle.setlists.map((l) => h('li', {}, `Servicio: ${l.name}`))),
       h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Cancelar'),
-        h('button', { class: 'cn-btn primary', onclick: () => { const r = app.store.importBundle(bundle, 'merge'); app.toast(`Importado: ${r.songs} canción(es)`); app.nav(bundle.setlists[0] ? `/set/${bundle.setlists[0].id}` : bundle.songs[0] ? `/song/${bundle.songs[0].id}` : '/'); } }, 'Importar'))));
+        h('button', { class: 'cn-btn primary', onclick: () => { const r = app.store.importBundle(bundle, 'merge'); app.toast(!r.songs && !r.setlists ? 'Ya las tenías al día' : r.songs === 1 ? '1 canción importada' : r.songs ? `${r.songs} canciones importadas` : 'Servicio importado'); app.nav(bundle.setlists[0] ? `/set/${bundle.setlists[0].id}` : bundle.songs[0] ? `/song/${bundle.songs[0].id}` : '/'); } }, 'Importar'))));
   } catch { page.append(h('div', { class: 'cn-empty' }, 'El enlace no es válido o está incompleto.', h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Ir a las canciones'))); }
   return box;
 }

@@ -33,9 +33,24 @@ const LISTS = { song: 'songs', setlist: 'setlists', score: 'scores' };
 const isLocalOnly = (tipo, x) => tipo === 'song' && (x.tags || []).includes('ejemplo');
 /** Canción recién creada en la que nadie alcanzó a escribir nada. */
 export const enBlanco = (s) => ![s.title, s.artist, s.link, s.notes, ...(s.sections || []).map((x) => x.text)].some((t) => (t || '').trim()) && !s.videos?.length;
+/**
+ * Cada canción de un servicio necesita su id: de él cuelgan la cejilla, el tono y el modo en vivo.
+ * A las que llegan sin él se les calcula uno a partir de la canción, para que todos los teléfonos lleguen al mismo.
+ */
+export function ponerIds(items) {
+  const usados = new Set(items.map((x) => x.id).filter(Boolean));
+  for (const x of items) {
+    if (x.id) continue;
+    let id = `c-${x.songId}`; for (let n = 2; usados.has(id); n++) id = `c-${x.songId}-${n}`;
+    usados.add(id); x.id = id;
+  }
+  return items;
+}
 const VALID = {
-  song: (d) => typeof d.title === 'string' && Array.isArray(d.sections) && Array.isArray(d.arrangements),
-  setlist: (d) => Array.isArray(d.items),
+  // Un dato dañado en la base no puede dejar en blanco la app de todos: se ignora.
+  song: (d) => typeof d.title === 'string' && Array.isArray(d.sections) && d.sections.every((x) => x?.id && typeof x.name === 'string' && typeof x.text === 'string')
+    && Array.isArray(d.arrangements) && d.arrangements.length > 0 && d.arrangements.every((a) => a?.id && Array.isArray(a.order) && a.order.every(Boolean)) && (d.tags == null || Array.isArray(d.tags)),
+  setlist: (d) => Array.isArray(d.items) && d.items.every((x) => x && typeof x === 'object') && (d.date == null || typeof d.date === 'string'),
   // la ruta del archivo nunca puede salirse de su carpeta
   score: (d) => typeof d.title === 'string' && /^[\w-]+\.(pdf|jpg|png)$/.test(d.path),
 };
@@ -126,6 +141,8 @@ export class Store {
     this._t = null;
     this.ready = Promise.resolve(adapter.load()).then((d) => {
       if (d && d.songs) this.db = { ...empty(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) }, sync: { ...empty().sync, ...(d.sync || {}) } };
+      this.db.setlists.forEach((l) => { if (Array.isArray(l.items)) ponerIds(l.items); if (l.quitados) delete l.quitados.undefined; });
+      if (this.db.settings.cejillas) delete this.db.settings.cejillas.undefined;
       // La versión anterior saltaba las partituras: se baja todo de nuevo una vez.
       if (d && d.songs && d.sync?.v !== 2) { this.db.sync.cursor = 0; this.db.sync.v = 2; }
       this.emit();
@@ -192,9 +209,9 @@ export class Store {
   setlist(id) { return this.db.setlists.find((l) => l.id === id) || null; }
   newSetlist(partial = {}) {
     const l = { id: uid(), name: '', date: localISO(), time: '', place: '', notes: '', items: [], team: [], createdAt: Date.now(), updatedAt: Date.now(), ...partial };
-    this.db.setlists.push(l); this._persist(); return l;
+    ponerIds(l.items); this.db.setlists.push(l); this._persist(); return l;
   }
-  saveSetlist(l) { l.updatedAt = stamp(l.updatedAt); delete this.db.deleted[`setlist:${l.id}`]; const i = this.db.setlists.findIndex((x) => x.id === l.id); if (i >= 0) this.db.setlists[i] = l; else this.db.setlists.push(l); this._persist(); return l; }
+  saveSetlist(l) { ponerIds(l.items); l.updatedAt = stamp(l.updatedAt); delete this.db.deleted[`setlist:${l.id}`]; const i = this.db.setlists.findIndex((x) => x.id === l.id); if (i >= 0) this.db.setlists[i] = l; else this.db.setlists.push(l); this._persist(); return l; }
   removeSetlist(id) {
     const gone = this.setlist(id);
     if (!gone) return;
@@ -242,7 +259,7 @@ export class Store {
     const conId = (x) => lista((Array.isArray(x) ? x : []).map((y) => (y && typeof y === 'object' && !y.id ? { ...y, id: uid() } : y)));
     b = { ...b, people: lista(b.people), scores: lista(b.scores),
       songs: lista(b.songs).filter((s) => typeof s.title === 'string').map((s) => blankSong({ ...s, sections: conId(s.sections).map((x) => ({ ...x, name: x.name || '', text: x.text || '' })), arrangements: conId(s.arrangements).map((a) => ({ ...a, order: Array.isArray(a.order) ? a.order : [] })), tags: Array.isArray(s.tags) ? s.tags : [], key: keyInfo(s.key) ? s.key : 'G', updatedAt: s.updatedAt || Date.now() })),
-      setlists: lista(b.setlists).map((l) => ({ name: '', date: localISO(), time: '', place: '', notes: '', team: [], ...l, items: lista(l.items), updatedAt: l.updatedAt || Date.now() })) };
+      setlists: lista(b.setlists).map((l) => ({ name: '', date: localISO(), time: '', place: '', notes: '', team: [], ...l, items: ponerIds((Array.isArray(l.items) ? l.items : []).filter((x) => x && typeof x === 'object')), updatedAt: l.updatedAt || Date.now() })) };
     if (mode === 'replace') { this.db.songs = []; this.db.setlists = []; this.db.scores = []; this.db.people = []; }
     const merge = (list, incoming, key) => {
       for (const it of incoming || []) {
@@ -323,6 +340,7 @@ export class Store {
       const name = LISTS[r.tipo];
       if (!name) continue;
       const k = `${r.tipo}:${r.id}`;
+      if (r.tipo === 'setlist' && !r.deleted && isValid(r.tipo, r.data)) { ponerIds(r.data.items); if (r.data.quitados) delete r.data.quitados.undefined; }
       const list = this.db[name];
       const i = list.findIndex((x) => x.id === r.id);
       const mine = i >= 0 ? list[i].updatedAt || 0 : this.db.deleted[k] || 0;
@@ -348,7 +366,7 @@ export class Store {
             if (difiere(junto, next)) junto.updatedAt = stamp(r.updated_at); // hay algo que la base no tiene
             next = junto;
           }
-          if (r.tipo === 'setlist') next.team = (i >= 0 && list[i].team) || [];
+          if (r.tipo === 'setlist') { next.team = (i >= 0 && list[i].team) || []; next.date ??= ''; }
           if (i >= 0) fundir(list[i], next); else list.push(next);
           claves.add(k);
         }

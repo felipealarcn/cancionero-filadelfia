@@ -230,3 +230,10 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 22/12/2026 (versión 3.32)
 - Presentar: en la última canción el botón dice «Listo» y vuelve al servicio, en vez de quedar apagado.
 - Canción sin acordes: el menú dice «Copiar la letra».
+
+## Hecho el 22/12/2026 (versión 3.33)
+- **Error grave:** las canciones del Culto de Navidad llegaron a la base sin id, así que compartían cejilla y tono de prueba, y en vivo todos iban a la primera. Ahora cada teléfono les calcula el mismo id (`ponerIds`).
+- Presentar: el zoom con dos dedos y el gesto de volver del teléfono ya no cambian de canción.
+- Copiar y compartir: cancelar no copia; si el teléfono no deja copiar, muestra el texto. El texto de una canción lleva título, autor, tono y cejilla.
+- Avance automático: si ya estabas al final, parte de nuevo.
+- Un dato dañado en la base compartida se ignora en vez de romper las pantallas. Equipo en orden alfabético.

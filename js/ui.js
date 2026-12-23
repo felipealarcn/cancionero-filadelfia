@@ -146,6 +146,18 @@ export async function copyText(text) {
   }
 }
 
+/** Copia y avisa; si el teléfono no deja (a Safari le pasa), muestra el texto para copiarlo a mano. */
+export async function copiar(app, text, aviso) {
+  if (await copyText(text)) { app.toast(aviso); return; }
+  const t = h('textarea', { rows: 8, readonly: true, value: text, onfocus: () => t.select() });
+  sheet(app.root, { title: 'Copia el texto', content: h('div', { class: 'cn-stack' }, field('Mantenlo presionado y elige Copiar', t)) });
+}
+/** Menú de compartir del teléfono; si no hay, copia. Cancelar el menú no copia nada. */
+export async function compartir(app, datos, aviso) {
+  if (navigator.share) { try { await navigator.share(datos); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  await copiar(app, datos.text || datos.url, aviso);
+}
+
 export const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 export const fmtDate = (iso) => {
   if (!iso) return '';

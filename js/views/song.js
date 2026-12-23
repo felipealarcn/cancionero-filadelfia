@@ -1,6 +1,6 @@
 import { esperando } from './library.js';
 import { direccion } from '../mudanza.js';
-import { h, icon, iconBtn, sheet, segmented, toggle, copyText, download, field, despierta } from '../ui.js';
+import { h, icon, iconBtn, sheet, segmented, toggle, copiar, compartir, download, field, despierta } from '../ui.js';
 import { buildChart, renderChart } from '../chart.js';
 import { resolveArr, knowsKey, setSongKey } from '../store.js';
 import { exportChordPro, toPlainChart } from '../chordpro.js';
@@ -173,6 +173,7 @@ export function songView(app, id, ctx = {}) {
     scrollBtn.classList.toggle('on', scrolling);
     cancelAnimationFrame(raf);
     if (!scrolling) return;
+    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) scroller.scrollTop = 0; // ya estaba al final: parte de nuevo
     pos0 = scroller.scrollTop; last = performance.now();
     const loop = (t) => {
       const dt = (t - last) / 1000; last = t;
@@ -204,7 +205,7 @@ export function songView(app, id, ctx = {}) {
         guardarTono(); render();
       } }, 'Guardar tono para todos');
       body.append(
-        h('p', { class: 'cn-muted' }, `Original en ${formatKey(song.key, s.notation)}. Tocas en ${formatKey(key, s.notation)}${capo ? ` con cejilla ${capo} (formas en ${formatKey(shapes, s.notation)})` : ''}.`),
+        h('p', { class: 'cn-muted' }, `${knowsKey(song) ? `Original en ${formatKey(song.key, s.notation)}. ` : ''}Tocas en ${formatKey(key, s.notation)}${capo ? ` con cejilla ${capo} (formas en ${formatKey(shapes, s.notation)})` : ''}.`),
         grid, capoRow,
         h('div', {}, h('b', {}, `Escala de ${formatKey(key, s.notation)}`), h('p', { class: 'cn-muted' }, scaleNotes(key, s.notation).join(' · ')), scale),
         save);
@@ -285,22 +286,24 @@ export function songView(app, id, ctx = {}) {
         menu('nota', 'Mi nota para esta canción', () => openNota()),
         menu('book', 'Agregar partitura', () => addScoreSheet(app, { songId: song.id })),
         menu('cal', 'Añadir a un servicio', () => addToSetlistSheet(app, song.id)),
-        menu('texto', tieneAcordes(song) ? 'Copiar con acordes (texto)' : 'Copiar la letra', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copyText(toPlainChart(c)); app.toast('Copiada'); }),
+        menu('texto', tieneAcordes(song) ? 'Copiar con acordes (texto)' : 'Copiar la letra', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copiar(app, `*${song.title || 'Sin título'}*\n${[song.artist, detalle()].filter(Boolean).join(' · ')}`.trim() + `\n\n${toPlainChart(c)}`, 'Copiada'); }),
         menu('print', 'Imprimir o guardar PDF', () => imprimir()),
         menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
-        menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = direccion() + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: song.title, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
+        menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: song.title, url }, 'Enlace copiado'); }),
         menu('copy', 'Duplicar', () => { const c = store.duplicateSong(song.id); app.nav(`/song/${c.id}`); }),
         menu('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar canción', text: `Se eliminará «${song.title}» de la app y de los servicios.`, ok: 'Eliminar', danger: true })) { store.removeSong(song.id); app.nav('/'); } }, true)),
     });
     function menu(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   }
 
-  /** La hoja sale como se está viendo: mismo tono y cejilla. */
+  /** «Tono G · Cejilla 2 · 72 bpm»: lo que se está viendo, para la hoja impresa y el texto copiado. */
+  function detalle() {
+    const con = tieneAcordes(song), bpm = arr.bpm || song.bpm;
+    return [con && (knowsKey(song) || !mismo(key, deTodos())) && `Tono ${formatKey(key, notation())}`, capo && `Cejilla ${capo}`, con && bpm && `${bpm} bpm`].filter(Boolean).join(' · ');
+  }
   function imprimir() {
-    const conTono = tieneAcordes(song) && (knowsKey(song) || !mismo(key, deTodos()));
-    const bpm = arr.bpm || song.bpm;
     printSet(app, { sola: true, name: song.title || 'Sin título', items: [{ songId: song.id, arrId: arr.id, key, capo }],
-      sub: [song.artist, conTono && `Tono ${formatKey(key, notation())}`, capo && `Cejilla ${capo}`, tieneAcordes(song) && bpm && `${bpm} bpm`].filter(Boolean).join(' · ') });
+      sub: [song.artist, detalle()].filter(Boolean).join(' · ') });
   }
 
   // ---- Modo presentar (en un servicio)
@@ -369,7 +372,7 @@ export function songView(app, id, ctx = {}) {
   const onKey = (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (root.querySelector('.cn-sheet') || (e.key === ' ' && e.target.closest?.('button, a'))) return;
-    if (e.ctrlKey || e.metaKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key === 'ArrowDown' ? 'PageDown' : e.key === 'ArrowUp' ? 'PageUp' : e.key; // muchos pedales mandan flechas
     if (ctx.setlist && (e.key === 'ArrowRight')) { e.preventDefault(); go(1); }
     else if (ctx.setlist && (e.key === 'ArrowLeft')) { e.preventDefault(); go(-1); }
@@ -380,12 +383,15 @@ export function songView(app, id, ctx = {}) {
     else if (e.key === ' ') { e.preventDefault(); toggleScroll(); }
   };
   document.addEventListener('keydown', onKey);
-  let sx = 0, sy = 0;
+  let sx = 0, sy = 0, vale = false;
   if (ctx.setlist) {
-    scroller.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    scroller.addEventListener('touchstart', (e) => {
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      vale = e.touches.length === 1 && sx > 24 && sx < innerWidth - 24; // ni zoom con dos dedos ni el gesto de volver del teléfono
+    }, { passive: true });
     scroller.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) > 90 && Math.abs(dy) < 50) go(dx < 0 ? 1 : -1);
+      if (vale && Math.abs(dx) > 90 && Math.abs(dy) < 50) go(dx < 0 ? 1 : -1);
     }, { passive: true });
   }
   despierta(app);

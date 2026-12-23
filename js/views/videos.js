@@ -1,5 +1,5 @@
 // Videos para ensayar: los de cada canción y la pantalla «Para ensayar» de un servicio, con reproductor.
-import { h, icon, iconBtn, sheet, field, fmtDate, copyText } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, fmtDate, compartir } from '../ui.js';
 import { resolveArr, knowsKey } from '../store.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { PARTES, parte, idYouTube, videosDe, videoPara, agregarVideo, quitarVideo, urlLista, urlBuscar, tituloDe } from '../videos.js';
@@ -165,8 +165,7 @@ export function ensayarView(app, setlistId) {
 
   function compartir(l) {
     const enviar = async (texto) => {
-      if (navigator.share) { try { await navigator.share({ title: `Para ensayar: ${l.name || 'Servicio'}`, text: texto }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-      app.toast((await copyText(texto)) ? 'Texto copiado: pégalo en WhatsApp' : 'No se pudo copiar');
+      await compartir(app, { title: `Para ensayar: ${l.name || 'Servicio'}`, text: texto }, 'Texto copiado: pégalo en WhatsApp');
     };
     const cabeza = [`*Para ensayar: ${l.name || 'Servicio'}*`, fmtDate(l.date)].filter(Boolean);
     const linea = (p) => `${p.nombre}: ${urlLista(videosPara(l, p.id))}`;

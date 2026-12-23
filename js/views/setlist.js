@@ -1,5 +1,5 @@
 import { direccion } from '../mudanza.js';
-import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, copyText, norm } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, norm } from '../ui.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
 import { resolveArr, encodeShare, knowsKey, quitarItems } from '../store.js';
 import { liveSheet, liveLabel } from './envivo.js';
@@ -14,6 +14,7 @@ import { buildChart, renderChart } from '../chart.js';
 export const ROLES = ['Voz principal', 'Coros', 'Guitarra', 'Bajo', 'Teclado', 'Batería', 'Sonido', 'Proyección', 'Otro'];
 const STATUS = { pending: ['Pendiente'], yes: ['Confirmó'], no: ['No puede'] };
 const todayISO = () => localISO();
+const porNombre = (l) => [...l].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
 
 const itemKey = (song, item) => item.key || resolveArr(song, item.arrId).key || song.key;
 
@@ -33,10 +34,7 @@ export function setlistText(app, l) {
   return lines.filter((x, i) => x || i > 1).join('\n');
 }
 
-async function shareText(app, text, title) {
-  if (navigator.share) { try { await navigator.share({ title, text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  await copyText(text); app.toast('Texto copiado');
-}
+const shareText = (app, text, title) => compartir(app, { title, text }, 'Texto copiado');
 
 // ---------------- Lista de servicios
 export function setlistsView(app) {
@@ -226,7 +224,7 @@ export function setlistView(app, id) {
     const s = sheet(app.root, { title: 'Agregar músico', content: body2 });
     const draw2 = () => {
       body2.innerHTML = '';
-      store.people().filter((p) => !l.team.some((t) => t.pid === p.id)).forEach((p) => body2.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.team.push({ pid: p.id, role: p.role, status: 'pending' }); store.saveSetlist(l); s.close(); draw(); } }, icon('user'), h('div', {}, h('b', {}, p.name), h('small', {}, p.role)))));
+      porNombre(store.people()).filter((p) => !l.team.some((t) => t.pid === p.id)).forEach((p) => body2.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.team.push({ pid: p.id, role: p.role, status: 'pending' }); store.saveSetlist(l); s.close(); draw(); } }, icon('user'), h('div', {}, h('b', {}, p.name), h('small', {}, p.role)))));
       body2.append(h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); personSheet(app, null, (p) => { l.team.push({ pid: p.id, role: p.role, status: 'pending' }); store.saveSetlist(l); draw(); }); } }, icon('plus'), h('b', {}, 'Nuevo músico')));
     };
     draw2();
@@ -235,7 +233,7 @@ export function setlistView(app, id) {
   const menu = () => {
     const s = sheet(app.root, { title: l.name, content: h('div', { class: 'cn-list' },
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
-      row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = direccion() + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: l.name, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
+      row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: l.name, url }, 'Enlace copiado'); }),
       row('print', 'Imprimir o guardar PDF', () => printSet(app, l)),
       row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name}».`, ok: 'Eliminar', danger: true })) { store.removeSetlist(l.id); app.nav('/sets'); } }, true)) });
@@ -281,7 +279,7 @@ export function teamView(app) {
   function draw() {
     list.innerHTML = '';
     if (!store.people().length) list.append(h('div', { class: 'cn-empty' }, icon('users', 40), h('h3', {}, 'Tu equipo'), h('p', {}, 'Agrega a los músicos y cantantes para convocarlos a cada servicio.'), h('button', { class: 'cn-btn primary', onclick: () => personSheet(app, null) }, 'Agregar músico')));
-    store.people().forEach((p) => list.append(h('div', { class: 'cn-songrow' }, h('button', { class: 'cn-itemmain', onclick: () => personSheet(app, p) }, h('b', {}, p.name), h('small', {}, [p.role, p.phone].filter(Boolean).join(' · '))),
+    porNombre(store.people()).forEach((p) => list.append(h('div', { class: 'cn-songrow' }, h('button', { class: 'cn-itemmain', onclick: () => personSheet(app, p) }, h('b', {}, p.name), h('small', {}, [p.role, p.phone].filter(Boolean).join(' · '))),
       iconBtn('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar músico', text: `Se quitará a ${p.name} del equipo y de los servicios.`, ok: 'Eliminar', danger: true })) store.removePerson(p.id); }, 'suave'))));
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Equipo', 'Músicos y cantantes', iconBtn('plus', 'Agregar músico', () => personSheet(app, null))), h('div', { class: 'cn-scroll' }, list));
