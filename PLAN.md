@@ -134,3 +134,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.3)
 - Menús compactos sin líneas y con un icono distinto por acción; confirmaciones con dos botones iguales; en el editor los «+» van en una columna a la derecha; «No puede» en una línea en tablet.
+
+## Hecho el 22/12/2026 (versión 3.4)
+- En la portada el título grande se va con la lista; al bajar quedan la barra con «Alabanza y Adoración» y el buscador. El próximo servicio en dos líneas cortas.

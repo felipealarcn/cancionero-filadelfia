@@ -9,8 +9,8 @@ import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra } from '../hist
 
 const MARK = (n = 26) => h('img', { class: 'cn-mark', src: new URL('../../icons/icon-v2.svg', import.meta.url).href, width: n, height: n, alt: '' });
 
-export function brandHeader(title, sub, actions, antes) {
-  return h('header', { class: 'cn-top home' + (antes ? ' marca' : '') }, antes ? [MARK(), h('div', { class: 'cn-iglesia' }, 'Iglesia Bautista Filadelfia')] : null, h('div', { class: 'cn-titlewrap' }, antes ? h('div', { class: 'cn-antes' }, antes) : null, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
+export function brandHeader(title, sub, actions) {
+  return h('header', { class: 'cn-top home' }, h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
 }
 
 /** Día y mes en grande; el lector de pantalla usa la fecha escrita al lado. */
@@ -37,7 +37,8 @@ export function libraryView(app) {
     nextBox.append(h('a', { class: 'cn-next', href: `#/set/${next.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${next.id}`); } },
       fechaGrande(next.date),
       h('div', { class: 'cn-songinfo' }, h('small', {}, 'Próximo servicio'), h('b', {}, next.name || 'Servicio'),
-        h('small', {}, [fmtDate(next.date).split(',')[0], next.time, `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),
+        h('small', {}, [fmtDate(next.date).split(',')[0], next.time].filter(Boolean).join(' · ')),
+        h('small', {}, [`${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),
       icon('chevR', 18)));
   }
 
@@ -77,9 +78,13 @@ export function libraryView(app) {
       knowsKey(s) ? h('span', { class: 'cn-keybadge' }, formatKey(s.key, n)) : h('span', { class: 'cn-keybadge none', title: 'Falta el tono' }, '–'))));
   }
 
-  const view = h('div', { class: 'cn-view' },
-    brandHeader('Alabanza y Adoración', 'Iglesia Bautista Filadelfia', [iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => newSongSheet(app))], 'Ministerio de'),
-    h('div', { class: 'cn-scroll' }, nextBox, h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list));
+  // El título grande se va con la lista; al bajar, su nombre queda en la barra y el buscador, a mano.
+  const barra = h('div', { class: 'cn-iglesia' }, h('span', {}, 'Iglesia Bautista Filadelfia'), h('span', { 'aria-hidden': 'true' }, 'Alabanza y Adoración'));
+  const top = h('header', { class: 'cn-top marca' }, MARK(), barra, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => newSongSheet(app)));
+  const titulo = h('h1', { class: 'cn-portada' }, h('span', {}, 'Ministerio de'), ' Alabanza y Adoración');
+  const scroller = h('div', { class: 'cn-scroll' }, titulo, nextBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
+  scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
+  const view = h('div', { class: 'cn-view' }, top, scroller);
   draw();
   app.onCleanup(store.on(draw));
   return view;
