@@ -35,7 +35,7 @@ export function editorView(app, id, startTab) {
   function drawTabs() { tabs.innerHTML = ''; TABS.forEach(([k, l]) => tabs.append(h('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; render(); } }, l))); }
 
   const top = h('header', { class: 'cn-top' }, iconBtn('back', 'Listo', () => finish()),
-    h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Editar canción'), h('div', { class: 'cn-sub', id: 'savedmsg' }, 'Se guarda solo')),
+    h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, song.title ? 'Editar canción' : 'Canción nueva'), h('div', { class: 'cn-sub', id: 'savedmsg' }, 'Se guarda solo')),
     h('button', { class: 'cn-btn primary sm', onclick: () => finish() }, 'Listo'));
 
   function finish() {

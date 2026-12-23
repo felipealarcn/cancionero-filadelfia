@@ -7,7 +7,7 @@ import { exportChordPro, toPlainChart } from '../chordpro.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, transposeKey, formatKey, diatonic, scaleNotes } from '../chords.js';
 import { TapTempo } from '../audio.js';
 import { encodeShare } from '../store.js';
-import { addToSetlistSheet } from './setlist.js';
+import { addToSetlistSheet, printSet } from './setlist.js';
 import { addScoreSheet } from './scores.js';
 import { descargarTodas } from '../partituras.js';
 import { chordSheet } from './acorde.js';
@@ -286,12 +286,21 @@ export function songView(app, id, ctx = {}) {
         menu('book', 'Agregar partitura', () => addScoreSheet(app, { songId: song.id })),
         menu('cal', 'Añadir a un servicio', () => addToSetlistSheet(app, song.id)),
         menu('texto', 'Copiar con acordes (texto)', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copyText(toPlainChart(c)); app.toast('Copiada'); }),
+        menu('print', 'Imprimir o guardar PDF', () => imprimir()),
         menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
         menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = direccion() + '#/import/' + code; if (navigator.share) { try { await navigator.share({ title: song.title, url }); return; } catch {} } await copyText(url); app.toast('Enlace copiado'); }),
         menu('copy', 'Duplicar', () => { const c = store.duplicateSong(song.id); app.nav(`/song/${c.id}`); }),
         menu('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar canción', text: `Se eliminará «${song.title}» de la app y de los servicios.`, ok: 'Eliminar', danger: true })) { store.removeSong(song.id); app.nav('/'); } }, true)),
     });
     function menu(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
+  }
+
+  /** La hoja sale como se está viendo: mismo tono y cejilla. */
+  function imprimir() {
+    const conTono = tieneAcordes(song) && (knowsKey(song) || !mismo(key, deTodos()));
+    const bpm = arr.bpm || song.bpm;
+    printSet(app, { sola: true, name: song.title || 'Sin título', items: [{ songId: song.id, arrId: arr.id, key, capo }],
+      sub: [song.artist, conTono && `Tono ${formatKey(key, notation())}`, capo && `Cejilla ${capo}`, tieneAcordes(song) && bpm && `${bpm} bpm`].filter(Boolean).join(' · ') });
   }
 
   // ---- Modo presentar (en un servicio)

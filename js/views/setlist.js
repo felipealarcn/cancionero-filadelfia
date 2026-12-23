@@ -252,14 +252,15 @@ export function setlistView(app, id) {
   return view;
 }
 
+/** l: un servicio, o { name, sub, sola, items } para imprimir una canción suelta (el nombre va arriba, junto al logo). */
 export function printSet(app, l) {
   const { store } = app; const n = store.settings().notation;
   document.querySelectorAll('.cn-print').forEach((x) => x.remove());
-  const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../assets/ministerio.svg', import.meta.url).href, height: 34, alt: 'Filadelfia, Ministerio de Alabanza' }), h('div', {}, h('h1', {}, l.name), h('p', {}, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
+  const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../assets/ministerio.svg', import.meta.url).href, height: 34, alt: 'Filadelfia, Ministerio de Alabanza' }), h('div', {}, h('h1', {}, l.name), h('p', {}, l.sola ? l.sub : [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
     const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });
-    box.append(h('article', { class: 'cn-print-song' }, h('h2', {}, s.title, h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
+    box.append(h('article', { class: 'cn-print-song' }, l.sola ? null : h('h2', {}, s.title, h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
   });
   document.body.append(box); document.documentElement.classList.add('cn-printing');
   const done = () => { box.remove(); document.documentElement.classList.remove('cn-printing'); window.removeEventListener('afterprint', done); };

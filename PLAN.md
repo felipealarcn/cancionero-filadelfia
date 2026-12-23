@@ -192,3 +192,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.21)
 - Ajustes: controles alineados al borde derecho y hora en formato de 24 horas; ícono de impresora en «Imprimir o guardar PDF».
+
+## Hecho el 22/12/2026 (versión 3.22)
+- «Imprimir o guardar PDF» también en cada canción, con el tono y la cejilla que se están viendo.
+- Al crear una canción, el editor dice «Canción nueva».
