@@ -186,3 +186,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Primera vez que se abre: «Bajando las canciones…» en vez de «Todavía no hay canciones»; igual en servicios, partituras y enlaces compartidos.
 - Hoja impresa en dos columnas con letra más grande (18 px).
 - Los enlaces que se comparten desde la dirección anterior llevan a la nueva.
+
+## Hecho el 22/12/2026 (versión 3.20)
+- Aviso «Instala la app» con los pasos para iPhone y Android; solo en el navegador del teléfono, se cierra para siempre.

@@ -29,13 +29,13 @@ export function pasteSheet(app) {
 }
 
 export async function importFiles(app, files) {
-  let songs = 0, other = 0; const malos = [];
+  let songs = 0, other = 0, notas = 0; const malos = [];
   for (const f of files) {
     const text = await f.text();
     const name = f.name.replace(/\.[^.]+$/, '');
     try {
       if (/\.json$/i.test(f.name)) {
-        const r = app.store.importBundle(JSON.parse(text), 'merge'); songs += r.songs; other += r.setlists + r.people;
+        const r = app.store.importBundle(JSON.parse(text), 'merge'); songs += r.songs; other += r.setlists + r.people; notas += r.notas || 0;
       } else if (/\.(cho|chordpro|pro|crd|chopro)$/i.test(f.name) || /\{\s*(title|t)\s*:/i.test(text)) {
         const r = importChordPro(text);
         const song = blankSong({ title: r.meta.title || name, artist: r.meta.artist || '', key: r.meta.key || 'G', bpm: r.meta.bpm || 72, time: r.meta.time || '4/4', sections: r.sections });
@@ -44,7 +44,7 @@ export async function importFiles(app, files) {
       } else { createFromText(app, name, text); songs++; }
     } catch (e) { malos.push(f.name); }
   }
-  const partes = [songs ? `${songs} ${songs === 1 ? 'canción importada' : 'canciones importadas'}` : '', other ? `${other} servicios o músicos importados` : '', malos.length ? `No pude leer: ${malos.join(', ')}` : ''].filter(Boolean);
+  const partes = [songs ? `${songs} ${songs === 1 ? 'canción importada' : 'canciones importadas'}` : '', other ? `${other} ${other === 1 ? 'servicio o músico importado' : 'servicios o músicos importados'}` : '', notas ? `${notas} ${notas === 1 ? 'nota personal' : 'notas personales'}` : '', malos.length ? `No pude leer: ${malos.join(', ')}` : ''].filter(Boolean);
   app.toast(partes.join(' · ') || 'No había nada nuevo que importar');
   return songs;
 }

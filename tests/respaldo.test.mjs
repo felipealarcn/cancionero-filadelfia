@@ -7,7 +7,7 @@ test('el respaldo lleva músicos y notas personales, sin pisar las que ya hay', 
   a.savePerson({ id: 'p1', name: 'Ana de prueba', role: 'Voz' });
   a.setSetting('misNotas', { c1: 'entro en el coro', c2: 'suave' });
   b.setSetting('misNotas', { c2: 'mía' });
-  b.importBundle(JSON.parse(JSON.stringify(a.exportAll())));
+  assert.equal(b.importBundle(JSON.parse(JSON.stringify(a.exportAll()))).notas, 1);
   assert.equal(b.person('p1').name, 'Ana de prueba');
   assert.deepEqual(b.settings().misNotas, { c1: 'entro en el coro', c2: 'mía' });
 });

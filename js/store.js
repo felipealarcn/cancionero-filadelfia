@@ -271,7 +271,9 @@ export class Store {
     merge(this.db.people, b.people, 'people');
     // Notas personales: vuelven del respaldo, sin pisar las que ya hay en este teléfono.
     const notas = Object.entries(b.misNotas && typeof b.misNotas === 'object' ? b.misNotas : {}).filter(([, t]) => typeof t === 'string');
-    if (notas.length) this.db.settings.misNotas = { ...Object.fromEntries(notas), ...this.db.settings.misNotas };
+    const mias = this.db.settings.misNotas || {};
+    res.notas = notas.filter(([k]) => !(k in mias)).length;
+    if (notas.length) this.db.settings.misNotas = { ...Object.fromEntries(notas), ...mias };
     this._persist();
     return res;
   }

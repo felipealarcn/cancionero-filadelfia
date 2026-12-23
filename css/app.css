@@ -683,3 +683,4 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-bajando i { display: block; height: 73px; border-bottom: 1px solid var(--line); position: relative; }
 .cn-bajando i::before, .cn-bajando i::after { content: ''; position: absolute; left: 0; height: 12px; border-radius: 6px; background: var(--soft); }
 .cn-bajando i::before { top: 20px; width: 46%; } .cn-bajando i::after { top: 42px; width: 30%; } .cn-bajando i:nth-of-type(2n)::before { width: 58%; }
+.cn-instalar { padding: 6px 8px 6px 20px; cursor: default; } .cn-instalar .cn-itemmain { flex: 1; min-width: 0; padding: 8px 0; }
