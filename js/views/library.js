@@ -1,3 +1,4 @@
+import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { h, icon, iconBtn, norm, fmtDate } from '../ui.js';
 import { formatKey } from '../chords.js';
 import { newSongSheet } from './import.js';
@@ -7,7 +8,7 @@ import { afinadorSheet } from './afinador.js';
 import { knowsKey } from '../store.js';
 import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra } from '../historial.js';
 
-const MARK = (n = 26) => h('img', { class: 'cn-mark', src: new URL('../../icons/icon-v2.svg', import.meta.url).href, width: n, height: n, alt: '' });
+const LOGO = () => h('img', { class: 'cn-logo', src: new URL('../../assets/ministerio.svg', import.meta.url).href, alt: 'Filadelfia, Ministerio de Alabanza' });
 
 export function brandHeader(title, sub, actions) {
   return h('header', { class: 'cn-top home' }, h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, title), sub ? h('div', { class: 'cn-sub' }, sub) : null), actions);
@@ -79,10 +80,10 @@ export function libraryView(app) {
   }
 
   // El título grande se va con la lista; al bajar, su nombre queda en la barra y el buscador, a mano.
-  const barra = h('div', { class: 'cn-iglesia' }, h('span', {}, 'Iglesia Bautista Filadelfia'), h('span', { 'aria-hidden': 'true' }, 'Alabanza y Adoración'));
-  const top = h('header', { class: 'cn-top marca' }, MARK(), barra, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => newSongSheet(app)));
-  const titulo = h('h1', { class: 'cn-portada' }, h('span', {}, 'Ministerio de'), ' Alabanza y Adoración');
-  const scroller = h('div', { class: 'cn-scroll' }, titulo, nextBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
+  const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, 'Alabanza y Adoración'));
+  const top = h('header', { class: 'cn-top marca' }, barra, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => newSongSheet(app)));
+  const titulo = h('h1', { class: 'cn-portada' }, 'Alabanza y Adoración');
+  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : null, nextBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
   const view = h('div', { class: 'cn-view' }, top, scroller);
   draw();

@@ -3,6 +3,9 @@
 Cancionero para el equipo de alabanza: canciones con acordes, versiones "cómo la cantamos", servicios con equipo, escalas, metrónomo y pads.
 App web instalable (PWA), sin build ni dependencias.
 
+## Dónde está
+App: https://iglesia-filadelfia.github.io/cancionero-filadelfia/ · Código: https://github.com/iglesia-filadelfia/cancionero-filadelfia
+
 ## Probarla
 Necesita servirse por http (los módulos no cargan con doble clic):
 
@@ -18,7 +21,7 @@ Subir el número de `CACHE` en `sw.js` (y agregar ahí los archivos nuevos) ante
 sin cambiar ese número, los teléfonos no se enteran de la versión nueva. En localhost no se usa lo guardado.
 
 ## Marca
-Logo propio (vino #5b1a2b + crema #f6e3d8: una "C" con una nota), distinto al de la iglesia a propósito. `assets/fuente/generar-logo.py` lo regenera en SVG; el logo de Filadelfia aparece solo en Ajustes > Acerca de y en la hoja impresa del servicio.
+Logo oficial del Ministerio de Alabanza (`assets/ministerio.svg`: cruz azul #194F90, corazón gris plata #8C98A4), en la portada, en Ajustes y en la hoja impresa. El ícono es su cruz sobre blanco: `assets/fuente/generar-logo.py`. Para cambiarlo hay que subir el número del archivo (v3 → v4): Safari guarda el ícono por nombre.
 
 ## Estructura
 - `js/chords.js` acordes (C D E y Do Re Mi), transposición, grados y escalas.

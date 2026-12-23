@@ -217,7 +217,7 @@ export class Store {
   setSetting(k, v) { this.db.settings[k] = v; this._persist(); }
 
   // Respaldo / compartir
-  exportAll() { return { kind: 'cancionero', v: DB_VERSION, exportedAt: new Date().toISOString(), songs: this.db.songs, setlists: this.db.setlists, scores: this.db.scores, people: this.db.people }; }
+  exportAll() { return { kind: 'cancionero', v: DB_VERSION, exportedAt: new Date().toISOString(), songs: this.db.songs, setlists: this.db.setlists, scores: this.db.scores, people: this.db.people, misNotas: this.db.settings.misNotas || {} }; }
   exportSong(id) { const s = this.song(id); return { kind: 'cancionero', v: DB_VERSION, songs: s ? [s] : [], setlists: [], people: [] }; }
   exportSetlist(id) {
     const l = this.setlist(id);
@@ -269,6 +269,9 @@ export class Store {
     }
     merge(this.db.scores, (b.scores || []).filter((p) => isValid('score', p)), 'scores');
     merge(this.db.people, b.people, 'people');
+    // Notas personales: vuelven del respaldo, sin pisar las que ya hay en este teléfono.
+    const notas = Object.entries(b.misNotas && typeof b.misNotas === 'object' ? b.misNotas : {}).filter(([, t]) => typeof t === 'string');
+    if (notas.length) this.db.settings.misNotas = { ...Object.fromEntries(notas), ...this.db.settings.misNotas };
     this._persist();
     return res;
   }

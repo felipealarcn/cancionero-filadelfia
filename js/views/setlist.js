@@ -253,7 +253,7 @@ export function setlistView(app, id) {
 export function printSet(app, l) {
   const { store } = app; const n = store.settings().notation;
   document.querySelectorAll('.cn-print').forEach((x) => x.remove());
-  const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../assets/logo.svg', import.meta.url).href, height: 34, alt: 'Iglesia Bautista Filadelfia' }), h('div', {}, h('h1', {}, l.name), h('p', {}, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
+  const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../assets/ministerio.svg', import.meta.url).href, height: 34, alt: 'Filadelfia, Ministerio de Alabanza' }), h('div', {}, h('h1', {}, l.name), h('p', {}, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
     const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });

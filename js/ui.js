@@ -128,6 +128,11 @@ export function toggle(label, value, onChange) {
 }
 
 export function download(filename, text, type = 'text/plain') {
+  // En iPhone, la app instalada no siempre baja archivos: ahí se guarda con el menú de compartir (Guardar en Archivos).
+  if (/iPhone|iPad/.test(navigator.userAgent)) {
+    const file = new File([text], filename, { type });
+    if (navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
+  }
   const url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
   const a = h('a', { href: url, download: filename });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
