@@ -185,6 +185,9 @@ export class Store {
   }
   flush() { clearTimeout(this._t); try { this.adapter.save(this.db); this.fallo = false; } catch (e) { console.error('No se pudo guardar', e); if (!this.fallo) { this.fallo = true; this.onFallo?.(); } } }
 
+  /** Marca un cambio en el momento en que se escribe, aunque se guarde un poco después: así la respuesta de la nube no lo pisa. */
+  tocar(x) { x.updatedAt = stamp(x.updatedAt); }
+
   // Canciones
   songs() { return this.db.songs; }
   song(id) { return this.db.songs.find((s) => s.id === id) || null; }
@@ -240,6 +243,8 @@ export class Store {
     ponerIds(l.items); this.db.setlists.push(l); this._persist(); return l;
   }
   saveSetlist(l) { ponerIds(l.items); l.updatedAt = stamp(l.updatedAt); delete this.db.deleted[`setlist:${l.id}`]; const i = this.db.setlists.findIndex((x) => x.id === l.id); if (i >= 0) this.db.setlists[i] = l; else this.db.setlists.push(l); this._persist(); return l; }
+  /** Un servicio que nadie más alcanzó a ver se va sin dejar rastro; si ya subió, se borra para todos. */
+  descartarSetlist(id) { if (this.db.sync.sent[`setlist:${id}`]) { this.removeSetlist(id); return; } this.db.setlists = this.db.setlists.filter((l) => l.id !== id); this._persist(); }
   removeSetlist(id) {
     const gone = this.setlist(id);
     if (!gone) return;

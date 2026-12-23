@@ -269,3 +269,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.41)
 - Partituras: se puede corregir el título, el instrumento y la canción sin volver a subir el archivo; «Eliminar» queda dentro de esa hoja.
+
+## Hecho el 22/12/2026 (versión 3.42)
+- Un servicio nuevo que se deja vacío avisa al salir y se puede quitar con un toque (`descartarSetlist`).
+- Corregido: lo que se escribía justo cuando respondía la nube se perdía, en servicios y canciones. El cambio se marca con cada letra (`store.tocar`).
+- Prueba al azar: 1.429 toques por toda la app sin errores y con los datos íntegros.

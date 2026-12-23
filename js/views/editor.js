@@ -22,7 +22,7 @@ export function editorView(app, id, startTab) {
   let sucio = false;
   const guardar = () => { if (!sucio) return; sucio = false; if (store.song(song.id)) store.saveSong(song); };
   const luego = debounce(guardar, 350);
-  const save = () => { sucio = true; luego(); };
+  const save = () => { sucio = true; store.tocar(song); luego(); };
   app.editando = () => sucio;
   const nueva = !song.title.trim() && !song.sections.some((s) => s.text.trim());
   // Se abrió directo en el editor y recién llegó la canción de la base: se muestra lo nuevo.

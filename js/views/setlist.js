@@ -59,7 +59,7 @@ export function setlistsView(app) {
   }
   function create() {
     const l = store.newSetlist({ name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: '10:00' });
-    app.nav(`/set/${l.id}`);
+    app.servicioNuevo = l.id; app.nav(`/set/${l.id}`);
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, list));
   draw(); app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
@@ -126,7 +126,17 @@ export function setlistView(app, id) {
   if (!l) return esperando(app, 'Bajando el servicio…') || h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Servicio no encontrado.', h('button', { class: 'cn-btn', onclick: () => app.nav('/sets') }, 'Volver')));
   const n = () => store.settings().notation;
   const body = h('div', { class: 'cn-scroll' });
-  const save = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
+  const luego = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
+  const save = () => { store.tocar(l); luego(); };
+  // Recién creado y sin tocar: puede ser un «+» sin querer, o alguien que aparta la fecha. Se pregunta al salir.
+  if (app.servicioNuevo === l.id) {
+    const ficha = () => JSON.stringify([l.name, l.date, l.time, l.place, l.notes, l.items.length, l.team?.length || 0]), inicial = ficha();
+    app.servicioNuevo = '';
+    app.onCleanup(() => {
+      if (ficha() !== inicial || !store.setlist(l.id)) return;
+      setTimeout(() => app.toast(`Quedó un servicio vacío el ${fechaCorta(l.date)}`, { texto: 'Quitar', fn: () => { if (store.setlist(l.id) && ficha() === inicial) store.descartarSetlist(l.id); } }), 50);
+    });
+  }
   let abiertos = false, editando = false; // las flechas y la ✕ solo aparecen al editar la lista
   const titleEl = h('div', { class: 'cn-title' });
 
