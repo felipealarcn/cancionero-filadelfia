@@ -27,11 +27,14 @@ El micrófono clásico (`icons/icon-v4-*.png`, `icons/ios-v4.png`), en el ícono
 - `js/chords.js` acordes (C D E y Do Re Mi), transposición, grados y escalas.
 - `js/chordpro.js` formato `[G]letra`, importar texto con acordes sobre la letra, ChordPro.
 - `js/tocar-acordes.js` poner acordes tocando las sílabas · `js/diagramas.js` posiciones de guitarra y piano.
+- `js/views/persona.js` + `js/roles.js` quién soy, fichas, turnos e historial (sin contraseña).
+- `js/cuenta.js` + `js/views/cuenta.js` cuenta con correo y contraseña, solo para los números de WhatsApp (ver `supabase/personas.sql` y `supabase/functions/crear-cuenta`).
+- `js/views/nueva.js` agregar una alabanza.
 - `js/historial.js` cuándo se cantó cada canción, cuáles no tienen acordes, búsqueda por letra.
 - `js/envivo.js` modo en vivo: mensajes entre teléfonos por Supabase Realtime, no guarda nada en la base.
 - `js/store.js` datos + adaptador de almacenamiento + enlaces para compartir.
 - `js/sync.js` + `js/nube.js` base compartida (Supabase `cancionero`, cuenta personal). Se sube y baja solo; gana la versión más nueva.
-  Abierta sin clave; versiones anteriores en la tabla `cancionero_historial`. El equipo y sus teléfonos no se suben.
+  Abierta sin clave; versiones anteriores en la tabla `cancionero_historial`. El equipo y sus turnos se comparten; el número y el correo de cada uno no.
   El plan gratis pausa el proyecto tras una semana sin uso: se reactiva desde el panel de Supabase.
   Cuando alguien guarda, avisa por Realtime (canal `cancionero-cambios`) y los demás bajan el cambio al instante; mientras alguien escribe o tiene una hoja abierta, espera.
   Si dos personas cambian lo mismo a la vez se juntan los videos (por id) y los tonos de cada canción del servicio (`keyAt`); en lo demás gana lo más nuevo.
@@ -43,7 +46,7 @@ El micrófono clásico (`icons/icon-v4-*.png`, `icons/ios-v4.png`), en el ícono
 
 ## Modelo de datos
 Canción: título, autor, tono original, bpm, compás, etiquetas, `sections[{id,name,text}]` y `arrangements[{name,key,capo,bpm,lead,notes,order:[{s,note}]}]`, `videos[{id,parte,vid,titulo,key,at,off}]` (`off` = quitado).
-Servicio: nombre, fecha, hora, lugar, notas, `items[{id,songId,arrId,key,keyAt,capo,note}]`, `quitados{itemId:fecha}` (para que no reaparezcan al juntar), `orderAt` (último que ordenó la lista), `team[{pid,role,status}]`. Equipo: `people[{name,role,phone}]`.
+Servicio: nombre, fecha, hora, lugar, notas, `items[{id,songId,arrId,key,keyAt,capo,note}]`, `quitados{itemId:fecha}` (para que no reaparezcan al juntar), `orderAt` (último que ordenó la lista), `team[{pid,role,status}]`. `team[]` lleva también `at`, la hora de cada respuesta. Persona: `{id,name,roles[],phone?,wa,updatedAt}`; `settings.yo` = quién usa este teléfono.
 
 ## Pendiente / ideas
 Banda en vivo, proyección de letras para las pantallas, verificación en dispositivos reales.

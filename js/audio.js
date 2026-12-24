@@ -1,5 +1,6 @@
 // Metrónomo y pads de fondo con WebAudio (sin archivos de sonido).
 import { padFrequencies } from './chords.js';
+import { notasDe } from './diagramas.js';
 
 let ctx;
 /** iPhone: 'playback' suena aunque esté en silencio, pero bloquea el micrófono; el afinador pide 'play-and-record'. */
@@ -95,4 +96,19 @@ export class Pad {
   }
   stop(fade = 1.5) { if (this.cur) this._release(this.cur, fade); this.cur = null; this.key = null; }
   get on() { return !!this.cur; }
+}
+
+/** Hace sonar un acorde una vez, para saber si es ese. */
+export function sonarAcorde(nombre) { try { sonar(nombre); } catch (e) { console.warn('Sin sonido', e); } } // sin audio igual se puede elegir
+function sonar(nombre) {
+  const n = notasDe(nombre); if (!n) return;
+  const c = audioCtx(); c.resume?.();
+  const midi = [n.root, ...n.pcs.filter((p) => p !== n.root).map((p) => (p < n.root ? p + 12 : p)), n.root + 12].map((p) => p + 48);
+  if (n.bass != null && n.bass !== n.root) midi.unshift(n.bass + 36);
+  midi.forEach((m, i) => {
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + 0.02 + i * 0.025;
+    o.type = 'triangle'; o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.5);
+  });
 }

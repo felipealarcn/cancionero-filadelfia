@@ -9,7 +9,12 @@ export const DB_VERSION = 1;
 
 export class LocalStorageAdapter {
   constructor(key = 'cancionero.v1') { this.key = key; }
-  load() { try { return JSON.parse(localStorage.getItem(this.key)); } catch { return null; } }
+  load() {
+    const texto = localStorage.getItem(this.key);
+    try { return JSON.parse(texto); } catch { this.apartar(texto); return null; }
+  }
+  /** Lo que no se pudo leer se guarda aparte antes de partir de nuevo, por si se puede rescatar. */
+  apartar(texto = localStorage.getItem(this.key)) { try { if (texto) localStorage.setItem(`${this.key}.danado`, texto); } catch {} }
   save(db) { localStorage.setItem(this.key, JSON.stringify(db)); }
 }
 
@@ -25,12 +30,22 @@ export const DEFAULT_SETTINGS = {
 };
 
 // deleted: borrados por avisar a la base · sync: hasta dónde se bajó y qué versión de cada cosa ya está arriba.
-const empty = () => ({ v: DB_VERSION, songs: [], setlists: [], scores: [], people: [], settings: { ...DEFAULT_SETTINGS }, deleted: {}, sync: { cursor: 0, sent: {}, v: 2 } });
+const empty = () => ({ v: DB_VERSION, songs: [], setlists: [], scores: [], people: [], settings: { ...DEFAULT_SETTINGS }, deleted: {}, sync: { cursor: 0, sent: {}, v: 3 } });
 
 // Siempre mayor que la versión anterior, aunque el reloj de otro teléfono vaya adelantado.
 const stamp = (prev) => Math.max(Date.now(), (prev || 0) + 1);
-const LISTS = { song: 'songs', setlist: 'setlists', score: 'scores' };
-const isLocalOnly = (tipo, x) => tipo === 'song' && (x.tags || []).includes('ejemplo');
+const LISTS = { song: 'songs', setlist: 'setlists', score: 'scores', person: 'people' };
+// Los músicos anotados antes de la versión 4 no tienen hora: siguen solo en ese teléfono hasta que alguien los comparta.
+const isLocalOnly = (tipo, x) => (tipo === 'song' && (x.tags || []).includes('ejemplo')) || (tipo === 'person' && !x.updatedAt);
+/** Turnos que se comparten: los que tienen hora. Los de músicos sin compartir quedan en este teléfono. */
+const turnosCompartidos = (l) => (l.team || []).filter((t) => t.at);
+/** Lo que sale de este teléfono. De una persona, solo su nombre y sus roles: nunca un número. */
+export function publica(tipo, x) {
+  const d = structuredClone(x);
+  if (tipo === 'setlist') { d.team = turnosCompartidos(d); if (!d.team.length) delete d.team; }
+  if (tipo === 'person') return { id: d.id, name: d.name, roles: d.roles || [], updatedAt: d.updatedAt };
+  return d;
+}
 /** Canción recién creada en la que nadie alcanzó a escribir nada. */
 export const enBlanco = (s) => ![s.title, s.artist, s.link, s.notes, ...(s.sections || []).map((x) => x.text)].some((t) => (t || '').trim()) && !s.videos?.length;
 /**
@@ -50,7 +65,9 @@ const VALID = {
   // Un dato dañado en la base no puede dejar en blanco la app de todos: se ignora.
   song: (d) => typeof d.title === 'string' && Array.isArray(d.sections) && d.sections.every((x) => x?.id && typeof x.name === 'string' && typeof x.text === 'string')
     && Array.isArray(d.arrangements) && d.arrangements.length > 0 && d.arrangements.every((a) => a?.id && Array.isArray(a.order) && a.order.every(Boolean)) && (d.tags == null || Array.isArray(d.tags)),
-  setlist: (d) => Array.isArray(d.items) && d.items.every((x) => x && typeof x === 'object') && (d.date == null || typeof d.date === 'string'),
+  setlist: (d) => Array.isArray(d.items) && d.items.every((x) => x && typeof x === 'object') && (d.date == null || typeof d.date === 'string')
+    && (d.team == null || (Array.isArray(d.team) && d.team.every((t) => t && typeof t.pid === 'string'))),
+  person: (d) => typeof d.name === 'string' && !!d.name.trim() && d.name.length <= 80 && Array.isArray(d.roles) && d.roles.every((x) => typeof x === 'string'),
   // la ruta del archivo nunca puede salirse de su carpeta
   score: (d) => typeof d.title === 'string' && /^[\w-]+\.(pdf|jpg|png)$/.test(d.path),
 };
@@ -99,6 +116,16 @@ function juntarPartes(gana, otra) {
   return { sections: [...sections, ...nuevas], arrangements, ...(Object.keys(partesQuitadas).length ? { partesQuitadas } : {}) };
 }
 
+/** Turnos de dos teléfonos: de cada persona queda lo último que se marcó, y quien salió no reaparece. */
+function juntarTurnos(gana, otra) {
+  const teamQuitados = { ...otra.teamQuitados };
+  for (const [k, v] of Object.entries(gana.teamQuitados || {})) teamQuitados[k] = Math.max(v, teamQuitados[k] || 0);
+  const o = new Map((otra.team || []).map((t) => [t.pid, t])), ya = new Set((gana.team || []).map((t) => t.pid));
+  const team = [...(gana.team || []).map((t) => { const b = o.get(t.pid); return b && (b.at || 0) > (t.at || 0) ? b : t; }), ...(otra.team || []).filter((t) => !ya.has(t.pid))]
+    .filter((t) => !t.at || t.at > (teamQuitados[t.pid] || 0));
+  return { team, ...(Object.keys(teamQuitados).length ? { teamQuitados } : {}) };
+}
+
 /**
  * Gana la versión más nueva, pero se rescata de la otra lo que dos personas suelen cambiar a la vez:
  * los videos y cada parte de la letra de una canción, y el tono de cada canción del servicio.
@@ -124,7 +151,7 @@ export function combinar(tipo, gana, otra) {
       const pos = new Map((otra.items || []).map((x, i) => [x.id, i]));
       junta.sort((a, b) => (pos.get(a.id) ?? 1e6) - (pos.get(b.id) ?? 1e6));
     }
-    return { ...juntarDatos(tipo, gana, otra), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
+    return { ...juntarDatos(tipo, gana, otra), ...juntarTurnos(gana, otra), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
   }
   return gana;
 }
@@ -134,7 +161,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => ['videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {
@@ -192,6 +219,15 @@ export function blankSong(partial = {}) {
   return song;
 }
 
+const cuenta = (d) => ['songs', 'setlists', 'scores', 'people'].reduce((n, k) => n + (d[k]?.length || 0), 0);
+const avisar = (oyentes, ...x) => [...oyentes].forEach((f) => { try { f(...x); } catch (e) { console.error(e); } });
+/** Saca de lo guardado lo que dejaría una pantalla en blanco; lo demás queda igual. */
+function sanear(d) {
+  const lista = (x) => (Array.isArray(x) ? x : []).filter((y) => y && typeof y === 'object' && y.id);
+  return { ...d, songs: lista(d.songs).map((s) => (s.title == null ? { ...s, title: '' } : s)).filter((s) => isValid('song', s)), setlists: lista(d.setlists).filter((l) => isValid('setlist', l)),
+    scores: lista(d.scores), people: lista(d.people), deleted: d.deleted && typeof d.deleted === 'object' ? d.deleted : {} };
+}
+
 export class Store {
   constructor(adapter = new LocalStorageAdapter()) {
     this.adapter = adapter;
@@ -199,21 +235,23 @@ export class Store {
     this.listeners = new Set();
     this.remotos = new Set();
     this._t = null;
-    this.ready = Promise.resolve(adapter.load()).then((d) => {
+    this.ready = Promise.resolve().then(() => adapter.load()).then((d) => {
+      if (d && d.songs) { const antes = cuenta(d); d = sanear(d); if (cuenta(d) < antes) { adapter.apartar?.(); d.sync = { ...d.sync, cursor: 0 }; } } // lo que se sacó se baja de nuevo
       if (d && d.songs) this.db = { ...empty(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) }, sync: { ...empty().sync, ...(d.sync || {}) } };
       this.db.setlists.forEach((l) => { if (Array.isArray(l.items)) ponerIds(l.items); if (l.quitados) delete l.quitados.undefined; });
       if (this.db.settings.columns === 2) this.db.settings.columnas = 2; // quien había elegido dos columnas las conserva
       delete this.db.settings.columns;
       if (this.db.settings.cejillas) delete this.db.settings.cejillas.undefined;
-      // La versión anterior saltaba las partituras: se baja todo de nuevo una vez.
-      if (d && d.songs && d.sync?.v !== 2) { this.db.sync.cursor = 0; this.db.sync.v = 2; }
+      this.db.people = this.db.people.filter((p) => p?.id).map((p) => ({ ...p, name: p.name || '', roles: Array.isArray(p.roles) ? p.roles : [p.role].filter(Boolean) }));
+      // Las versiones anteriores saltaban las partituras y las personas: se baja todo de nuevo una vez.
+      if (d && d.songs && d.sync?.v !== 3) { this.db.sync.cursor = 0; this.db.sync.v = 3; }
       this.emit();
-    });
+    }).catch((e) => { console.error('No se pudieron leer los datos', e); adapter.apartar?.(); this.db = empty(); this.emit(); }); // vuelve a bajar todo de la base
   }
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   /** fn(claves): avisa qué llegó de la base ('song:id', 'setlist:id'…), antes de redibujar. */
   onRemote(fn) { this.remotos.add(fn); return () => this.remotos.delete(fn); }
-  emit() { this.listeners.forEach((f) => f()); }
+  emit() { avisar(this.listeners); }
   _persist() {
     clearTimeout(this._t);
     this._t = setTimeout(() => this.flush(), 250);
@@ -325,8 +363,37 @@ export class Store {
   // Equipo (músicos)
   people() { return this.db.people; }
   person(id) { return this.db.people.find((p) => p.id === id) || null; }
-  savePerson(p) { if (!p.id) p.id = uid(); const i = this.db.people.findIndex((x) => x.id === p.id); if (i >= 0) this.db.people[i] = p; else this.db.people.push(p); this._persist(); return p; }
-  removePerson(id) { this.db.people = this.db.people.filter((p) => p.id !== id); this.db.setlists.forEach((l) => { l.team = (l.team || []).filter((t) => t.pid !== id); }); this._persist(); }
+/** Guarda y comparte. Al compartir a alguien que solo estaba aquí, sus turnos también pasan a verse en todos. */
+  savePerson(p) {
+    if (!p.id) p.id = uid();
+    const nueva = !p.updatedAt;
+    p.updatedAt = stamp(p.updatedAt); delete p.role; delete this.db.deleted[`person:${p.id}`];
+    const i = this.db.people.findIndex((x) => x.id === p.id); if (i >= 0) this.db.people[i] = p; else this.db.people.push(p);
+    if (nueva) this.db.setlists.forEach((l) => { const t = this.turno(l, p.id); if (t && !t.at) { t.at = Date.now(); this.tocar(l); } });
+    this._persist(); return p;
+  }
+  removePerson(id) {
+    const p = this.person(id); if (!p) return;
+    if (p.updatedAt) this.db.deleted[`person:${id}`] = stamp(p.updatedAt);
+    this.db.people = this.db.people.filter((x) => x.id !== id);
+    this.db.setlists.forEach((l) => { if (this.turno(l, id)) { this._sacar(l, id); this.tocar(l); } });
+    if (this.db.settings.yo === id) delete this.db.settings.yo;
+    this._persist();
+  }
+  /** Quién usa este teléfono, si ya lo dijo. */
+  yo() { return this.db.settings.yo ? this.person(this.db.settings.yo) : null; }
+
+  // Turnos: quién sirve en cada servicio, en qué, y si puede
+  turno(l, pid) { return (l.team || []).find((t) => t.pid === pid) || null; }
+  /** Anota o cambia el turno de una persona. cambios: {role, status}. */
+  ponerTurno(l, pid, cambios = {}) {
+    const antes = this.turno(l, pid), t = { status: 'pending', ...antes, pid, ...cambios };
+    if (this.person(pid)?.updatedAt) t.at = Math.max(stamp(antes?.at), (l.teamQuitados?.[pid] || 0) + 1);
+    l.team = antes ? l.team.map((x) => (x === antes ? t : x)) : [...(l.team || []), t];
+    this.saveSetlist(l); return t;
+  }
+  _sacar(l, pid) { const t = this.turno(l, pid); if (t?.at) (l.teamQuitados ||= {})[pid] = stamp(t.at); l.team = (l.team || []).filter((x) => x.pid !== pid); }
+  quitarTurno(l, pid) { this._sacar(l, pid); this.saveSetlist(l); }
 
   // Ajustes
   settings() { return this.db.settings; }
@@ -339,7 +406,7 @@ export class Store {
     const l = this.setlist(id);
     if (!l) return { kind: 'cancionero', v: DB_VERSION, songs: [], setlists: [], people: [] };
     const ids = new Set(l.items.map((i) => i.songId));
-    return { kind: 'cancionero', v: DB_VERSION, songs: this.db.songs.filter((s) => ids.has(s.id)), setlists: [{ ...l, team: [] }], people: [] };
+    return { kind: 'cancionero', v: DB_VERSION, songs: this.db.songs.filter((s) => ids.has(s.id)), setlists: [{ ...l, team: [], teamQuitados: undefined }], people: [] };
   }
   /** mode: 'merge' (conserva lo más nuevo) o 'replace'. Devuelve conteos. */
   importBundle(b, mode = 'merge') {
@@ -348,7 +415,7 @@ export class Store {
     // Un respaldo viejo o incompleto no debe romper las pantallas.
     const lista = (x) => (Array.isArray(x) ? x : []).filter((y) => y && typeof y === 'object' && y.id);
     const conId = (x) => lista((Array.isArray(x) ? x : []).map((y) => (y && typeof y === 'object' && !y.id ? { ...y, id: uid() } : y)));
-    b = { ...b, people: lista(b.people), scores: lista(b.scores),
+    b = { ...b, people: lista(b.people).filter((p) => typeof p.name === 'string').map((p) => ({ ...p, roles: Array.isArray(p.roles) ? p.roles : [p.role].filter(Boolean) })), scores: lista(b.scores),
       songs: lista(b.songs).filter((s) => typeof s.title === 'string').map((s) => blankSong({ ...s, sections: conId(s.sections).map((x) => ({ ...x, name: x.name || '', text: x.text || '' })), arrangements: conId(s.arrangements).map((a) => ({ ...a, order: Array.isArray(a.order) ? a.order : [] })), tags: Array.isArray(s.tags) ? s.tags : [], key: keyInfo(s.key) ? s.key : 'G', updatedAt: s.updatedAt || Date.now() })),
       setlists: lista(b.setlists).map((l) => ({ name: '', date: localISO(), time: '', place: '', notes: '', team: [], ...l, items: ponerIds((Array.isArray(l.items) ? l.items : []).filter((x) => x && typeof x === 'object')), updatedAt: l.updatedAt || Date.now() })) };
     if (mode === 'replace') { this.db.songs = []; this.db.setlists = []; this.db.scores = []; this.db.people = []; }
@@ -358,15 +425,14 @@ export class Store {
         if (i < 0) { list.push(it); res[key]++; }
         else if ((it.updatedAt || 0) > (list[i].updatedAt || 0)) {
           const mio = list[i], tipo = key.slice(0, -1), n = combinar(tipo, it, mio);
-          if (tipo === 'setlist' && !it.team?.length) n.team = mio.team || []; // los enlaces no traen el equipo
           if (key !== 'people' && difiere(n, it)) n.updatedAt = stamp(it.updatedAt);
           list[i] = n; res[key]++;
-        } else if (key === 'setlists' && !list[i].team?.length && it.team?.length) { list[i].team = it.team; res[key]++; } // la base no guarda el equipo: vuelve del respaldo
+        } else if (key === 'setlists' && !list[i].team?.length && it.team?.length) { list[i].team = it.team; res[key]++; } // los turnos de antes solo están en el respaldo
       }
     };
     // Importar a propósito algo borrado lo recupera, y también su lugar en los servicios.
     const vuelven = new Set(b.songs.filter((s) => this.db.deleted[`song:${s.id}`]).map((s) => s.id));
-    for (const [tipo, list] of [['song', b.songs], ['setlist', b.setlists], ['score', b.scores]]) {
+    for (const [tipo, list] of [['song', b.songs], ['setlist', b.setlists], ['score', b.scores], ['person', b.people.filter((p) => p.updatedAt)]]) {
       for (const it of list || []) {
         const k = `${tipo}:${it.id}`;
         if (this.db.deleted[k]) { it.updatedAt = stamp(this.db.deleted[k]); delete this.db.deleted[k]; }
@@ -396,7 +462,7 @@ export class Store {
   // Vacía solo este teléfono: no borra nada de la base, que vuelve a bajar en la próxima sincronización.
   clearAll() { this.db = { ...empty(), settings: this.db.settings }; this._persist(); }
 
-  // ---------- Base compartida (ver sync.js). Los músicos y sus teléfonos nunca salen del equipo. ----------
+  // ---------- Base compartida (ver sync.js). El número de una persona nunca sale por aquí (ver publica). ----------
   cursor() { return this.db.sync.cursor; }
 
   /** Lo que cambió aquí y la base todavía no tiene. */
@@ -406,9 +472,7 @@ export class Store {
     for (const [tipo, name] of Object.entries(LISTS)) {
       for (const x of this.db[name]) {
         if (isLocalOnly(tipo, x) || (tipo === 'song' && !sent[`song:${x.id}`] && enBlanco(x)) || sent[`${tipo}:${x.id}`] === x.updatedAt) continue;
-        const data = JSON.parse(JSON.stringify(x));
-        delete data.team;
-        out.push({ tipo, id: x.id, updated_at: x.updatedAt, deleted: false, data });
+        out.push({ tipo, id: x.id, updated_at: x.updatedAt, deleted: false, data: publica(tipo, x) });
       }
     }
     for (const [k, ts] of Object.entries(this.db.deleted)) {
@@ -449,7 +513,7 @@ export class Store {
         if (!isValid(r.tipo, r.data)) continue;
         delete this.db.deleted[k];
         // Misma hora y distinto contenido: dos guardaron en el mismo instante y la base se quedó con el otro.
-        const { team, ...local } = i >= 0 ? list[i] : {};
+        const local = i >= 0 ? publica(r.tipo, list[i]) : {};
         if (r.updated_at > mine || (i < 0 && !mine) || (i >= 0 && !igual(local, { ...r.data, id: r.id, updatedAt: r.updated_at }))) {
           let next = { ...r.data, id: r.id, updatedAt: r.updated_at };
           if (i >= 0) {
@@ -457,7 +521,8 @@ export class Store {
             if (difiere(junto, next)) junto.updatedAt = stamp(r.updated_at); // hay algo que la base no tiene
             next = junto;
           }
-          if (r.tipo === 'setlist') { next.team = (i >= 0 && list[i].team) || []; next.date ??= ''; }
+          if (r.tipo === 'setlist') { next.team ||= []; next.date ??= ''; }
+          if (r.tipo === 'person' && !next.phone && i >= 0 && list[i].phone) next.phone = list[i].phone; // el que alguien anotó aquí
           if (i >= 0) fundir(list[i], next); else list.push(next);
           claves.add(k);
         }
@@ -465,7 +530,7 @@ export class Store {
       this.db.sync.sent[k] = r.updated_at;
     }
     this.flush();
-    if (claves.size) { this.remotos.forEach((f) => f(claves)); this.emit(); }
+    if (claves.size) { avisar(this.remotos, claves); this.emit(); }
     return claves.size > 0;
   }
 }

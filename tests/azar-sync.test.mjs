@@ -4,8 +4,8 @@ import { Store, MemoryAdapter, quitarItems, blankSong, marcarParte, marcarDato, 
 import { agregarVideo, quitarVideo } from '../js/videos.js';
 // Tres teléfonos con relojes distintos editan a la vez y se sincronizan en cualquier orden: al final todos deben tener lo mismo.
 const real = Date.now;
-const plano = (v) => (Array.isArray(v) ? v.map(plano) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => v[k] !== undefined && k !== 'team').sort().map((k) => [k, plano(v[k])])) : v);
-const foto = (s) => JSON.stringify(plano([...s.setlists(), ...s.songs()].sort((a, b) => a.id.localeCompare(b.id))));
+const plano = (v) => (Array.isArray(v) ? v.map(plano) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => v[k] !== undefined && k !== 'phone').sort().map((k) => [k, plano(v[k])])) : v);
+const foto = (s) => JSON.stringify(plano([...s.setlists(), ...s.songs(), ...s.people()].sort((a, b) => a.id.localeCompare(b.id))));
 
 function corrida(semilla, pasos = 60) {
   let x = semilla * 7919 + 1; const azar = () => (x = (x * 16807) % 2147483647) / 2147483647, n = (k) => Math.floor(azar() * k), uno = (l) => l[n(l.length)];
@@ -14,11 +14,11 @@ function corrida(semilla, pasos = 60) {
     leer: (desde) => JSON.parse(JSON.stringify([...filas.values()].filter((f) => f.seq > desde).sort((a, b) => a.seq - b.seq))),
     subir: (l) => { for (const it of JSON.parse(JSON.stringify(l))) { const o = filas.get(it.tipo + it.id); if (o && it.updated_at <= o.updated_at) continue; filas.set(it.tipo + it.id, { ...it, seq: ++seq }); } },
   };
-  const desfase = [0, n(3) * 4000, -n(3) * 4000], tel = desfase.map(() => new Store(new MemoryAdapter({ v: 1, songs: [], setlists: [], scores: [], people: [], settings: {}, deleted: {}, sync: { cursor: 0, sent: {}, v: 2 } })));
+  const desfase = [0, n(3) * 4000, -n(3) * 4000], tel = desfase.map(() => new Store(new MemoryAdapter({ v: 1, songs: [], setlists: [], scores: [], people: [], settings: {}, deleted: {}, sync: { cursor: 0, sent: {}, v: 3 } })));
   const vuelo = tel.map(() => null), agregados = new Map(), quitados = new Set(), borrados = new Set(), escrito = new Map(), partes = new Set(['v', 'c', 'p']), partesFuera = new Set();
   const en = (i, f) => { reloj += 5 + n(4) * 700; Date.now = () => reloj + desfase[i]; f(tel[i]); };
   const sincroniza = (i) => en(i, (s) => { s.applyRemote(base.leer(s.cursor())); const p = s.pending(); base.subir(p); s.markSent(p); });
-  en(0, (s) => { s.saveSong(blankSong({ id: 's', title: 'Santo', sections: ['v', 'c', 'p'].map((id) => ({ id, name: id, text: 'la' })) })); s.newSetlist({ id: 'l', name: 'Culto' }); });
+  en(0, (s) => { s.saveSong(blankSong({ id: 's', title: 'Santo', sections: ['v', 'c', 'p'].map((id) => ({ id, name: id, text: 'la' })) })); s.newSetlist({ id: 'l', name: 'Culto' }); ['ana', 'beto'].forEach((id) => s.savePerson({ id, name: id, roles: ['Bajo'], phone: '9' })); });
   tel.forEach((_, i) => sincroniza(i)); tel.forEach((_, i) => sincroniza(i));
   const ops = [
     (s) => { const l = uno(s.setlists()); if (!l) return; const id = `i${++num}`; l.items.push({ id, songId: 's', arrId: '', key: '', capo: null, note: '' }); agregados.set(id, l.id); s.saveSetlist(l); },
@@ -36,6 +36,9 @@ function corrida(semilla, pasos = 60) {
     (s) => { if (azar() < 0.3) s.newSetlist({ id: `l${++num}`, name: 'Otro' }); },
     (s) => { const l = uno(s.setlists().filter((y) => y.id !== 'l')); if (l && azar() < 0.4) { borrados.add(l.id); s.removeSetlist(l.id); } },
   ];
+  ops.push(...[0, 1].map(() => (s) => { const l = uno(s.setlists()), p = uno(s.people()); if (!l || !p) return; const st = uno(['yes', 'no', 'pending']); s.ponerTurno(l, p.id, { status: st, role: `r${++num}` }); escrito.set(`t${l.id}${p.id}`, st); }),
+    (s) => { const l = uno(s.setlists()), t = uno(l?.team || []); if (!t || azar() < 0.5) return; s.quitarTurno(l, t.pid); escrito.set(`t${l.id}${t.pid}`, null); },
+    (s) => { const p = uno(s.people()); if (p) s.savePerson({ ...p, name: `Ana ${++num}` }); });
   for (let p = 0; p < pasos; p++) {
     const i = n(3), que = azar();
     if (que < 0.6) en(i, uno(ops));
@@ -54,6 +57,8 @@ function corrida(semilla, pasos = 60) {
   if (!desfase.some(Boolean)) for (const y of c.sections) if (escrito.has(y.id) && y.text !== escrito.get(y.id)) perdidas.push(`texto de ${y.id}`);
   if (!desfase.some(Boolean)) for (const y of l.items) { if (escrito.has(`n${y.id}`) && y.note !== escrito.get(`n${y.id}`)) perdidas.push(`nota de ${y.id}`); if (escrito.has(`c${y.id}`) && y.capo !== escrito.get(`c${y.id}`)) perdidas.push(`cejilla de ${y.id}`); }
   if (!desfase.some(Boolean)) for (const [y, ks] of [[l, ['name', 'time', 'notes']], [c, ['title', 'artist', 'dur']]]) for (const k of ks) if (escrito.has(y.id + k) && y[k] !== escrito.get(y.id + k)) perdidas.push(`${k} de ${y.id}`);
+  if (tel.slice(1).some((s) => s.people().some((y) => y.phone))) perdidas.push('se filtró un número');
+  if (!desfase.some(Boolean)) for (const y of ['ana', 'beto']) if (escrito.has(`tl${y}`) && (l.team.find((t) => t.pid === y)?.status ?? null) !== escrito.get(`tl${y}`)) perdidas.push(`turno de ${y}`);
   return { iguales: f[0] === f[1] && f[1] === f[2], pend: tel.map((s) => s.pending().length), perdidas, revividas: l.items.filter((y) => quitados.has(y.id)).map((y) => y.id), f };
 }
 

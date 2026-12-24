@@ -2,11 +2,11 @@ import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
 import { h, icon, iconBtn, norm, calza, fmtDate } from '../ui.js';
 import { formatKey } from '../chords.js';
-import { newSongSheet } from './import.js';
 import { sampleSongs } from '../seed.js';
 import { localISO } from '../dates.js';
 import { afinadorSheet } from './afinador.js';
 import { knowsKey } from '../store.js';
+import { miTurno } from './persona.js';
 import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra } from '../historial.js';
 
 const LOGO = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' });
@@ -51,12 +51,11 @@ export function libraryView(app) {
     nextBox.innerHTML = '';
     if (!next) return;
     const team = next.team || [], yes = team.filter((x) => x.status === 'yes').length;
-    nextBox.append(h('a', { class: 'cn-next', href: `#/set/${next.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${next.id}`); } },
+    nextBox.append(h('div', { class: 'cn-proximo' }, h('a', { class: 'cn-next', href: `#/set/${next.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${next.id}`); } },
       fechaGrande(next.date),
-      h('div', { class: 'cn-songinfo' }, h('small', {}, 'Próximo servicio'), h('b', {}, next.name || 'Servicio'),
-        h('small', {}, [fmtDate(next.date).split(',')[0], next.time].filter(Boolean).join(' · ')),
-        h('small', {}, [`${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}`, team.length ? `${yes}/${team.length} confirmados` : ''].filter(Boolean).join(' · '))),
-      icon('chevR', 18)));
+      h('div', { class: 'cn-songinfo' }, h('b', {}, next.name || 'Servicio'),
+        h('small', {}, [next.date === t ? 'Hoy' : fmtDate(next.date).split(',')[0], next.time].filter(Boolean).join(' · ')),
+        h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')))), miTurno(app, next)));
   }
 
   function draw() {
@@ -84,7 +83,7 @@ export function libraryView(app) {
     if (!all.length && primeraBajada(app)) { list.append(bajando('Bajando las canciones…')); return; }
     if (!all.length) {
       list.append(h('div', { class: 'cn-empty' }, icon('music', 40), h('h3', {}, 'Todavía no hay canciones'), h('p', {}, 'Agrega tu primera canción, pega una con acordes o importa un archivo.'),
-        h('div', { class: 'cn-row center' }, h('button', { class: 'cn-btn primary', onclick: () => newSongSheet(app) }, 'Nueva canción'),
+        h('div', { class: 'cn-row center' }, h('button', { class: 'cn-btn primary', onclick: () => app.nav('/song/new') }, 'Nueva canción'),
           h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((s) => store.saveSong(s)); } }, 'Cargar ejemplos'))));
       return;
     }
@@ -103,7 +102,7 @@ export function libraryView(app) {
 
   // El título grande se va con la lista; al bajar, su nombre queda en la barra y el buscador, a mano.
   const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, 'Ministerio de Alabanza'));
-  const top = h('header', { class: 'cn-top marca' }, barra, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => newSongSheet(app)));
+  const top = h('header', { class: 'cn-top marca' }, barra, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
   const titulo = h('h1', { class: 'cn-portada' }, 'Ministerio de Alabanza');
   const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.classList.toggle('buscando', !!q);

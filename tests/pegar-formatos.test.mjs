@@ -21,3 +21,10 @@ test('una letra que empieza como título o como acorde sigue siendo letra', () =
   assert.deepEqual(leer('Verso 1\nCoro de voces canta\nLa casa (Re)')[0][2], 'Coro de voces canta\nLa casa (Re)');
   assert.deepEqual(leer('Verso 1\nuno\n\ndos')[0][2], 'uno\n\ndos');
 });
+test('un acorde sobre la coma o el espacio va con la palabra que viene', () => {
+  assert.equal(leer('Coro\nG             C\nSeñor, mi Dios, al contemplar')[0][2], '[G]Señor, mi Dios, [C]al contemplar');
+  assert.equal(leer('Coro\nG          D       G\ncuán grande es Él')[0][2], '[G]cuán grande [D]es Él  [G]');
+  assert.equal(leer('Coro\n    D\nhola   mundo')[0][2], 'hola[D]   mundo'); // hueco ancho: se respeta
+  assert.equal(leer('Coro\n    D E\nhola mundo')[0][2], 'hola [D]m[E]undo');
+  assert.equal(leer('Coro\n  A\nOh ¡gloria!')[0][2], 'Oh [A]¡gloria!');
+});

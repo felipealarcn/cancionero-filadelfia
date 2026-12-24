@@ -9,8 +9,9 @@ export async function syncOnce(store, api, { pull = true, canApply = () => true,
     for (;;) {
       const rows = await api.leer(store.cursor());
       if (!canApply()) break; // mientras llegaba la respuesta alguien empezó a escribir: queda para la próxima
+      const antes = store.cursor();
       if (rows.length) changed = store.applyRemote(rows) || changed;
-      if (rows.length < 500) break;
+      if (rows.length < 500 || store.cursor() <= antes) break; // sin avanzar, pediría lo mismo para siempre
     }
   }
   const pend = store.pending();
@@ -28,18 +29,23 @@ export function startSync(store, api, { busy = () => false, escribiendo = () => 
   const listeners = new Set();
   const status = { state: 'idle', at: null };
   let avisado = false; // otro teléfono dijo que hay algo nuevo
-  let timer = null, running = false, again = false, stopped = false;
+  let timer = null, enCurso = null, again = false, stopped = false, fallas = 0;
 
   const set = (state) => {
     status.state = state;
     if (state === 'ok') status.at = new Date();
-    listeners.forEach((f) => f(status));
+    listeners.forEach((f) => { try { f(status); } catch (e) { console.error(e); } }); // una pantalla con un error no detiene la sincronización
   };
 
-  async function run() {
-    if (stopped) return;
-    if (running) { again = true; return; }
-    running = true;
+  function run() {
+    if (stopped) return Promise.resolve();
+    if (enCurso) { again = true; return enCurso; }
+    enCurso = pasada().finally(() => { enCurso = null; if (again) { again = false; schedule(); } });
+    return enCurso;
+  }
+  /** Termina cuando lo que hay ahora ya se intentó subir y bajar, aunque hubiera otra pasada a medias. */
+  async function now() { if (enCurso) await enCurso; await run(); }
+  async function pasada() {
     set('sync');
     try {
       await store.ready;
@@ -50,13 +56,13 @@ export function startSync(store, api, { busy = () => false, escribiendo = () => 
       const changed = await syncOnce(store, api, { pull, canApply: libre, onPushed });
       if (first && changed) refresh();
       if (pull && libre()) avisado = false; else if (avisado) schedule(3000);
-      set('ok');
+      fallas = 0; set('ok');
     } catch (e) {
       console.warn('No se pudo sincronizar', e);
       set('error');
+      // Se cortó la señal: se intenta de nuevo solo, cada vez más espaciado.
+      schedule(Math.min(120000, 5000 * 2 ** fallas++));
     }
-    running = false;
-    if (again) { again = false; schedule(); }
   }
   function schedule(ms = 1500) { clearTimeout(timer); timer = setTimeout(run, ms); }
 
@@ -69,7 +75,7 @@ export function startSync(store, api, { busy = () => false, escribiendo = () => 
 
   return {
     status,
-    now: run,
+    now,
     schedule,
     hayNuevo() { avisado = true; schedule(300); },
     on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },

@@ -8,8 +8,8 @@ body { background: #ffffff; overscroll-behavior: none; }
 
 .cn-app {
   --brand: #191617; --brand-2: #191617; --brand-soft: #f4f2f1; --sobre: #ffffff;
-  --bg: #ffffff; --surface: #ffffff; --soft: #f4f2f1; --text: #191617; --muted: #6d6768; --line: #ebe8e7; --line-ui: #8b8485;
-  --chord: #8f2140; --danger: #b3261e; --fs: 20px;
+  --bg: #ffffff; --surface: #ffffff; --soft: #f4f2f1; --text: #191617; --muted: #565051; --line: #ebe8e7; --line-ui: #8b8485;
+  --chord: #b23f1f; --terra: #bf4726; --crema: #f3e6d6; --danger: #b3261e; --fs: 20px;
   --font: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   position: relative; height: 100%; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
@@ -17,8 +17,8 @@ body { background: #ffffff; overscroll-behavior: none; }
 }
 .cn-app[data-theme="dark"] {
   --brand: #f3f0ef; --brand-2: #f3f0ef; --brand-soft: #1f1c1d; --sobre: #131112;
-  --bg: #131112; --surface: #131112; --soft: #1f1c1d; --text: #f3f0ef; --muted: #a39c9d; --line: #2a2627; --line-ui: #7d7677;
-  --chord: #f0a3b7; --danger: #ff8a80;
+  --bg: #131112; --surface: #131112; --soft: #1f1c1d; --text: #f3f0ef; --muted: #b5aeaf; --line: #2a2627; --line-ui: #7d7677;
+  --chord: #f59a78; --terra: #a93d20; --crema: #2c2520; --danger: #ff8a80;
 }
 .cn-app *, .cn-app *::before, .cn-app *::after { box-sizing: border-box; }
 :where(.cn-app) :where(button, input, select, textarea) { font: inherit; letter-spacing: inherit; color: inherit; }
@@ -309,7 +309,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 /* Afinador */
 
 .cn-toast.accion { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 4px 6px 4px 16px; width: max-content; max-width: 92%; }
-.cn-toast.accion button { background: none; border: 0; color: #f3b9c9; font-weight: 800; min-height: 44px; padding: 0 12px; cursor: pointer; flex: none; }
+.cn-toast.accion button { background: none; border: 0; color: #f3b199; font-weight: 800; min-height: 44px; padding: 0 12px; cursor: pointer; flex: none; }
 
 .cn-app[data-theme="dark"] .cn-iconbtn.on { color: #150c0f; }
 @media (max-width: 400px) { .cn-bar { padding-left: 4px; padding-right: 4px; gap: 0; } .cn-bar .cn-chip-btn { padding: 8px; font-size: 13px; } }
@@ -415,7 +415,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-sheet .cn-card:last-child { border-bottom: 0; }
 .cn-pie { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px; padding: 10px 8px 4px; box-shadow: 0 30px 0 var(--bg); background: var(--bg); } .cn-pie .cn-btn { width: 100%; }
 .cn-toast { background: #191617; } .cn-app[data-theme="dark"] .cn-toast { background: #f3f0ef; color: #191617; }
-.cn-app[data-theme="dark"] .cn-toast.accion button { color: #8f2140; } .cn-toast.accion button { font-weight: 500; }
+.cn-app[data-theme="dark"] .cn-toast.accion button { color: #b23f1f; } .cn-toast.accion button { font-weight: 500; }
 
 /* Canción */
 .cn-songview .cn-scroll { padding: 4px 20px 120px; }
@@ -606,11 +606,11 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-sheet .cn-list > .cn-rowbtn:last-child { border-bottom: 0; }
 /* Hoja impresa: tinta negra, líneas finas y acordes en vino */
 @media print {
-  .cn-printing .cn-print { font-family: 'Inter Tight', system-ui, sans-serif; color: #191617; --chord: #8f2140; --muted: #6d6768; --text: #191617; --line: #dcd8d6; }
+  .cn-printing .cn-print { font-family: 'Inter Tight', system-ui, sans-serif; color: #191617; --chord: #b23f1f; --muted: #6d6768; --text: #191617; --line: #dcd8d6; }
   .cn-print-head { border-bottom: 1px solid #dcd8d6; padding-bottom: 14px; margin-bottom: 18px; gap: 18px; } .cn-print-head img { width: auto; height: 34px; }
   .cn-print h1 { font-size: 24px; font-weight: 500; letter-spacing: -.02em; color: #191617; }
-  .cn-print h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; margin-bottom: 10px; } .cn-print h2 small { color: #8f2140; font-size: 16px; }
-  .cn-print .cn-chart .cn-chip { background: none !important; color: #6d6768; padding: 0; font-weight: 500; font-size: 12px; letter-spacing: 0; text-transform: none; } .cn-print .cn-ch { color: #8f2140; font-weight: 700; }
+  .cn-print h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; margin-bottom: 10px; } .cn-print h2 small { color: #b23f1f; font-size: 16px; }
+  .cn-print .cn-chart .cn-chip { background: none !important; color: #6d6768; padding: 0; font-weight: 500; font-size: 12px; letter-spacing: 0; text-transform: none; } .cn-print .cn-ch { color: #b23f1f; font-weight: 700; }
 }
 .cn-sheet .cn-vid-enlace { padding-left: 0; }
 .cn-sheet .cn-iconbtn.danger { color: var(--muted); }
@@ -648,7 +648,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 
 /* 3.15: en el editor, las sílabas de una palabra van juntas y las palabras se separan más */
 .cn-tap .cn-tap-u { padding: 2px 0 4px; } .cn-tap .cn-tap-u + .cn-tap-u { margin-left: 1px; }
-.cn-tap .cn-tap-u:first-child:not(:last-child) { align-items: flex-end; } .cn-tap .cn-tap-u:first-child .cn-tap-ch:not(:empty) { padding-right: 2px; }
+.cn-tap .cn-tap-u:first-child .cn-tap-ch:not(:empty) { padding-right: 2px; }
 .cn-tap-sp { min-width: .62em; }
 
 /* 3.16: acordes para insertar, en una cuadrícula pareja */
@@ -705,3 +705,78 @@ body { background: #ffffff; overscroll-behavior: none; }
   .cn-songview.cols2 .cn-info, .cn-songview.cols2 .cn-chart-host, .cn-songview.cols2 .cn-sigue { max-width: 1160px; }
   .cn-songview.cols2 .cn-map { padding-left: max(20px, calc(50% - 580px)); }
 }
+
+/* ---------- Aspecto 4.0: la paleta sale del micrófono del ícono (terracota, tinta y crema) ---------- */
+.cn-proximo { border-radius: 20px; overflow: hidden; }
+.cn-app .cn-next { position: relative; overflow: hidden; border-radius: 0; background: var(--terra); color: #fff; padding: 18px 20px 20px; min-height: 158px; align-items: flex-end; flex-direction: row; gap: 18px; }
+.cn-next::after { content: ''; position: absolute; right: -34px; top: -10px; width: 210px; height: 210px; background: url('../assets/microfono.png') center / contain no-repeat; }
+.cn-next > * { position: relative; z-index: 1; }
+.cn-app .cn-next .cn-fecha { text-align: left; color: #fff; } .cn-app .cn-next .cn-fecha span { color: #fff; font-size: 15px; }
+.cn-app .cn-next .cn-fecha b { font-size: 76px; font-weight: 500; line-height: .86; letter-spacing: -.06em; margin-left: -3px; }
+.cn-app .cn-next .cn-songinfo { max-width: 46%; padding-bottom: 1px; } .cn-app .cn-next .cn-songinfo b { color: #fff; font-size: 19px; line-height: 1.12; } .cn-app .cn-next .cn-songinfo small { color: #fff; }
+.cn-miturno { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px 10px 20px; min-height: 60px; background: var(--crema); font-size: 15px; }
+.cn-miturno > span { flex: 1 1 auto; font-weight: 500; } .cn-miturno .cn-row { gap: 6px; }
+.cn-app .cn-miturno .cn-btn { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 32%, transparent); } .cn-app .cn-miturno .cn-btn.primary { background: var(--brand); box-shadow: none; }
+.cn-page > .cn-miturno { border-radius: 14px; padding-left: 16px; margin: 4px 0 8px; }
+.cn-page.cn-stack > .cn-miturno + .cn-card { margin-top: -6px; }
+
+/* Personas */
+.cn-avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--crema); color: var(--text); font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.cn-avatar.grande { width: 68px; height: 68px; font-size: 24px; background: var(--terra); color: #fff; }
+.cn-avatar.mini { width: 24px; height: 24px; margin: -1px 0; font-size: 10px; } .cn-tabbar a.on .cn-avatar.mini { background: var(--terra); color: #fff; }
+.cn-ficha { display: flex; align-items: center; gap: 16px; padding: 6px 0 18px; } .cn-ficha h2 { margin: 0 0 2px; font-size: 26px; line-height: 1.1; font-weight: 500; letter-spacing: -.02em; } .cn-ficha p { font-size: 15px; }
+.cn-h3 { font-size: 20px; font-weight: 500; letter-spacing: -.006em; margin: 30px 0 4px; }
+.cn-turno { padding-bottom: 14px; border-bottom: 1px solid var(--line); } .cn-turno .cn-songrow { border: 0; } .cn-turno .cn-miturno { border-radius: 14px; padding-left: 16px; }
+.cn-list > .cn-turno:last-child { border: 0; }
+.cn-cuenta { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 0; } .cn-app .cn-cuenta b { font-size: 52px; line-height: 1; letter-spacing: -.05em; color: var(--chord); font-variant-numeric: tabular-nums; }
+.cn-estado { flex: none; font-size: 14px; color: var(--muted); } .cn-estado.yes { color: var(--text); font-weight: 500; } .cn-estado.no { color: var(--danger); }
+.cn-finficha { margin-top: 34px; } .cn-app .cn-texto { background: none; padding: 0; min-height: 44px; color: var(--muted); font-weight: 400; text-decoration: underline; text-underline-offset: 3px; align-self: flex-start; }
+.cn-filtro { padding: 4px 20px 8px; margin: 0 -20px; }
+.cn-roles { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; } .cn-roles small { color: var(--muted); font-size: 13px; } .cn-roles .cn-pill { min-height: 40px; }
+.cn-entrar { display: flex; flex-direction: column; gap: 18px; } .cn-entrar h2 { margin: 6px 0 -8px; font-size: 32px; line-height: 1.08; font-weight: 500; letter-spacing: -.025em; } .cn-entrar > .cn-btn.primary { min-height: 52px; } .cn-entrar > div > b { font-weight: 500; font-size: 17px; }
+.cn-entrada { font-size: 19px; line-height: 1.4; margin: 6px 0 22px; max-width: 34ch; }
+
+/* Agregar una alabanza y ponerle los acordes */
+.cn-app .cn-letranueva { font-size: 17px; line-height: 1.5; padding: 14px; }
+.cn-nueva .cn-page { gap: 18px !important; } .cn-nueva .cn-btn[hidden], .cn-leido[hidden] { display: none; }
+.cn-leido { display: flex; flex-direction: column; gap: 2px; } .cn-leido span { color: var(--muted); font-size: 15px; }
+.cn-muelle { flex: none; background: var(--bg); border-top: 1px solid var(--line); padding: 10px 0 calc(env(safe-area-inset-bottom) * .5 + 10px); }
+.cn-muelle[hidden], .cn-muelle.fuera { display: none; } .cn-muelle p { margin: 0 20px 8px; font-size: 15px; } .cn-muelle p b { color: var(--chord); font-weight: 700; }
+.cn-muelle.solo { padding-left: 20px; padding-right: 20px; } .cn-muelle.solo .cn-btn { width: 100%; max-width: 720px; margin: 0 auto; display: flex; min-height: 52px; }
+.cn-muelle-fila { display: flex; gap: 6px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; max-width: 760px; margin: 0 auto; } .cn-muelle-fila + .cn-muelle-fila { margin-top: 6px; }
+.cn-acorde { flex: none; min-width: 48px; min-height: 48px; padding: 4px 12px; border: 0; border-radius: 12px; background: var(--soft); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.cn-app .cn-acorde b { font-weight: 700; color: var(--chord); } .cn-acorde small { font-size: 11px; color: var(--muted); } .cn-acorde.texto { font-weight: 500; font-size: 15px; }
+.cn-muelle-fila.tono .cn-acorde { flex: 1 0 auto; min-width: 44px; padding: 4px 6px; }
+.cn-app .cn-acorde.on { background: var(--terra); color: #fff; } .cn-app .cn-acorde.on :is(b, small) { color: #fff; }
+.cn-app .cn-keygrid.tres { grid-template-columns: repeat(3, 1fr); }
+.cn-editor .cn-card.sec textarea { font-size: 17px; line-height: 1.5; overflow: hidden; } .cn-app .cn-card.sec select.cn-secname { width: auto; max-width: 60%; padding-right: 28px; background-color: transparent !important; background-position: right 6px center; font-size: 17px; }
+.cn-app .cn-tap .cn-tap-u { min-width: 0; min-height: 50px; padding: 4px 0 6px; } .cn-app .cn-tap .cn-tap-u + .cn-tap-u { margin-left: 0; } .cn-app .cn-tap .cn-tap-u .cn-tap-ch:not(:empty) { padding-right: 5px; }
+.cn-tap-line { font-size: 19px; } .cn-tap-sp { min-width: .5em; }
+.cn-app .cn-tap .cn-tap-u:has(.cn-tap-ch:not(:empty)) { border-bottom-color: var(--terra); }
+.cn-tabs2 { padding: 0 8px; } .cn-tabs2 button.on { border-color: var(--terra); } .cn-app .cn-mapbtn.now { box-shadow: inset 0 -2px 0 var(--terra) !important; }
+.cn-app .cn-seg:has(> :nth-child(3)) { display: flex; } .cn-sheet .cn-stack > .cn-seg button { flex: 1; padding: 7px 6px; }
+@media (orientation: landscape) and (max-height: 480px) { .cn-app .cn-next { min-height: 84px; padding: 12px 18px; } .cn-next::after { width: 130px; height: 130px; right: 0; } .cn-app .cn-next .cn-fecha b { font-size: 44px; } .cn-muelle { padding: 6px 0; } .cn-muelle p { display: none; } }
+@media (max-width: 360px) { .cn-app .cn-next .cn-fecha b { font-size: 60px; } .cn-next::after { width: 170px; height: 170px; } }
+/* El afiche del próximo servicio: datos arriba, fecha grande abajo, micrófono a la derecha */
+.cn-app .cn-next { flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; gap: 14px; min-height: 176px; }
+.cn-app .cn-next .cn-songinfo { flex: none; max-width: 60%; gap: 1px; } .cn-app .cn-next .cn-songinfo b { font-size: 22px; }
+.cn-app .cn-next .cn-fecha { display: flex; align-items: baseline; gap: 8px; margin-top: auto; } .cn-app .cn-next .cn-fecha b { font-size: 80px; } .cn-app .cn-next .cn-fecha span { font-size: 20px; }
+.cn-next::after { width: 200px; height: 200px; right: -46px; top: 14px; }
+.cn-view:has(.cn-proximo) :is(.cn-logo, .cn-portada) { display: none; } .cn-view:has(.cn-proximo) .cn-iglesia span { opacity: 1; font-size: 22px; letter-spacing: -.02em; }
+.cn-abierto { display: flex; align-items: center; border-bottom: 1px solid var(--line); } .cn-abierto .cn-songrow { flex: 1; min-width: 0; border: 0; } .cn-abierto .cn-songrow > svg, .cn-abierto .cn-miturno > span { display: none; } .cn-abierto .cn-miturno { padding: 0; background: none; flex: none; }
+@media (orientation: landscape) and (max-height: 480px) { .cn-app .cn-next { min-height: 96px; flex-direction: row; align-items: center; justify-content: flex-start; } .cn-app .cn-next .cn-fecha { margin: 0; } .cn-app .cn-next .cn-fecha b { font-size: 48px; } .cn-next::after { width: 140px; height: 140px; right: 0; top: 4px; } }
+.cn-nueva .cn-stack > div:empty { display: none; }
+.cn-muelle p { max-width: 720px; } @media (min-width: 760px) { .cn-muelle p { margin-left: auto; margin-right: auto; } }
+.cn-estado:has(small) { display: flex; flex-direction: column; align-items: flex-end; } .cn-app .cn-estado small { font-size: 13px; color: inherit; font-weight: 400; }
+@media (max-width: 350px) { .cn-view:has(.cn-proximo) .cn-iglesia span { font-size: 19px; } .cn-app .cn-next .cn-songinfo { max-width: 68%; } .cn-app .cn-next .cn-songinfo small { font-size: 13px; } .cn-next::after { width: 170px; height: 170px; top: 40px; } }
+@media (orientation: landscape) and (max-height: 480px) { .cn-muelle { display: flex; overflow-x: auto; scrollbar-width: none; } .cn-muelle[hidden], .cn-muelle.fuera { display: none; } .cn-muelle-fila { overflow: visible; flex: none; margin: 0; padding: 0 0 0 16px; } .cn-muelle-fila + .cn-muelle-fila { margin: 0; padding: 0 16px 0 6px; } .cn-muelle.solo { display: block; } }
+/* Responder un turno es lo principal: botones grandes, a todo el ancho en el teléfono */
+.cn-app .cn-miturno .cn-btn { min-height: 48px; font-size: 16px; padding: 0 18px; } .cn-app .cn-abierto .cn-miturno .cn-btn { min-height: 44px; font-size: 15px; padding: 0 14px; }
+@media (max-width: 600px) { .cn-miturno:has(.cn-row) { padding: 12px 16px 14px; } .cn-miturno:has(.cn-row) > span { flex-basis: 100%; padding-left: 4px; font-size: 16px; } .cn-miturno > .cn-row { width: 100%; } .cn-miturno > .cn-row .cn-btn { flex: 1; } }
+.cn-app .cn-card.sec > .cn-chip { font-size: 15px; font-weight: 600; color: var(--text); }
+.cn-app .cn-iconbtn[aria-label="Eliminar parte"] { margin-left: 12px; }
+/* Sin «doble toque para acercar» en lo que se toca seguido: en iPhone se comía el segundo toque */
+.cn-app :is(button, a, select, label), .cn-tap-line { touch-action: manipulation; }
+/* La cuenta, en la pestaña «Yo» */
+.cn-micuenta { align-items: flex-start; } .cn-micuenta > :is(.cn-field, .cn-miturno) { align-self: stretch; width: 100%; } .cn-micuenta .cn-miturno { border-radius: 14px; padding-left: 16px; } .cn-micuenta .cn-piden { margin-top: 10px; font-weight: 500; }
+.cn-micuenta .cn-texto + .cn-texto { margin-top: -8px; }

@@ -298,3 +298,17 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## Hecho el 24/12/2026 (versión 3.49)
 - Ícono nuevo elegido por Felipe: el micrófono clásico (imagen original de Gemini, sin redibujar), en el ícono, la portada, Ajustes y la hoja impresa. Reemplaza al logo del ministerio, que sigue en `assets/ministerio.svg`.
 - La app se llama «Ministerio de Alabanza» (en el ícono, «Alabanza»).
+
+## 24/12/2026 (versión 4.0) · publicada
+- **Quién soy** (`js/views/persona.js`, `js/roles.js`): cada uno elige su nombre, marca sus roles y el teléfono lo recuerda, sin contraseña. Pestaña «Yo»: lo que viene, dónde puede anotarse e historial de turnos por rol. Ajustes queda en el engranaje de esa pestaña.
+- **Turnos conectados:** «Anotarme», «Sí, voy», «No puedo» en la portada, en el servicio y en «Yo». Se comparten entre teléfonos; cada turno lleva su hora (`at`), así dos personas pueden responder a la vez. El enlace de la convocatoria abre el servicio y, si no sabe quién es, se lo pregunta y vuelve ahí.
+- **Cuenta con correo y contraseña, solo para los números** (`js/cuenta.js`, `js/views/cuenta.js`, `supabase/personas.sql`, `supabase/functions/crear-cuenta`): el correo lo ve solo su dueño. El número nunca aparece escrito junto al nombre: «Convocar por WhatsApp», dentro de un servicio que viene, abre el chat. Lo reciben solo cuentas aceptadas por alguien del equipo (cualquiera puede crear una cuenta). La primera cuenta se acepta a mano en Supabase (`aprobada = true` en `cancionero_cuentas`).
+- **Sin correo de recuperación:** el proyecto no tiene servidor de correo; una contraseña olvidada se cambia desde el panel de Supabase.
+- **Agregar alabanza** (`js/views/nueva.js`): título y letra en una pantalla; reconoce partes, coro repetido, acordes y tono; avisa si ya existe.
+- **Acordes:** se elige uno abajo y se toca cada sílaba donde entra. La letra se corrige sin ver corchetes y los acordes siguen a su palabra (`corregirLetra`).
+- **Aspecto:** terracota y crema del micrófono, tarjeta del próximo servicio tipo afiche, texto gris más oscuro, botones de turno grandes.
+- **Que no se quede pegada (revisión completa, 24/12):** toda consulta a la red tiene límite propio (`conLimite`, `js/nube.js`; los iPhone antiguos no traen `AbortSignal.timeout`); la sincronización reintenta sola; si una pantalla falla o la app no alcanza a bajar, aparece una salida; los datos dañados se guardan aparte (`cancionero.v1.danado`) y se vuelven a bajar.
+- **Toques:** el botón Atrás cierra la hoja abierta; un doble toque ya no crea dos veces lo mismo (`js/index.js`, `js/ui.js`).
+- **Al pegar una letra,** el acorde que cae en la coma o el espacio va con la palabra que viene (`aLaPalabra`, `js/chordpro.js`).
+- Pruebas de esto: `tests/no-pegarse.test.mjs`, `tests/pegar-formatos.test.mjs`.
+- `supabase/personas.sql` y la función `crear-cuenta` ya están aplicados en la base (24/12/2026).

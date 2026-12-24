@@ -112,7 +112,7 @@ export function scoreView(app, id) {
     iconBtn('full', 'Acercar o alejar', () => host.classList.toggle('zoom')),
     iconBtn('edit', 'Editar partitura', () => editScoreSheet(app, id, () => { const v = store.score(id); titulo.textContent = v.title; sub.textContent = v.instrument; })));
 
-  obtener(sc.path, app.cloud).then((blob) => {
+  const cargar = () => obtener(sc.path, app.cloud).then((blob) => {
     if (gone) return;
     url = URL.createObjectURL(blob);
     const isPdf = blob.type === 'application/pdf';
@@ -124,9 +124,11 @@ export function scoreView(app, id) {
     host.append(img);
     if (isPdf) host.append(open);
   }).catch(() => {
-    host.innerHTML = '';
-    host.append(h('p', { class: 'cn-muted' }, 'No pude cargarla. La primera vez se necesita internet.'));
+    if (gone) return;
+    host.replaceChildren(h('p', { class: 'cn-muted' }, 'No pude cargarla. La primera vez se necesita internet.'),
+      h('button', { class: 'cn-btn', onclick: () => { host.replaceChildren(h('p', { class: 'cn-muted' }, 'Cargando…')); cargar(); } }, 'Reintentar'));
   });
+  cargar();
 
   despierta(app);
   app.onCleanup(() => { gone = true; if (url) URL.revokeObjectURL(url); });

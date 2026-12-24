@@ -30,7 +30,7 @@ export function avisoInstalar(app) {
 
 function pasos(app, tel) {
   const lista = tel === 'iphone'
-    ? [['Toca Compartir', 'El cuadrado con la flecha hacia arriba, en Safari.'], ['Elige «Agregar a Inicio»', 'Está más abajo en la lista.'], ['Toca «Agregar»', 'Desde ahora ábrela con el ícono de la cruz.']]
-    : [['Abre el menú del navegador', 'Los tres puntos, arriba a la derecha.'], ['Elige «Instalar app»', 'En algunos teléfonos dice «Agregar a pantalla principal».'], ['Confirma', 'Desde ahora ábrela con el ícono de la cruz.']];
+    ? [['Toca Compartir', 'El cuadrado con la flecha hacia arriba, en Safari.'], ['Elige «Agregar a Inicio»', 'Está más abajo en la lista.'], ['Toca «Agregar»', 'Desde ahora ábrela con el ícono del micrófono.']]
+    : [['Abre el menú del navegador', 'Los tres puntos, arriba a la derecha.'], ['Elige «Instalar app»', 'En algunos teléfonos dice «Agregar a pantalla principal».'], ['Confirma', 'Desde ahora ábrela con el ícono del micrófono.']];
   sheet(app.root, { title: 'Instala la app', content: h('ol', { class: 'cn-pasos' }, lista.map(([t, d], i) => h('li', {}, h('span', { class: 'cn-paso', 'aria-hidden': 'true' }, String(i + 1)), h('div', {}, h('b', {}, t), h('p', { class: 'cn-muted' }, d))))) });
 }

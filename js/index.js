@@ -7,14 +7,18 @@ import { remoto } from './nube.js';
 import { h, icon, toast, sheet, confirmDialog } from './ui.js';
 import { libraryView } from './views/library.js';
 import { songView } from './views/song.js';
-import { editorView, newSongRoute } from './views/editor.js';
+import { editorView } from './views/editor.js';
+import { nuevaView } from './views/nueva.js';
 import { setlistsView, setlistView, teamView } from './views/setlist.js';
 import { settingsView } from './views/settings.js';
 import { scoresView, scoreView } from './views/scores.js';
+import { localISO } from './dates.js';
 import { descargarTodas } from './partituras.js';
 import { EnVivo, canalRealtime } from './envivo.js';
 import { textoImportado } from './views/import.js';
 import { ensayarView } from './views/videos.js';
+import { entrarView, personaView, avatar } from './views/persona.js';
+import { crearCuenta } from './cuenta.js';
 
 export function mountCancionero(container, opts = {}) {
   const prefix = opts.hashPrefix ?? '#';
@@ -25,11 +29,11 @@ export function mountCancionero(container, opts = {}) {
   root.append(main, tabs);
   container.append(root);
 
-  let cleanups = [];
+  let cleanups = [], propia = 0, volviendo = 0; // propia: cuándo la app misma pidió cambiar de pantalla (0: fue el botón Atrás o un enlace)
   const app = {
     root, store, metro: new Metronome(), pad: new Pad(), live: new EnVivo(), tonos: new Map(), // tonos que probé en un servicio y aún no guardo para todos
-    nav: (path) => { const t = prefix + path; if (location.hash === t) route(); else location.hash = t; },
-    reemplazar: (path) => location.replace(prefix + path), // sin dejar la pantalla actual en «Volver»
+    nav: (path) => { const t = prefix + path; if (location.hash === t) route(); else { propia = Date.now(); location.hash = t; } },
+    reemplazar: (path) => { propia = location.hash !== prefix + path ? Date.now() : 0; location.replace(prefix + path); }, // sin dejar la pantalla actual en «Volver»
     recargar: () => route(),
     toast: (m, accion) => toast(root, m, accion),
     confirm: (o) => confirmDialog(root, o),
@@ -37,18 +41,20 @@ export function mountCancionero(container, opts = {}) {
     applyTheme() { const t = store.settings().theme; root.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; },
   };
 
-  const TABS = [['/', 'Canciones', 'music'], ['/sets', 'Servicios', 'cal'], ['/scores', 'Partituras', 'book'], ['/team', 'Equipo', 'users'], ['/settings', 'Ajustes', 'gear']];
+  const TABS = [['/', 'Canciones', 'music'], ['/sets', 'Servicios', 'cal'], ['/scores', 'Partituras', 'book'], ['/team', 'Equipo', 'users'], ['/yo', 'Yo', 'user']];
   const currentPath = () => (location.hash.startsWith(prefix) ? location.hash.slice(prefix.length) : '') || '/';
 
   function drawTabs(path) {
-    const on = (p) => (p === '/' ? path === '/' : path.startsWith(p));
+    const yo = store.yo();
+    const on = (p) => (p === '/' ? path === '/' : path.startsWith(p) || (p === '/yo' && path === '/settings'));
     tabs.innerHTML = '';
-    TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-current': on(p) ? 'page' : null }, icon(ic, 22), h('span', {}, l))));
+    TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-current': on(p) ? 'page' : null }, p === '/yo' && yo ? avatar(yo, 'mini') : icon(ic, 22), h('span', {}, l))));
   }
 
   // Con un almacenamiento propio (app anfitriona) no se usa la base de la app.
   const cloud = opts.cloud !== undefined ? opts.cloud : opts.storage ? null : remoto();
   app.cloud = cloud;
+  app.cuenta = opts.cuenta !== undefined ? opts.cuenta : opts.cloud !== undefined || !cloud ? null : crearCuenta();
   store.onFallo = () => app.toast('Este teléfono no tiene espacio: tus cambios no se están guardando. Descarga un respaldo en Ajustes');
   // Se puede recibir cambios mirando una canción o un servicio, pero no mientras alguien escribe o elige algo.
   const enTexto = () => root.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'search';
@@ -62,7 +68,7 @@ export function mountCancionero(container, opts = {}) {
     avisos = (opts.canal || canalRealtime)('cancionero-cambios', { onMsg: () => app.sync.hayNuevo() });
   }
   // Las partituras nuevas se bajan solas para tenerlas aunque después no haya señal.
-  app.sync?.on((st) => { if (st.state === 'ok') descargarTodas(store.scores(), cloud); });
+  app.sync?.on((st) => { if (st.state === 'ok') { descargarTodas(store.scores(), cloud); } });
 
   // En vivo: el que sigue va a la canción del que dirige mientras esté dentro de ese servicio.
   app.live.on((tipo, v) => {
@@ -77,10 +83,20 @@ export function mountCancionero(container, opts = {}) {
 
   // En las listas se vuelve al mismo lugar donde se iba.
   const lugares = new Map();
-  const esLista = (p) => /^\/(sets|scores|team|set\/[^/]+)?$/.test(p);
+  const esLista = (p) => /^\/(sets|scores|team|yo|set\/[^/]+)?$/.test(p);
 
   let routeSeq = 0;
+  /** Si algo falla al abrir una pantalla, queda una salida a la vista en vez de una pantalla en blanco o la anterior pegada. */
   async function route() {
+    try { await abrirRuta(); } catch (e) {
+      console.error('No se pudo abrir', currentPath(), e);
+      const aqui = currentPath();
+      main.replaceChildren(h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, h('h3', {}, 'Esta pantalla no se pudo abrir'), h('p', {}, 'Lo que tenías guardado sigue en el teléfono.'),
+        h('div', { class: 'cn-row center' }, h('button', { class: 'cn-btn', onclick: () => location.reload() }, 'Reintentar'), aqui === '/' ? null : h('button', { class: 'cn-btn primary', onclick: () => app.nav('/') }, 'Ir a las canciones')))));
+      root.classList.remove('immersive'); try { drawTabs(aqui); } catch {}
+    }
+  }
+  async function abrirRuta() {
     const mine = ++routeSeq;
     await store.ready;
     if (mine !== routeSeq) return; // llegó una navegación más nueva
@@ -96,7 +112,7 @@ export function mountCancionero(container, opts = {}) {
     const seg = path.split('/').filter(Boolean);
     let view;
     if (!seg.length) view = libraryView(app);
-    else if (seg[0] === 'song' && seg[1] === 'new') { const id = newSongRoute(app); location.replace(prefix + `/song/${id}/edit`); return; }
+    else if (seg[0] === 'song' && seg[1] === 'new') view = nuevaView(app);
     else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1], seg[3]);
     else if (seg[0] === 'song') view = songView(app, seg[1]);
     else if (seg[0] === 'sets') view = setlistsView(app);
@@ -106,21 +122,49 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'set' && seg[2] === 'ensayar') view = ensayarView(app, seg[1]);
     else if (seg[0] === 'set') view = setlistView(app, seg[1]);
     else if (seg[0] === 'team') view = teamView(app);
+    else if (seg[0] === 'entrar') view = entrarView(app);
+    else if (seg[0] === 'yo') view = personaView(app, 'yo');
+    else if (seg[0] === 'persona') view = personaView(app, seg[1]);
     else if (seg[0] === 'settings') view = settingsView(app);
     else if (seg[0] === 'import') { view = await importView(app, seg[1]); if (mine !== routeSeq) return; }
     else view = libraryView(app);
     main.innerHTML = ''; main.append(view);
     // La portada parte de arriba, salvo al volver de una canción.
     if (esLista(path) && lugares.get(path) && (path !== '/' || /^\/song\//.test(app.anterior || ''))) { const s = main.querySelector('.cn-scroll'); if (s) s.scrollTop = lugares.get(path); }
-    const immersive = !['sets', 'scores', 'team', 'settings'].includes(seg[0]) && seg.length > 0;
+    const immersive = !['sets', 'scores', 'team', 'yo', 'settings'].includes(seg[0]) && seg.length > 0;
     root.classList.toggle('immersive', immersive);
     drawTabs(path);
     opts.onNavigate?.(path);
   }
 
-  window.addEventListener('hashchange', route);
+  // Atrás con una hoja abierta: se cierra la hoja y la pantalla queda como estaba.
+  function alCambiarHash() {
+    if (volviendo) { clearTimeout(volviendo); volviendo = 0; if (currentPath() === app.ruta) return; }
+    const hoja = propia ? null : [...root.querySelectorAll('.cn-sheet:not(.fuera)')].pop(); propia = 0;
+    if (hoja?.cerrar && currentPath() !== app.ruta) {
+      hoja.cerrar();
+      volviendo = setTimeout(() => { volviendo = 0; route(); }, 500); // no era Atrás sino un enlace nuevo: se abre
+      history.forward(); return;
+    }
+    route();
+  }
+  // Abierta de un día para otro: «hoy» y el próximo culto se ponen al día al volver.
+  let dia = localISO();
+  const alVolver = () => {
+    if (document.visibilityState !== 'visible') { store.flush(); return; } // el teléfono puede cerrarla sin avisar
+    if (dia === localISO()) return; dia = localISO();
+    if (!busy() && esLista(currentPath())) route();
+  };
+  document.addEventListener('visibilitychange', alVolver);
+  // Doble toque: el segundo no cuenta si la pantalla ya está cambiando o si se abrió una hoja encima. Sin esto se creaba todo dos veces.
+  root.addEventListener('click', (e) => {
+    const hoja = root.querySelector('.cn-sheet:not(.fuera)'), encima = e.target.closest?.('.cn-sheet, .cn-backdrop, .cn-toast');
+    if ((propia && Date.now() - propia < 1000) || (hoja && !encima)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  window.addEventListener('hashchange', alCambiarHash);
   window.addEventListener('hashchange', () => app.sync?.schedule(300));
   app.applyTheme(); store.on(() => app.applyTheme());
+  let miFicha = ''; store.on(() => { const f = store.yo()?.name || ''; if (f !== miFicha) { miFicha = f; drawTabs(currentPath()); } });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => app.applyTheme());
   window.addEventListener('pagehide', () => store.flush());
   // Tras una llamada o bloquear el teléfono, iOS deja el audio en pausa.
@@ -128,7 +172,7 @@ export function mountCancionero(container, opts = {}) {
   document.addEventListener('visibilitychange', sonar); document.addEventListener('pointerdown', sonar);
   store.ready.then(() => store.quitarEnBlanco(currentPath().match(/^\/song\/([^/]+)\/edit/)?.[1]));
   route();
-  return { app, store, navigate: app.nav, destroy() { app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop(); document.removeEventListener('visibilitychange', sonar); document.removeEventListener('pointerdown', sonar); window.removeEventListener('hashchange', route); root.remove(); } };
+  return { app, store, navigate: app.nav, destroy() { app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop(); document.removeEventListener('visibilitychange', sonar); document.removeEventListener('pointerdown', sonar); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('hashchange', alCambiarHash); root.remove(); } };
 }
 
 async function importView(app, code) {

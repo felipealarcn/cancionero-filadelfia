@@ -95,7 +95,7 @@ export function songView(app, id, ctx = {}) {
     if (nv || !ctx.setlist) bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Videos · ${nv}` : 'Agregar video'));
     info.append(...bits);
     if (!tieneAcordes(song) && song.sections.length) info.append(h('div', { class: 'cn-notebox cn-sinacordes cn-row between wrap' }, h('p', {}, 'Todavía no tiene acordes.'),
-      h('button', { class: 'cn-btn sm', onclick: () => app.nav(`/song/${id}/edit/letra`) }, icon('edit', 16), 'Poner acordes')));
+      h('button', { class: 'cn-btn sm', onclick: () => app.nav(`/song/${id}/edit/acordes`) }, icon('edit', 16), 'Poner acordes')));
     const note = [item?.note, arr.notes, song.notes].filter(Boolean);
     if (s.showNotes && note.length) info.append(h('div', { class: 'cn-notebox' }, note.map((n) => h('p', {}, n))));
     const mia = s.misNotas?.[id];
@@ -185,7 +185,7 @@ export function songView(app, id, ctx = {}) {
     if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) scroller.scrollTop = 0; // ya estaba al final: parte de nuevo
     pos0 = scroller.scrollTop; last = performance.now();
     const loop = (t) => {
-      const dt = (t - last) / 1000; last = t;
+      const dt = Math.min(0.25, (t - last) / 1000); last = t; // al volver de otra app no salta lo que estuvo fuera
       pos0 += velocidad() * dt; scroller.scrollTop = pos0;
       if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) { toggleScroll(false); return; }
       raf = requestAnimationFrame(loop);

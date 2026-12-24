@@ -40,7 +40,7 @@ const P = {
 export function icon(name, size = 20) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', size); s.setAttribute('height', size);
-  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2');
+  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', name === 'more' ? '3' : '2');
   s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', P[name] || P.music);
   s.append(p); return s;
@@ -98,8 +98,11 @@ export function sheet(root, { title, content, wide = false, onClose }) {
     if (previo?.isConnected && (box.contains(document.activeElement) || document.activeElement === document.body)) previo.focus?.({ preventScroll: true });
     back.classList.remove('in'); box.classList.remove('in'); setTimeout(() => { back.remove(); box.remove(); }, 200); onClose?.();
   };
+  box.cerrar = close; // el botón Atrás del teléfono (ver index.js)
+  box.addEventListener('click', (e) => { if (cerrada) { e.preventDefault(); e.stopPropagation(); } }, true); // un segundo toque mientras se cierra no repite la acción
   document.addEventListener('keydown', teclas);
-  back.addEventListener('click', close);
+  const abierta = Date.now();
+  back.addEventListener('click', () => { if (Date.now() - abierta > 400) close(); }); // un doble toque al abrirla no la cierra
   root.append(back, box);
   if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
   requestAnimationFrame(() => { back.classList.add('in'); box.classList.add('in'); });

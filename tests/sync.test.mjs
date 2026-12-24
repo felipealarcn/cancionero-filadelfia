@@ -23,7 +23,7 @@ function fakeApi() {
 }
 const phone = async () => { const s = new Store(new MemoryAdapter()); await s.ready; return s; };
 
-test('lo creado en un teléfono llega al otro, sin músicos ni ejemplos', async () => {
+test('lo creado en un teléfono llega al otro, sin números ni ejemplos', async () => {
   const api = fakeApi(), a = await phone(), b = await phone();
   const song = a.saveSong(blankSong({ title: 'Una' }));
   a.saveSong(blankSong({ title: 'Demo', tags: ['ejemplo'] }));
@@ -33,7 +33,7 @@ test('lo creado en un teléfono llega al otro, sin músicos ni ejemplos', async 
   await syncOnce(b, api);
   assert.deepEqual(b.songs().map((s) => s.title), ['Una']);
   assert.deepEqual(b.setlists()[0].team, []);
-  assert.equal(b.people().length, 0);
+  assert.deepEqual(b.people().map((p) => [p.name, p.phone]), [['Ana', undefined]]);
   assert.ok(!JSON.stringify([...api.rows.values()]).includes('123'));
   assert.equal(a.pending().length, 0);
   assert.equal(b.pending().length, 0);

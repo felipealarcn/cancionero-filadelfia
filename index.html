@@ -17,8 +17,21 @@
 </head>
 <body>
 <div id="app"></div>
+<script>
+  // Si la app no alcanza a abrir (señal cortada a medio bajar), se ofrece reintentar en vez de dejar la pantalla en blanco.
+  (function () {
+    function salida() {
+      var a = document.getElementById('app'); if (a.childNodes.length) return;
+      a.innerHTML = '<div style="font:17px/1.5 Inter Tight,system-ui,sans-serif;max-width:320px;margin:30vh auto 0;padding:0 24px;text-align:center"><p>La app no alcanzó a abrir. Revisa la señal.</p><button style="font:inherit;font-weight:600;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#231f20;color:#fff">Reintentar</button></div>';
+      a.querySelector('button').onclick = function () { location.reload(); };
+    }
+    addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT' || e.message) setTimeout(salida, 300); }, true);
+    setTimeout(salida, 15000);
+  })();
+</script>
 <script type="module">
   import { mountCancionero } from './js/index.js';
+  document.getElementById('app').replaceChildren(); // abrió tarde: fuera el aviso de abajo
   const { app } = mountCancionero(document.getElementById('app'));
   // el fondo de la página sigue a la barra inferior para que nunca asome otro color
   const paint = () => { const c = app.root.dataset.theme === 'dark' ? '#131112' : '#ffffff'; document.documentElement.style.background = document.body.style.background = c; document.querySelector('meta[name=theme-color]').content = c; };

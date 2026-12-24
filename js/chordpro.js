@@ -98,6 +98,13 @@ function headerName(line) {
 /** «Coro (x2)», «Puente 3x», «Final 2 veces» → «x2», «x3», «x2» */
 const repeticion = (line) => { const m = HEADER.exec(line), n = m && Number(m[3] || m[4]); return n > 1 ? `x${n}` : ''; };
 
+/** Un acorde que cae en la coma o el espacio entre dos palabras es de la palabra que viene. Un hueco más ancho es a propósito y se respeta. */
+function aLaPalabra(p, lyric, tope) {
+  if (!lyric[p] || !/[\s,.;:!?…»”)-]/.test(lyric[p])) return p;
+  for (let q = p + 1; q <= p + 2 && q < tope && q < lyric.length; q++) if (/[\p{L}\p{N}¡¿«“(]/u.test(lyric[q])) return q;
+  return p;
+}
+
 function mergeChordLyric(chordLine, lyric) {
   const pos = [];
   const re = /\S+/g;
@@ -105,6 +112,7 @@ function mergeChordLyric(chordLine, lyric) {
   const limpia = sinBarras(chordLine);
   // Con la barra pegada («|Sol») la palabra empieza bajo la barra, no bajo el acorde.
   while ((m = re.exec(limpia))) pos.push([m.index - (/[|(]/.test(chordLine[m.index - 1] || '') && /\S/.test(lyric[m.index - 1] || '') ? 1 : 0), acorde(m[0])]);
+  for (let i = pos.length - 1; i >= 0; i--) pos[i][0] = aLaPalabra(pos[i][0], lyric, pos[i + 1]?.[0] ?? Infinity);
   let out = lyric;
   const maxIdx = pos.length ? pos[pos.length - 1][0] : 0;
   if (out.length < maxIdx) out = out.padEnd(maxIdx, ' ');

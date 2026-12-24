@@ -12,8 +12,13 @@ export async function guardarLocal(path, blob) {
   await c?.put(clave(path), new Response(blob, { headers: { 'Content-Type': blob.type } }));
 }
 
+const bajandose = new Map(); // con mala señal, varias pantallas pedían el mismo archivo a la vez
 /** El archivo desde el teléfono; si no está, se baja una vez y queda guardado. */
-export async function obtener(path, api) {
+export function obtener(path, api) {
+  if (!bajandose.has(path)) bajandose.set(path, traer(path, api).finally(() => bajandose.delete(path)));
+  return bajandose.get(path);
+}
+async function traer(path, api) {
   const hit = await (await abrir())?.match(clave(path));
   if (hit) return hit.blob();
   if (!api) throw new Error('sin base');
@@ -24,6 +29,7 @@ export async function obtener(path, api) {
 
 /** Baja en segundo plano las que falten, para tenerlas a mano sin señal. */
 export async function descargarTodas(scores, api) {
+  if (!api || globalThis.navigator?.onLine === false) return;
   for (const s of scores) await obtener(s.path, api).catch(() => {});
 }
 

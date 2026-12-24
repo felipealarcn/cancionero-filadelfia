@@ -80,3 +80,15 @@ export function proximoDe(servicios, pid, hoy) {
 
 /** El servicio con equipo más reciente antes de este, para repetir a los mismos. */
 export const equipoAnterior = (servicios, l) => servicios.filter((x) => x.id !== l.id && x.team?.length && x.date && (!l.date || x.date <= l.date)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0] || null;
+
+/** Los turnos de una persona: los que vienen (el más cercano primero) y los que ya sirvió (el último primero). */
+export function turnosDe(servicios, pid, hoy = localISO()) {
+  const con = servicios.map((l) => ({ l, t: (l.team || []).find((x) => x.pid === pid) })).filter((x) => x.t && ISO.test(x.l.date || ''));
+  const orden = (a, b) => a.l.date.localeCompare(b.l.date) || (a.l.time || '').localeCompare(b.l.time || '');
+  return { vienen: con.filter((x) => x.l.date >= hoy).sort(orden), hechos: con.filter((x) => x.l.date < hoy && x.t.status !== 'no').sort((a, b) => orden(b, a)) };
+}
+/** [['Guitarra', 5], ['Coros', 2]]: en qué ha servido, de lo más a lo menos. */
+export function porRol(hechos) {
+  const n = new Map(); hechos.forEach(({ t }) => t.role && n.set(t.role, (n.get(t.role) || 0) + 1));
+  return [...n].sort((a, b) => b[1] - a[1]);
+}

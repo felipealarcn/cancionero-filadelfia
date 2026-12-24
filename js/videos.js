@@ -1,5 +1,6 @@
 // Videos de YouTube para ensayar, por parte. Solo se guarda el identificador del video: no se necesita cuenta ni clave.
 import { uid } from './chordpro.js';
+import { conLimite } from './nube.js';
 
 // suple: qué mostrar si no hay video propio de esa parte (antes de caer en el general).
 export const PARTES = [
@@ -81,8 +82,7 @@ export const urlBuscar = (song, parteId) => `https://www.youtube.com/results?sea
 /** Título del video, para no tener que escribirlo. '' si no se puede. */
 export async function tituloDe(vid) {
   try {
-    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}`, { signal: AbortSignal.timeout?.(6000) });
-    if (!r.ok) return '';
-    return String((await r.json()).title || '').slice(0, 120);
+    const pedido = fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}`).then((r) => (r.ok ? r.json() : {}));
+    return String((await conLimite(pedido, 6000)).title || '').slice(0, 120); // «Guardar» espera este título: nunca más de 6 s
   } catch { return ''; }
 }

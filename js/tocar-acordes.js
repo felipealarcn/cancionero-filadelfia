@@ -34,6 +34,47 @@ export function escribirLinea({ letra = '', acordes = [] }) {
   return out + letra.slice(last);
 }
 
+/** La letra sola y sus acordes con la posición en ese texto. Las líneas de puros acordes y las notas quedan escritas. */
+export function separar(texto) {
+  let letra = ''; const acordes = [];
+  partes(texto).forEach((raw, i) => {
+    const l = leerLinea(raw); if (i) letra += '\n';
+    if (!l.especial) l.acordes.forEach((a) => acordes.push({ pos: letra.length + a.pos, chord: a.chord }));
+    letra += l.letra;
+  });
+  return { letra, acordes };
+}
+/** Alguien corrigió la letra: los acordes siguen sobre las mismas palabras. Se van solo los de lo que se borró. */
+export function corregirLetra({ letra, acordes }, nueva) {
+  let a = 0, b = 0; const max = Math.min(letra.length, nueva.length);
+  while (a < max && letra[a] === nueva[a]) a++;
+  while (b < max - a && letra[letra.length - 1 - b] === nueva[nueva.length - 1 - b]) b++;
+  const fin = letra.length - b, corre = nueva.length - letra.length;
+  const medio = calzar(letra.slice(a, fin), nueva.slice(a, nueva.length - b));
+  return { letra: nueva, acordes: acordes.flatMap((x) => {
+    if (x.pos < a) return [x];
+    if (x.pos >= fin) return [{ ...x, pos: x.pos + corre }];
+    const q = medio(x.pos - a);
+    return q === null ? [] : [{ ...x, pos: a + q }];
+  }) };
+}
+/** Varios cambios de una vez (pegar, autocorrector): busca qué letras son las mismas para que cada acorde siga a la suya. */
+function calzar(v, n) {
+  const V = v.length, N = n.length;
+  if (!N) return () => null;
+  if (!V || V * N > 1e6) return (p) => Math.min(p, N);
+  const W = N + 1, t = new Uint16Array((V + 1) * W);
+  for (let i = V - 1; i >= 0; i--) for (let k = N - 1; k >= 0; k--) t[i * W + k] = v[i] === n[k] ? t[(i + 1) * W + k + 1] + 1 : Math.max(t[(i + 1) * W + k], t[i * W + k + 1]);
+  const a = new Int32Array(V).fill(-1);
+  for (let i = 0, k = 0; i < V && k < N;) { if (v[i] === n[k]) a[i++] = k++; else if (t[(i + 1) * W + k] >= t[i * W + k + 1]) i++; else k++; }
+  return (p) => {
+    if (a[p] >= 0) return a[p];
+    let i = p, f = p; while (i > 0 && a[i - 1] < 0) i--; while (f < V && a[f] < 0) f++;
+    const de = i ? a[i - 1] + 1 : 0, hasta = f < V ? a[f] : N;
+    return hasta > de ? Math.min(de + p - i, hasta) : null;
+  };
+}
+
 function editar(texto, linea, fn) {
   const lines = partes(texto);
   if (lines[linea] === undefined) return texto;
@@ -212,9 +253,13 @@ export function copiarAcordes(textoOrigen, textoDestino) {
 const VARIANTES = ['m', '7', 'm7', 'maj7', 'sus4'];
 const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+export const BORRAR = '\0';
 let cerrarOtra = null; // una sola paleta abierta entre todas las partes de la canción
-/** Editor táctil de acordes. onChange(texto) se llama con cada cambio. */
-export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = [], onChange } = {}) {
+/**
+ * Editor táctil de acordes. onChange(texto) se llama con cada cambio.
+ * pincel(): acorde elegido de antemano (cada toque lo pone, o lo saca si ya estaba), BORRAR, o '' para elegir primero la sílaba.
+ */
+export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = [], onChange, pincel = () => '', onAbrir } = {}) {
   let texto = String(text);
   let sel = null; // {linea, pos}
   let bajo = false;
@@ -261,14 +306,20 @@ export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = 
     cambiar(moverAcorde(texto, sel.linea, desde, delta));
   }
 
+  function pintar(linea, pos, c) {
+    const hay = leerLinea(partes(texto)[linea] ?? '').acordes.some((a) => a.pos === pos && (c === BORRAR || ver(a.chord) === ver(c)));
+    if (hay) cambiar(quitarAcorde(texto, linea, pos)); else if (c !== BORRAR) cambiar(ponerAcorde(texto, linea, pos, ver(c)));
+  }
+
   function elegir(linea, pos) {
+    const c = pincel(); if (c) { cerrarOtra?.(); cerrarOtra = null; sel = null; pintar(linea, pos, c); return; }
     sel = sel && sel.linea === linea && sel.pos === pos ? null : { linea, pos };
     bajo = false;
     if (cerrarOtra !== cerrar) { cerrarOtra?.(); cerrarOtra = cerrar; }
     draw();
-    destapar();
+    destapar(); onAbrir?.(!!sel);
   }
-  function cerrar() { if (!sel) return; sel = null; bajo = false; if (el.isConnected) draw(); }
+  function cerrar() { if (!sel) return; sel = null; bajo = false; onAbrir?.(false); if (el.isConnected) draw(); }
 
   // Que la paleta pegada abajo no tape la sílaba elegida.
   function destapar() {
@@ -296,6 +347,16 @@ export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = 
     }, h('span', { class: 'cn-tap-ch' }, nombres), h('span', { class: 'cn-tap-ly' }, contenido));
   }
 
+  /** Dedo grueso: un toque entre dos sílabas vale para la más cercana de ese renglón. */
+  function masCerca(fila, x, y) {
+    let mejor = null, d = 24;
+    for (const b of fila.querySelectorAll('.cn-tap-u')) {
+      const r = b.getBoundingClientRect(); if (y < r.top - 4 || y > r.bottom + 4) continue;
+      const dx = Math.max(r.left - x, x - r.right, 0); if (dx < d) { d = dx; mejor = b; }
+    }
+    return mejor;
+  }
+
   function dibujarLinea(raw, i) {
     const l = leerLinea(raw);
     if (l.especial) {
@@ -304,16 +365,16 @@ export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = 
       return h('div', { class: 'cn-tap-special' }, p.t === 'note' ? p.text : raw.replace(CHORD_RE, (_, c) => ver(c)));
     }
     const elegido = sel?.linea === i ? [sel.pos] : [];
-    const fila = h('div', { class: 'cn-tap-line' });
+    const fila = h('div', { class: 'cn-tap-line', onclick: (e) => { if (e.target.closest('button')) return; masCerca(fila, e.clientX, e.clientY)?.click(); } });
     for (const grupo of trozos(l.letra, l.acordes, elegido)) {
       const palabra = h('span', { class: 'cn-tap-word' });
       for (const t of grupo) {
         const acordes = l.acordes.filter((a) => a.pos === t.pos);
         // Un espacio solo es tocable si tiene acorde o está elegido.
-        if (t.espacio && !acordes.length && !elegido.includes(t.pos)) palabra.append(h('span', { class: 'cn-tap-sp' }, t.text));
+        if (t.espacio && !acordes.length && !elegido.includes(t.pos)) ((!palabra.childElementCount && fila.lastElementChild) || palabra).append(h('span', { class: 'cn-tap-sp' }, t.text)); // queda con la palabra anterior: así el renglón que baja no parte corrido
         else palabra.append(unidad(i, t.pos, t.espacio ? 'Espacio' : `Sílaba ${t.text}`, acordes, t.espacio ? '␣' : t.text));
       }
-      fila.append(palabra);
+      if (palabra.childElementCount) fila.append(palabra);
     }
     const fin = l.letra.length;
     const enFin = l.acordes.filter((a) => a.pos === fin);
@@ -388,7 +449,7 @@ export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = 
         boton('quitar', 'Quitar acorde', 'Quitar', () => cambiar(quitarAcorde(texto, sel.linea, sel.pos)), { disabled: !acordes.length }),
         boton('izq', 'Mover acorde a la izquierda', icon('chevL'), () => mover(-1), { disabled: !acordes.length }),
         boton('der', 'Mover acorde a la derecha', icon('chevR'), () => mover(1), { disabled: !acordes.length }),
-        boton('listo', 'Cerrar paleta', 'Cerrar', () => { sel = null; draw(); }, { class: 'cn-tap-done' })));
+        boton('listo', 'Cerrar paleta', 'Cerrar', () => cerrar(), { class: 'cn-tap-done' })));
   }
 
   function draw() {
@@ -413,6 +474,7 @@ export function tapEditor({ text = '', key = 'C', notation = 'abc', recientes = 
   draw();
   return {
     el,
+    cerrar,
     setText(t) {
       if (String(t) === texto) return;
       texto = String(t);
