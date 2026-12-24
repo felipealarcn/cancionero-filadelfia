@@ -322,7 +322,9 @@ export function printSet(app, l) {
 
 // ---------------- Equipo
 export function teamView(app) {
-  const { store } = app, page = h('div', { class: 'cn-page' }); let rol = '';
+  const { store } = app, page = h('div', { class: 'cn-page' }); let rol = '', piden = [];
+  // Quien ya tiene su cuenta aceptada se entera aquí de que alguien espera.
+  if (app.cuenta?.sesion()) app.cuenta.porAceptar().then((l) => { piden = l || []; if (piden.length && page.isConnected) draw(); }, () => {});
   function draw() {
     const todos = porNombre(store.people());
     if (!todos.length) { page.replaceChildren(primeraBajada(app) ? bajando('Bajando el equipo…') : h('div', { class: 'cn-empty' }, h('h3', {}, 'Aún no hay nadie'), h('p', {}, 'Cada uno puede anotarse desde su teléfono, o los agregas tú.'), h('div', { class: 'cn-row center wrap' }, h('button', { class: 'cn-btn primary', onclick: () => app.nav('/entrar') }, 'Anotarme'), h('button', { class: 'cn-btn', onclick: () => personSheet(app, null) }, 'Agregar a alguien')))); return; }
@@ -332,7 +334,8 @@ export function teamView(app) {
       return h('button', { class: 'cn-rowbtn', onclick: () => app.nav(p.id === store.settings().yo ? '/yo' : `/persona/${p.id}`) }, avatar(p), h('div', {}, h('b', {}, p.name), h('small', {}, enLista(p.roles) || 'Sin rol')),
         !p.updatedAt ? h('span', { class: 'cn-estado' }, 'Solo aquí') : prox ? h('span', { class: `cn-estado ${prox.status}` }, h('span', {}, fechaCorta(prox.l.date).replace(/ de (\w{3})\w*/, ' $1')), h('small', {}, ESTADO[prox.status] || '')) : null);
     };
-    page.replaceChildren(...[roles.length > 1 ? h('div', { class: 'cn-chips cn-filtro' }, ['', ...roles].map((r) => h('button', { class: 'cn-pill' + (r === rol ? ' on' : ''), 'aria-pressed': String(r === rol), onclick: () => { rol = r; draw(); } }, r || 'Todos'))) : null,
+    page.replaceChildren(...[piden.length ? h('div', { class: 'cn-miturno' }, h('span', {}, piden.length === 1 ? `${piden[0].nombre} pide entrar` : `${piden.length} personas piden entrar`), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/yo') }, 'Ver')) : null,
+      roles.length > 1 ? h('div', { class: 'cn-chips cn-filtro' }, ['', ...roles].map((r) => h('button', { class: 'cn-pill' + (r === rol ? ' on' : ''), 'aria-pressed': String(r === rol), onclick: () => { rol = r; draw(); } }, r || 'Todos'))) : null,
       h('div', { class: 'cn-list' }, todos.filter((p) => !rol || (p.roles || []).includes(rol)).map(fila))].filter(Boolean));
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Equipo', '', iconBtn('plus', 'Agregar a alguien', () => personSheet(app, null))), h('div', { class: 'cn-scroll' }, page));

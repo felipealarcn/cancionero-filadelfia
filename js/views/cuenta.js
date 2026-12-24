@@ -95,5 +95,9 @@ export function cuentaBox(app) {
     }
   }
   caja.append(texto('Cargando…')); traer();
+  // Al volver a la app se mira si ya lo aceptaron, salvo que esté escribiendo.
+  let numeroEscrito = false; caja.addEventListener('input', () => { numeroEscrito = true; });
+  const volver = () => { if (document.visibilityState === 'visible' && cuenta.sesion() && !numeroEscrito && caja.isConnected && !app.root.querySelector('.cn-sheet')) traer(); };
+  document.addEventListener('visibilitychange', volver); app.onCleanup(() => document.removeEventListener('visibilitychange', volver));
   return h('div', {}, titulo, caja);
 }
