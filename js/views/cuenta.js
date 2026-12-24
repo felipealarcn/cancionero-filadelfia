@@ -1,5 +1,5 @@
 // Crear la cuenta, entrar, el número propio y aceptar a los demás.
-import { h, sheet, field } from '../ui.js';
+import { h, sheet, field, toggle } from '../ui.js';
 import { telWhatsApp } from '../telefono.js';
 import { textoDeError } from '../cuenta.js';
 import { serYo } from './persona.js';
@@ -20,7 +20,7 @@ async function guardarNumero(app, n) {
 }
 
 export function cuentaSheet(app, { entrar = false, alEntrar } = {}) {
-  const { store, cuenta } = app, d = { correo: '', clave: '', numero: '' }; let modo = entrar || !store.yo() ? 'entrar' : 'crear';
+  const { store, cuenta } = app, d = { correo: '', clave: '', numero: '' }; let ver = false, modo = entrar || !store.yo() ? 'entrar' : 'crear';
   const caja = h('form', { class: 'cn-stack', novalidate: true, onsubmit: (e) => { e.preventDefault(); seguir(); } });
   let btn;
   const campo = (k, label, attrs, hint) => field(label, h('input', { value: d[k], ...attrs, oninput: (e) => { d[k] = e.target.value; } }), hint);
@@ -30,7 +30,8 @@ export function cuentaSheet(app, { entrar = false, alEntrar } = {}) {
     caja.replaceChildren(...[
       h('p', { class: 'cn-muted' }, crear ? 'Con tu cuenta puedes escribirle a quienes sirven contigo, y ellos a ti, para coordinar ensayos y cultos.' : 'Con el correo y la contraseña de tu cuenta.'),
       campo('correo', 'Correo', { type: 'email', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', maxlength: 200 }, crear ? 'Solo lo ves tú.' : ''),
-      campo('clave', 'Contraseña', { type: 'password', autocomplete: crear ? 'new-password' : 'current-password', maxlength: 72 }, crear ? 'Al menos 8 letras o números. Guárdala bien: la app no puede mandarte otra por correo.' : ''),
+      campo('clave', 'Contraseña', { type: ver ? 'text' : 'password', 'data-clave': '', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', autocomplete: crear ? 'new-password' : 'current-password', maxlength: 72 }, crear ? 'Al menos 8 letras o números. Guárdala bien: la app no puede mandarte otra por correo.' : ''),
+      toggle('Ver la contraseña', ver, (v) => { ver = v; caja.querySelector('[data-clave]').type = v ? 'text' : 'password'; }),
       crear ? campo('numero', 'Tu WhatsApp', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '9 1234 5678' }, 'Solo lo usan las cuentas aceptadas del equipo, desde un servicio en que te toca.') : null,
       btn,
       store.yo() ? h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { modo = crear ? 'entrar' : 'crear'; pintar(); } }, crear ? 'Ya tengo cuenta' : 'Crear una cuenta') : null].filter(Boolean));

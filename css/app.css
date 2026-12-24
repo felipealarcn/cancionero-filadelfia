@@ -780,3 +780,4 @@ body { background: #ffffff; overscroll-behavior: none; }
 /* La cuenta, en la pestaña «Yo» */
 .cn-micuenta { align-items: flex-start; } .cn-micuenta > :is(.cn-field, .cn-miturno) { align-self: stretch; width: 100%; } .cn-micuenta .cn-miturno { border-radius: 14px; padding-left: 16px; } .cn-micuenta .cn-piden { margin-top: 10px; font-weight: 500; }
 .cn-micuenta .cn-texto + .cn-texto { margin-top: -8px; }
+.cn-app .cn-toast { box-shadow: 0 0 0 2px var(--bg); }

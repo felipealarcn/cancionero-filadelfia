@@ -304,6 +304,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - **Turnos conectados:** «Anotarme», «Sí, voy», «No puedo» en la portada, en el servicio y en «Yo». Se comparten entre teléfonos; cada turno lleva su hora (`at`), así dos personas pueden responder a la vez. El enlace de la convocatoria abre el servicio y, si no sabe quién es, se lo pregunta y vuelve ahí.
 - **Cuenta con correo y contraseña, solo para los números** (`js/cuenta.js`, `js/views/cuenta.js`, `supabase/personas.sql`, `supabase/functions/crear-cuenta`): el correo lo ve solo su dueño. El número nunca aparece escrito junto al nombre: «Convocar por WhatsApp», dentro de un servicio que viene, abre el chat. Lo reciben solo cuentas aceptadas por alguien del equipo (cualquiera puede crear una cuenta). La primera cuenta se acepta a mano en Supabase (`aprobada = true` en `cancionero_cuentas`).
 - **4.0.1:** en Equipo aparece quién pide entrar, y al volver a la app se ve si ya te aceptaron.
+- **4.0.2:** se puede ver la contraseña al escribirla; «Vaciar este teléfono» también cierra la cuenta.
 - **Sin correo de recuperación:** el proyecto no tiene servidor de correo; una contraseña olvidada se cambia desde el panel de Supabase.
 - **Agregar alabanza** (`js/views/nueva.js`): título y letra en una pantalla; reconoce partes, coro repetido, acordes y tono; avisa si ya existe.
 - **Acordes:** se elige uno abajo y se toca cada sílaba donde entra. La letra se corrige sin ver corchetes y los acordes siguen a su palabra (`corregirLetra`).
