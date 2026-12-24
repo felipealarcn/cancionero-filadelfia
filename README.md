@@ -1,4 +1,4 @@
-# Ministerio de Alabanza y Adoración · Iglesia Bautista Filadelfia
+# Ministerio de Alabanza · Iglesia Bautista Filadelfia
 
 Cancionero para el equipo de alabanza: canciones con acordes, versiones "cómo la cantamos", servicios con equipo, escalas, metrónomo y pads.
 App web instalable (PWA), sin build ni dependencias.
@@ -21,7 +21,7 @@ Subir el número de `CACHE` en `sw.js` (y agregar ahí los archivos nuevos) ante
 sin cambiar ese número, los teléfonos no se enteran de la versión nueva. En localhost no se usa lo guardado.
 
 ## Marca
-Logo oficial del Ministerio de Alabanza (`assets/ministerio.svg`: cruz azul #194F90, corazón gris plata #8C98A4), en la portada, en Ajustes y en la hoja impresa. El ícono es su cruz sobre blanco: `assets/fuente/generar-logo.py`. Para cambiarlo hay que subir el número del archivo (v3 → v4): Safari guarda el ícono por nombre.
+El micrófono clásico (`icons/icon-v4-*.png`, `icons/ios-v4.png`), en el ícono, la portada, Ajustes y la hoja impresa. Es la imagen original tal cual, no un vector. El logo oficial del ministerio sigue en `assets/ministerio.svg`, sin usarse en la app. Para cambiar el ícono hay que subir el número del archivo (v4 → v5): Safari lo guarda por nombre.
 
 ## Estructura
 - `js/chords.js` acordes (C D E y Do Re Mi), transposición, grados y escalas.

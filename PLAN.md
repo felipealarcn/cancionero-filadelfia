@@ -294,3 +294,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## Hecho el 22/12/2026 (versión 3.48)
 - Dos personas pueden cambiar a la vez datos distintos del mismo servicio (nombre, fecha, hora, lugar, notas) o de la misma canción (título, autor, tempo, compás, etiquetas, enlace, notas, duración): se conservan ambos (`marcarDato`, `datosAt`).
+
+## Hecho el 24/12/2026 (versión 3.49)
+- Ícono nuevo elegido por Felipe: el micrófono clásico (imagen original de Gemini, sin redibujar), en el ícono, la portada, Ajustes y la hoja impresa. Reemplaza al logo del ministerio, que sigue en `assets/ministerio.svg`.
+- La app se llama «Ministerio de Alabanza» (en el ícono, «Alabanza»).

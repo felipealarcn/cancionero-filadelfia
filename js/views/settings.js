@@ -27,8 +27,8 @@ export function settingsView(app) {
       sect('Datos', h('div', { class: 'cn-row wrap' },
         store.songs().length ? null : h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
         h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: app.sync ? 'Vaciar este teléfono' : 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${cuantos(store.pending().length, 'cambio', 'cambios')} sin subir y se perderían. Conéctate a internet antes. ` : '') + 'Las canciones y los servicios del equipo vuelven a bajar solos. Los músicos y sus teléfonos están solo aquí y se pierden: descarga antes un respaldo.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: app.sync ? 'Vaciar' : 'Borrar todo', danger: true })) { store.clearAll(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, app.sync ? 'Vaciar este teléfono' : 'Borrar todo'))),
-      sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../assets/ministerio.svg', import.meta.url).href, alt: 'Iglesia Bautista Filadelfia, Ministerio de Alabanza' }),
-        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza y Adoración de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.48.')))));
+      sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' }),
+        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 3.49.')))));
 }
 
 function syncBox(app) {

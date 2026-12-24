@@ -178,7 +178,6 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-next .cn-songinfo b { color: var(--text); font-size: 16px; } .cn-next .cn-songinfo small { color: var(--muted); }
 .cn-next:hover { border-color: var(--brand-2); }
 .cn-church { display: block; height: 40px; width: auto; margin: 4px 0 10px; }
-.cn-app[data-theme="dark"] .cn-church { filter: brightness(0) invert(1); opacity: .9; }
 .cn-print-head img { width: auto !important; }
 
 /* Filas de servicio en celular: título a ancho completo, controles abajo */
@@ -661,9 +660,9 @@ body { background: #ffffff; overscroll-behavior: none; }
 @media (max-width: 899px) { .cn-app .cn-top:not(.home):not(.marca):has(> .cn-btn:last-child) { padding-right: 20px; } }
 
 /* 3.18: logo oficial del ministerio */
-.cn-logo { grid-area: 1 / 1; align-self: center; display: block; height: 34px; width: auto; transition: opacity .16s; }
+.cn-logo { grid-area: 1 / 1; align-self: center; display: block; height: 40px; width: auto; transition: opacity .16s; }
 .cn-top.marca .cn-iglesia { align-items: center; justify-items: start; min-height: 42px; }
-.cn-app[data-theme="dark"] .cn-logo { filter: brightness(0) invert(1); }
+.cn-logo, .cn-church, .cn-print-head img { border-radius: 22.5%; }
 .cn-top.marca.bajo .cn-logo { opacity: 0; }
 .cn-app .cn-church { height: 52px; }
 @media print {

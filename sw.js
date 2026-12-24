@@ -1,5 +1,5 @@
-const CACHE = 'cancionero-v80';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'assets/ministerio.svg', 'css/afinador.css', 'fonts/InterTight-Regular.woff2', 'fonts/InterTight-Medium.woff2', 'fonts/InterTight-Bold.woff2', 'icons/icon-v3.svg', 'icons/icon-v3-192.png', 'icons/icon-v3-512.png',
+const CACHE = 'cancionero-v81';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/afinador.css', 'fonts/InterTight-Regular.woff2', 'fonts/InterTight-Medium.woff2', 'fonts/InterTight-Bold.woff2', 'icons/icon-v4-192.png', 'icons/icon-v4-512.png', 'icons/ios-v4.png',
   'js/index.js', 'js/chords.js', 'js/chordpro.js', 'js/store.js', 'js/sync.js', 'js/nube.js', 'js/seed.js', 'js/ui.js', 'js/chart.js', 'js/dates.js', 'js/telefono.js', 'js/audio.js', 'js/partituras.js', 'js/historial.js', 'js/videos.js', 'js/duracion.js', 'js/afinador.js', 'js/views/afinador.js', 'js/views/videos.js', 'js/envivo.js', 'js/mudanza.js', 'js/instalar.js', 'js/diagramas.js', 'js/tocar-acordes.js', 'js/views/acorde.js', 'js/views/envivo.js', 'js/views/scores.js',
   'js/views/library.js', 'js/views/song.js', 'js/views/editor.js', 'js/views/setlist.js', 'js/views/settings.js', 'js/views/import.js'];
 // Todo o nada: la versión nueva se baja completa y recién entonces reemplaza a la anterior. Al publicar hay que subir el número de CACHE.
