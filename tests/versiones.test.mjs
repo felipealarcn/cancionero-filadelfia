@@ -17,7 +17,7 @@ const cancion = (text) => { const s = blankSong({ title: 'Una', sections: [{ id:
 test('guarda hasta tres versiones distintas y nunca una sin letra', () => {
   let l = conVersion([], { sections: [{ name: 'V', text: '  ' }] });
   assert.equal(l.length, 0);
-  for (const t of ['a', 'b', 'b', 'c', 'd']) l = conVersion(l, cancion(t));
+  ['a', 'b', 'b', 'c', 'd'].forEach((t, i) => { l = conVersion(l, cancion(t), i * 3600000); });
   assert.deepEqual(l.map((v) => v.sections[0].text), ['d', 'c', 'b']);
 });
 
@@ -40,4 +40,11 @@ test('lo que otro cambió se puede recuperar, y la recuperación llega a los dos
   }
   assert.equal(a.versiones(s.id)[0].sections[0].text, 'desarmada', 'y se puede volver atrás');
   assert.equal(letraDe(a.song(s.id)), letraDe(b.song(s.id)));
+});
+
+test('mientras alguien escribe se conserva cómo estaba antes, no los pasos intermedios', () => {
+  let l = conVersion([], cancion('la buena'), 0);
+  ['l', 'le', 'let', 'letr'].forEach((t, i) => { l = conVersion(l, cancion(t), 1000 * (i + 1)); });
+  assert.deepEqual(l.map((v) => v.sections[0].text), ['la buena']);
+  assert.equal(conVersion(l, cancion('letr'), 5000, { siempre: true }).length, 2);
 });

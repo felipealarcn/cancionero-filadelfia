@@ -1,13 +1,13 @@
 // Cómo estaba antes la letra: las últimas versiones de cada canción, guardadas en este teléfono.
 // Sirve cuando alguien (uno mismo u otro) desarma la letra o los acordes. Funciones puras.
 
-const TOPE = 3;
+const TOPE = 3, TANDA = 10 * 60000; // cambios seguidos son una sola edición: vale cómo estaba antes de empezar
 export const letraDe = (x) => JSON.stringify((x?.sections || []).map((s) => [s.name, s.text]));
 const tieneLetra = (x) => (x?.sections || []).some((s) => String(s.text || '').trim());
 
-/** La lista con esta versión adelante; la misma si no hay nada que guardar o ya estaba. */
-export function conVersion(lista = [], song, a = Date.now()) {
-  if (!tieneLetra(song) || (lista[0] && letraDe(lista[0]) === letraDe(song))) return lista;
+/** La lista con esta versión adelante; la misma si no hay nada que guardar, ya estaba o la última es de recién. */
+export function conVersion(lista = [], song, a = Date.now(), { siempre = false } = {}) {
+  if (!tieneLetra(song) || (lista[0] && (letraDe(lista[0]) === letraDe(song) || (!siempre && a - lista[0].a < TANDA)))) return lista;
   const copia = JSON.parse(JSON.stringify({ a, sections: song.sections, orders: Object.fromEntries((song.arrangements || []).map((r) => [r.id, r.order])) }));
   return [copia, ...lista].slice(0, TOPE);
 }

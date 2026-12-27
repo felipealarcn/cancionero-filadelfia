@@ -392,14 +392,14 @@ export class Store {
 
   // Versiones anteriores de la letra (solo en este teléfono)
   versiones(id) { return this.db.settings.versiones?.[id] || []; }
-  recordarVersion(song, id = song.id) {
-    const antes = this.versiones(id), ya = conVersion(antes, song);
+  recordarVersion(song, opciones) {
+    const id = song.id, antes = this.versiones(id), ya = conVersion(antes, song, Date.now(), opciones);
     // Sin avisar ni guardar aquí: quien llama guarda enseguida, y a media sincronización no hay que redibujar.
     if (ya !== antes) this.db.settings.versiones = { ...this.db.settings.versiones, [id]: ya };
   }
   recuperarVersion(id, i) {
     const song = this.song(id), v = this.versiones(id)[i]; if (!song || !v) return false;
-    this.recordarVersion(song); // para poder volver atrás
+    this.recordarVersion(song, { siempre: true }); // para poder volver atrás
     recuperar(song, v, { nuevoId: uid, marcar: marcarParte });
     this.anotar(song, 'version', 'recuperó una versión anterior de la letra');
     this.saveSong(song); return true;

@@ -405,3 +405,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.4)
 - La ayuda dice dónde avisar con tiempo que no puedes.
+
+## 27/12/2026 (versión 6.5)
+- Versiones anteriores: cambios seguidos (10 minutos) cuentan como una sola edición, así no se pierde la original mientras otro escribe.
