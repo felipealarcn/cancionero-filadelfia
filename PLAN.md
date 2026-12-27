@@ -450,3 +450,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 7.8)
 - La convocatoria por WhatsApp dice quién canta cada canción («cantas tú» en el mensaje personal).
+
+## 27/12/2026 (versión 7.9)
+- La ayuda explica qué pasa sin señal y el uso de pedal.

@@ -11,6 +11,8 @@ const PASOS = [
   ['Recuerda', 'Cada canción dice hace cuánto se cantó y en qué tono la canta cada uno. En ••• está su historia completa, y en «Equipo» el resumen: quién ha servido y quién no.'],
   ['¿Se desarmó una canción?', 'En ••• de la canción, «Historia»: abajo está cómo estaba antes, y se puede recuperar.'],
   ['Entérate', 'La campana de la portada cuenta lo que hicieron los demás desde la última vez.'],
+  ['Sin señal', 'Todo sigue funcionando. La portada avisa cuántos cambios faltan por subir; se suben solos cuando vuelve internet.'],
+  ['Con pedal', 'Un pedal bluetooth (o las flechas del teclado) pasa las canciones y las partituras.'],
   ['La cuenta', 'Solo sirve para escribirse por WhatsApp entre quienes sirven. El resto funciona sin ella.'],
 ];
 export const ayudaSheet = (app) => sheet(app.root, { title: 'Cómo se usa', wide: true, content: h('ol', { class: 'cn-ayuda' }, PASOS.map(([t, d]) => h('li', {}, h('b', {}, t), h('p', {}, d)))) });
