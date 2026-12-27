@@ -377,3 +377,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 5.5) · lo que me toca cantar
 - Si te toca cantar, la portada, «Yo» y el servicio dicen cuáles y en qué tono.
+
+## 27/12/2026 (versión 5.6) · cómo estaba antes
+- Antes de cada cambio de letra o acordes (propio o llegado de otro teléfono) se guarda cómo estaba: en la historia de la canción se ven las últimas 3 versiones y se pueden recuperar.
+- Se guardan solo en cada teléfono; la recuperación sí le llega a todo el equipo.

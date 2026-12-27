@@ -5,6 +5,7 @@ import { localISO } from './dates.js';
 import { keyInfo } from './chords.js';
 import { juntarVideos } from './videos.js';
 import { anotar, juntarLog } from './memoria.js';
+import { conVersion, recuperar, letraDe } from './versiones.js';
 
 export const DB_VERSION = 1;
 
@@ -389,6 +390,25 @@ export class Store {
   /** Deja constancia de quién hizo algo en una canción o un servicio. Va antes de guardar. */
   anotar(x, k, q) { anotar(x, { p: this.db.settings.yo || '', k, q }); }
 
+  // Versiones anteriores de la letra (solo en este teléfono)
+  versiones(id) { return this.db.settings.versiones?.[id] || []; }
+  recordarVersion(song, id = song.id) {
+    const antes = this.versiones(id), ya = conVersion(antes, song);
+    if (ya !== antes) this.setSetting('versiones', { ...this.db.settings.versiones, [id]: ya });
+  }
+  recuperarVersion(id, i) {
+    const song = this.song(id), v = this.versiones(id)[i]; if (!song || !v) return false;
+    this.recordarVersion(song); // para poder volver atrás
+    recuperar(song, v, { nuevoId: uid, marcar: marcarParte });
+    this.anotar(song, 'version', 'recuperó una versión anterior de la letra');
+    this.saveSong(song); return true;
+  }
+  /** Antes de reemplazar una canción con lo que llegó de otro teléfono, se guarda cómo estaba. */
+  _fundirRecordando(tipo, dst, src) {
+    if (tipo === 'song' && letraDe(dst) !== letraDe(src)) this.recordarVersion(dst);
+    return fundir(dst, src);
+  }
+
   // Turnos: quién sirve en cada servicio, en qué, y si puede
   turno(l, pid) { return (l.team || []).find((t) => t.pid === pid) || null; }
   /** Anota o cambia el turno de una persona. cambios: {role, status}. */
@@ -521,7 +541,7 @@ export class Store {
       if (r.updated_at < mine) { // lo de aquí es más nuevo: se subirá, con lo que el otro haya agregado
         if (i >= 0 && !r.deleted && isValid(r.tipo, r.data)) {
           const junto = combinar(r.tipo, list[i], r.data);
-          if (difiere(junto, list[i])) { junto.updatedAt = stamp(mine); fundir(list[i], junto); claves.add(k); }
+          if (difiere(junto, list[i])) { junto.updatedAt = stamp(mine); this._fundirRecordando(r.tipo, list[i], junto); claves.add(k); }
         }
         continue;
       }
@@ -542,7 +562,7 @@ export class Store {
           }
           if (r.tipo === 'setlist') { next.team ||= []; next.date ??= ''; }
           if (r.tipo === 'person' && !next.phone && i >= 0 && list[i].phone) next.phone = list[i].phone; // el que alguien anotó aquí
-          if (i >= 0) fundir(list[i], next); else list.push(next);
+          if (i >= 0) this._fundirRecordando(r.tipo, list[i], next); else list.push(next);
           claves.add(k);
         }
       }
