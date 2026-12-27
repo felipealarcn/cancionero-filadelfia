@@ -4,6 +4,7 @@ import { vecesCantada, tonosPorVoz } from '../historial.js';
 import { formatKey } from '../chords.js';
 import { filaNovedad } from './novedades.js';
 import { anotaciones } from '../memoria.js';
+import { corto } from '../roles.js';
 
 const corta = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
 
@@ -13,9 +14,9 @@ export function historiaSheet(app, song) {
   const log = anotaciones(song).reverse();
   const s = sheet(app.root, { title: 'Historia', wide: true, content: h('div', { class: 'cn-stack' },
     h('p', { class: 'cn-cuenta' }, h('span', {}, 'Cantada'), h('b', {}, String(veces.length)), h('span', {}, veces.length === 1 ? 'vez' : 'veces')),
-    voces.length ? h('div', {}, h('b', {}, 'En qué tono la canta cada uno'), h('div', { class: 'cn-chips wrap' }, voces.map((v) => h('span', { class: 'cn-tag' }, `${store.person(v.pid).name.split(' ')[0]}: ${formatKey(v.key, n)}`)))) : null,
+    voces.length ? h('div', {}, h('b', {}, 'En qué tono la canta cada uno'), h('div', { class: 'cn-chips wrap' }, voces.map((v) => h('span', { class: 'cn-tag' }, `${corto(store.person(v.pid), store.people())}: ${formatKey(v.key, n)}`)))) : null,
     veces.length ? h('div', { class: 'cn-list' }, veces.slice(0, 12).map((v) => h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); app.nav(`/set/${v.l.id}`); } },
-      h('div', {}, h('b', {}, corta(v.l.date)), h('small', {}, [v.l.name, v.key ? formatKey(v.key, n) : '', store.person(v.lead) ? `canta ${store.person(v.lead).name.split(' ')[0]}` : ''].filter(Boolean).join(' · '))))))
+      h('div', {}, h('b', {}, corta(v.l.date)), h('small', {}, [v.l.name, v.key ? formatKey(v.key, n) : '', store.person(v.lead) ? `canta ${corto(store.person(v.lead), store.people())}` : ''].filter(Boolean).join(' · '))))))
       : h('p', { class: 'cn-muted' }, 'Todavía no se ha cantado en un servicio pasado.'),
     log.length ? h('div', {}, h('b', {}, 'Cambios'), h('div', { class: 'cn-list' }, log.slice(0, 10).map((e) => filaNovedad(app, e, { sinLugar: true })))) : null) });
 }

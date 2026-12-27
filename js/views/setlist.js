@@ -4,7 +4,7 @@ import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primera
 import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../store.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
 import { ensayo } from '../calendario.js';
-import { enLista } from '../roles.js';
+import { enLista, corto } from '../roles.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior, tonosPorVoz, rolesQueFaltan, turnosDe } from '../historial.js';
 import { uid } from '../chordpro.js';
@@ -34,7 +34,7 @@ const enlaceServicio = (app, l, antes = '') => (app.sync ? `${antes}${direccion(
 export function setlistText(app, l) {
   const n = app.store.settings().notation;
   const lines = [`*${l.name || 'Servicio'}*`, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')];
-  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) { const k = itemKeyText(s, it, n); const voz = app.store.person(it.lead)?.name.split(' ')[0]; lines.push(`${i + 1}. ${s.title || 'Sin título'}${k ? ` — ${k}` : ''}${voz ? ` · canta ${voz}` : ''}${it.note ? ` (${it.note})` : ''}`); if (isLink(s.link)) lines.push(`   ${s.link}`); } });
+  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) { const k = itemKeyText(s, it, n); const voz = app.store.person(it.lead) && corto(app.store.person(it.lead), app.store.people()); lines.push(`${i + 1}. ${s.title || 'Sin título'}${k ? ` — ${k}` : ''}${voz ? ` · canta ${voz}` : ''}${it.note ? ` (${it.note})` : ''}`); if (isLink(s.link)) lines.push(`   ${s.link}`); } });
   if (l.notes) lines.push('', l.notes);
   const enlace = enlaceServicio(app, l); if (enlace) lines.push('', enlace);
   return lines.filter((x, i) => x || i > 1).join('\n');
@@ -137,7 +137,7 @@ function editItemSheet(app, l, it, onDone) {
   const { store } = app; const song = store.song(it.songId); if (!song) return;
   const n = store.settings().notation; const minor = keyInfo(song.key)?.minor; const keys = minor ? KEYS_MINOR : KEYS_MAJOR;
   const body = h('div', { class: 'cn-stack' });
-  const nombre = (pid) => store.person(pid)?.name.split(' ')[0] || '';
+  const nombre = (pid) => (store.person(pid) ? corto(store.person(pid), store.people()) : '');
   const ponerTono = (k) => { it.key = k; it.keyAt = Date.now(); app.tonos.delete(it.id); store.anotar(l, `tono:${it.id}`, `puso «${song.title}» en ${formatKey(k, n)}`); store.saveSetlist(l); app.sync?.schedule(0); render(); };
   /** Primero los que sirven en este culto. */
   function quienCanta() {
@@ -145,7 +145,7 @@ function editItemSheet(app, l, it, onDone) {
     const resto = porNombre(store.people()).filter((p) => !ids.has(p.id));
     if (!van.length && !resto.length) return null;
     const op = (p) => h('option', { value: p.id, selected: it.lead === p.id }, store.turno(l, p.id)?.status === 'no' ? `${p.name} (no puede)` : p.name);
-    return field('Quién la canta', h('select', { onchange: (e) => { it.lead = e.target.value; it.leadAt = Date.now(); if (it.lead) store.anotar(l, `canta:${it.id}`, `puso a ${nombre(it.lead)} a cantar «${song.title}»`); store.saveSetlist(l); render(); } },
+    return field('Quién la canta', h('select', { onchange: (e) => { it.lead = e.target.value; it.leadAt = Date.now(); if (it.lead) store.anotar(l, `canta:${it.id}`, `puso a ${store.person(it.lead).name} a cantar «${song.title}»`); store.saveSetlist(l); render(); } },
       h('option', { value: '' }, 'Sin definir'), van.length ? h('optgroup', { label: 'En este culto' }, van.map(op)) : null, resto.length ? h('optgroup', { label: 'Resto del equipo' }, resto.map(op)) : null));
   }
   /** Lo que se recuerda: en qué tono la cantó cada uno. Un toque lo pone. */
@@ -226,7 +226,7 @@ export function setlistView(app, id) {
       }
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
-        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [store.person(it.lead) ? `Canta ${store.person(it.lead).name.split(' ')[0]}` : '', s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · ')), sinVoz(it) ? h('small', { class: 'cn-sinvoz' }, `${store.person(it.lead).name.split(' ')[0]} avisó que no puede`) : null),
+        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [store.person(it.lead) ? `Canta ${corto(store.person(it.lead), store.people())}` : '', s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · ')), sinVoz(it) ? h('small', { class: 'cn-sinvoz' }, `${corto(store.person(it.lead), store.people())} avisó que no puede`) : null),
         h('button', { class: 'cn-keybadge btn' + (itemKeyText(s, it, n()) ? '' : ' none'), 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || 'Tono'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
           quitarItems(l, (x) => x === it); store.anotar(l, `menos:${it.id}`, `quitó «${s.title || 'Sin título'}»`); store.saveSetlist(l); draw();
@@ -372,7 +372,7 @@ export function printSet(app, l) {
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
     const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });
-    box.append(h('article', { class: 'cn-print-song' }, l.sola ? null : h('h2', {}, s.title || 'Sin título', h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}${store.person(it.lead) ? ` · canta ${store.person(it.lead).name.split(' ')[0]}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
+    box.append(h('article', { class: 'cn-print-song' }, l.sola ? null : h('h2', {}, s.title || 'Sin título', h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}${store.person(it.lead) ? ` · canta ${corto(store.person(it.lead), store.people())}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
   });
   document.body.append(box); document.documentElement.classList.add('cn-printing');
   const done = () => { box.remove(); document.documentElement.classList.remove('cn-printing'); window.removeEventListener('afterprint', done); };

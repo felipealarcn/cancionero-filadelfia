@@ -17,6 +17,7 @@ import { durTexto, leerDur } from '../duracion.js';
 import { videosDe, idYouTube } from '../videos.js';
 import { videosSheet } from './videos.js';
 import { historiaSheet } from './historia.js';
+import { corto } from '../roles.js';
 import { afinadorSheet } from './afinador.js';
 
 /** ctx: {setlist, index} cuando se abre desde un servicio (modo presentar). */
@@ -89,7 +90,7 @@ export function songView(app, id, ctx = {}) {
     if (song.arrangements.length > 1 || (arr.name && !ctx.setlist)) bits.push(h('button', { class: 'cn-tag', onclick: () => openVersions() }, icon('list', 14), arr.name || 'Versión'));
     if (capo) bits.push(h('span', { class: 'cn-tag' }, `Formas en ${formatKey(chart.shapesKey, s.notation)}`));
     const canta = item?.lead && store.person(item.lead);
-    if (canta) bits.push(h('span', { class: 'cn-tag cn-cantatag' }, icon('mic', 14), `Canta ${canta.name.split(' ')[0]}`));
+    if (canta) bits.push(h('span', { class: 'cn-tag cn-cantatag' }, icon('mic', 14), `Canta ${corto(canta, store.people())}`));
     else if (arr.lead) bits.push(h('span', { class: 'cn-tag' }, icon('mic', 14), arr.lead));
     const bpm = arr.bpm || song.bpm;
     if (bpm) bits.push(h('span', { class: 'cn-tag' }, `♩ ${bpm}`));
@@ -100,7 +101,7 @@ export function songView(app, id, ctx = {}) {
     if (!ctx.setlist) {
       const veces = vecesCantada(store.setlists(), song.id);
       if (veces.length) {
-        const voces = tonosPorVoz(store.setlists(), song.id).filter((v) => store.person(v.pid)).slice(0, 2).map((v) => `${store.person(v.pid).name.split(' ')[0]} en ${formatKey(v.key, s.notation)}`);
+        const voces = tonosPorVoz(store.setlists(), song.id).filter((v) => store.person(v.pid)).slice(0, 2).map((v) => `${corto(store.person(v.pid), store.people())} en ${formatKey(v.key, s.notation)}`);
         bits.push(h('button', { class: 'cn-tag cn-memoria', onclick: () => historiaSheet(app, song) }, icon('cal', 14), [`Cantada ${haceCuanto(veces[0].l.date)}`, ...voces].join(' · ')));
       }
     }

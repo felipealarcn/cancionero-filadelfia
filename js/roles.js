@@ -10,5 +10,10 @@ const PARTE = { 'Voz principal': 'voces', Coros: 'voces', Soprano: 'soprano', Co
 export const parteDeRoles = (roles = []) => roles.map((r) => PARTE[r]).find(Boolean) || '';
 /** «Guitarra y Tenor», «Voz principal, Coros y Teclado» */
 export const enLista = (l = []) => (l.length < 2 ? l[0] || '' : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`);
+/** El nombre de pila; si dos se llaman igual, con la inicial del apellido: «Ana R.». */
+export function corto(p, todos = []) {
+  const [pila = '', ap = ''] = (p?.name || '').trim().split(/\s+/), llave = (s) => s.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return ap && todos.some((x) => x.id !== p.id && llave((x.name || '').trim().split(/\s+/)[0]) === llave(pila)) ? `${pila} ${[...ap][0].toLocaleUpperCase('es')}.` : pila;
+}
 /** Iniciales para el círculo de cada persona. */
 export const iniciales = (nombre = '') => nombre.trim().split(/\s+/).slice(0, 2).map((x) => [...x][0] || '').join('').toLocaleUpperCase('es');

@@ -367,3 +367,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 5.2) · revisión
 - Duplicar un servicio ya no copia la marca «ya ensayé».
+
+## 27/12/2026 (versión 5.3) · quién es cada persona
+- Si dos comparten el nombre de pila se muestran con la inicial del apellido («Ana R.»), y el historial guarda el nombre completo para no decirle «te puso a cantar» a la persona equivocada.

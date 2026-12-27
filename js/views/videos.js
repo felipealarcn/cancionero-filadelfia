@@ -2,6 +2,7 @@
 import { h, icon, iconBtn, sheet, field, fmtDate, compartir } from '../ui.js';
 import { resolveArr, knowsKey } from '../store.js';
 import { ensayo, firmaEnsayo } from '../calendario.js';
+import { corto } from '../roles.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { PARTES, parte, idYouTube, videosDe, videoPara, agregarVideo, quitarVideo, urlLista, urlBuscar, tituloDe } from '../videos.js';
 
@@ -202,7 +203,7 @@ export function ensayarView(app, setlistId) {
 
   /** «Ya ensayé»: queda en mi turno, y quien arma el culto ve quién llega preparado. */
   function pintarEnsayo(l) {
-    const yo = store.yo(), t = yo && store.turno(l, yo.id), listos = (l.team || []).filter((x) => ensayo(l, x)).map((x) => store.person(x.pid)?.name.split(' ')[0]).filter(Boolean);
+    const yo = store.yo(), t = yo && store.turno(l, yo.id), listos = (l.team || []).filter((x) => ensayo(l, x)).map((x) => store.person(x.pid) && corto(store.person(x.pid), store.people())).filter(Boolean);
     const firma = JSON.stringify([!!t, t && ensayo(l, t), listos, l.items.length]);
     if (firma === firmaEnsayado) return; firmaEnsayado = firma;
     ensayado.replaceChildren(...[

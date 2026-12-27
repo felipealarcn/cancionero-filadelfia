@@ -72,7 +72,7 @@ import { paraMi } from '../js/memoria.js';
 test('lo que otro hizo sobre mí va en segunda persona', () => {
   assert.equal(paraMi('convocó a Ana Rojas (Bajo)', 'Ana Rojas'), 'te convocó (Bajo)');
   assert.equal(paraMi('marcó que Ana Rojas va', 'Ana Rojas'), 'marcó que vas');
-  assert.equal(paraMi('puso a Ana a cantar «Santo»', 'Ana Rojas'), 'te puso a cantar «Santo»');
+  assert.equal(paraMi('puso a Ana Rojas a cantar «Santo»', 'Ana Rojas'), 'te puso a cantar «Santo»');
   assert.equal(paraMi('convocó a Beto', 'Ana Rojas'), 'convocó a Beto');
 });
 
@@ -114,4 +114,13 @@ test('un historial dañado se salta en vez de romper la pantalla', async () => {
   const { anotaciones } = await import('../js/memoria.js');
   for (const log of ['abc', 5, {}, null, undefined]) assert.deepEqual(anotaciones({ log }), []);
   assert.deepEqual(anotaciones({ log: [null, 'x', { a: 1 }, { a: 2, q: 'bien' }] }).map((e) => e.q), ['bien']);
+});
+
+test('dos con el mismo nombre de pila no se confunden', async () => {
+  const { corto } = await import('../js/roles.js');
+  const { paraMi } = await import('../js/memoria.js');
+  const g = [{ id: '1', name: 'Ana Rojas' }, { id: '2', name: 'Ána Soto' }, { id: '3', name: 'Beto Díaz' }];
+  assert.deepEqual(g.map((p) => corto(p, g)), ['Ana R.', 'Ána S.', 'Beto']);
+  assert.equal(paraMi('puso a Ana Rojas a cantar «Una»', 'Ana Rojas'), 'te puso a cantar «Una»');
+  assert.equal(paraMi('puso a Ana Soto a cantar «Una»', 'Ana Rojas'), 'puso a Ana Soto a cantar «Una»');
 });

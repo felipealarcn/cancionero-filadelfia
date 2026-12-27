@@ -72,12 +72,12 @@ export function cuando(a, ahora = Date.now()) {
 /** Lo que otro hizo sobre mí, dicho en segunda persona: «te convocó», «marcó que vas». */
 export function paraMi(q, nombre) {
   if (!nombre) return q;
-  const n = nombre, corto = nombre.split(' ')[0];
+  const n = nombre;
   if (q.startsWith(`convocó a ${n}`)) return `te convocó${q.slice(`convocó a ${n}`.length)}`;
   if (q.startsWith(`quitó a ${n}`)) return `te quitó del equipo${q.slice(`quitó a ${n}`.length)}`;
   if (q.startsWith(`marcó que ${n} va`)) return `marcó que vas${q.slice(`marcó que ${n} va`.length)}`;
   if (q === `marcó que ${n} no puede`) return 'marcó que no puedes';
   if (q.startsWith(`puso a ${n} en `)) return `te puso en ${q.slice(`puso a ${n} en `.length)}`;
-  if (q.startsWith(`puso a ${corto} a cantar`)) return `te puso a cantar${q.slice(`puso a ${corto} a cantar`.length)}`;
+  if (q.startsWith(`puso a ${n} a cantar`)) return `te puso a cantar${q.slice(`puso a ${n} a cantar`.length)}`;
   return q;
 }
