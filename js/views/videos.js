@@ -206,7 +206,7 @@ export function ensayarView(app, setlistId) {
     ensayado.replaceChildren(...[
       t && t.status !== 'no' && l.items.length ? h('button', { class: 'cn-btn' + (ensayo(l, t) ? ' cn-listo' : ''), 'aria-pressed': String(ensayo(l, t)), onclick: () => {
         const ya = ensayo(store.setlist(setlistId), store.turno(store.setlist(setlistId), yo.id)), v = store.setlist(setlistId);
-        if (!ya) store.anotar(v, `listo:${yo.id}`, 'ya ensayó'); else v.log = (v.log || []).filter((e) => !(e.k === `listo:${yo.id}`));
+        store.anotar(v, `listo:${yo.id}`, ya ? 'quitó la marca de ensayo' : 'ya ensayó');
         store.ponerTurno(v, yo.id, { listo: ya ? '' : firmaEnsayo(v) }); app.sync?.schedule(300); draw();
       } }, icon('check', 18), ensayo(l, t) ? 'Ya ensayé' : 'Marcar que ya ensayé') : null,
       listos.length ? h('p', { class: 'cn-muted' }, `Ya ensayaron: ${listos.join(', ')}`) : null].filter(Boolean));

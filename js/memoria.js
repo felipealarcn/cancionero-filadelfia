@@ -5,18 +5,22 @@ const TOPE = 30, JUNTAR = 10 * 60000;
 const orden = (a, b) => a.a - b.a || String(a.k).localeCompare(String(b.k));
 const valida = (e) => !!e && typeof e.a === 'number' && typeof e.q === 'string';
 
-/** Anota. Lo mismo de la misma persona en menos de 10 minutos reemplaza a la anotación anterior. */
+/** En orden, y de lo mismo de la misma persona en menos de 10 minutos queda solo lo último. */
+function compactar(lista) {
+  const log = lista.filter(valida).sort(orden);
+  return log.filter((e, i) => !log.slice(i + 1).some((f) => f.k === e.k && f.p === e.p && f.a - e.a < JUNTAR)).slice(-TOPE);
+}
+
 export function anotar(x, { p = '', k, q, a = Date.now() }) {
-  const log = (Array.isArray(x.log) ? x.log : []).filter((e) => valida(e) && !(e.k === k && e.p === p && a - e.a < JUNTAR && a >= e.a));
-  x.log = [...log, { a, p, k, q }].sort(orden).slice(-TOPE);
+  x.log = compactar([...(Array.isArray(x.log) ? x.log : []), { a, p, k, q }]);
   return x.log;
 }
 
-/** Las anotaciones de dos teléfonos: se conservan las de ambos. */
+/** Las anotaciones de dos teléfonos: se conservan las de ambos, con la misma regla (si no, lo reemplazado reaparecería). */
 export function juntarLog(uno, otro) {
   const todas = new Map();
   for (const e of [...(Array.isArray(uno) ? uno : []), ...(Array.isArray(otro) ? otro : [])]) if (valida(e)) todas.set(`${e.a}|${e.p}|${e.k}`, e);
-  return [...todas.values()].sort(orden).slice(-TOPE);
+  return compactar([...todas.values()]);
 }
 
 /** Todo lo anotado, de lo más nuevo a lo más viejo. */

@@ -10,7 +10,7 @@ export const nuevas = (store) => sinVer(lista(store), store.settings().vistoHast
 export const nombreDe = (store, p) => (p && p === store.settings().yo ? 'Tú' : store.person(p)?.name.split(' ')[0] || 'Alguien');
 /** «Tú confirmaste»: en primera persona las frases van conjugadas. */
 const TU = [[/^confirmó que va/, 'confirmaste que vas'], [/^avisó que no puede/, 'avisaste que no puedes'], [/^se anotó/, 'te anotaste'], [/^salió del equipo/, 'saliste del equipo'], [/^ahora va/, 'ahora vas'],
-  [/^cambió/, 'cambiaste'], [/^puso/, 'pusiste'], [/^agregó/, 'agregaste'], [/^quitó/, 'quitaste'], [/^creó/, 'creaste'], [/^convocó/, 'convocaste'], [/^marcó/, 'marcaste'], [/^ordenó/, 'ordenaste'], [/^copió/, 'copiaste']];
+  [/^cambió/, 'cambiaste'], [/^puso/, 'pusiste'], [/^agregó/, 'agregaste'], [/^quitó/, 'quitaste'], [/^creó/, 'creaste'], [/^convocó/, 'convocaste'], [/^marcó/, 'marcaste'], [/^ordenó/, 'ordenaste'], [/^copió/, 'copiaste'], [/^volvió/, 'volviste'], [/^ya ensayó/, 'ya ensayaste']];
 export function frase(store, e) {
   const quien = nombreDe(store, e.p);
   return [quien, quien === 'Tú' ? TU.reduce((t, [de, a]) => t.replace(de, a), e.q) : e.q];

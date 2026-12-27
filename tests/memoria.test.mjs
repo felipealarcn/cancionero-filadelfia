@@ -60,3 +60,10 @@ test('cuando', () => {
   assert.equal(cuando(ahora - 3 * 3600000, ahora), 'hace 3 h');
   assert.equal(cuando(ahora - 24 * 3600000, ahora), 'ayer');
 });
+
+test('lo reemplazado no reaparece al juntar con lo que ya estaba arriba', () => {
+  const nube = {}; anotar(nube, { p: 'a', k: 'letra', q: 'cambió la letra', a: 1000 });
+  const mio = structuredClone(nube); anotar(mio, { p: 'a', k: 'letra', q: 'cambió la letra', a: 2000 });
+  assert.equal(juntarLog(mio.log, nube.log).length, 1);
+  assert.equal(juntarLog(nube.log, mio.log).length, 1);
+});

@@ -211,7 +211,7 @@ export function setlistView(app, id) {
             const nid = uid(), cej = store.settings().cejillas || {};
             v.items.splice(Math.min(i, v.items.length), 0, { ...it, id: nid });
             if (it.id in cej) store.setSetting('cejillas', { ...cej, [nid]: cej[it.id] });
-            if (app.tonos.has(it.id)) app.tonos.set(nid, app.tonos.get(it.id)); v.orderAt = Date.now(); v.log = (v.log || []).filter((e) => e.k !== `menos:${it.id}`); store.saveSetlist(v); if (body.isConnected) draw();
+            if (app.tonos.has(it.id)) app.tonos.set(nid, app.tonos.get(it.id)); v.orderAt = Date.now(); store.anotar(v, `menos:${it.id}`, `volvió a poner «${s.title || 'Sin título'}»`); store.saveSetlist(v); if (body.isConnected) draw();
           } });
         })));
     });
