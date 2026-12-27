@@ -8,7 +8,7 @@ import { afinadorSheet } from './afinador.js';
 import { knowsKey } from '../store.js';
 import { miTurno } from './persona.js';
 import { nuevas, frase, destacada } from './novedades.js';
-import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra, loQueCanta } from '../historial.js';
+import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra, loQueCanta, convocado } from '../historial.js';
 
 const LOGO = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' });
 
@@ -75,7 +75,7 @@ export function libraryView(app) {
       if (!store.settings().yo && store.people().length) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/entrar') }, icon('user', 18), h('span', {}, h('b', {}, '¿Quién eres?'), h('small', {}, 'Para guardar tus turnos y tu parte')), icon('chevR', 18)));
       return;
     }
-    const team = next.team || [], yes = team.filter((x) => x.status === 'yes').length;
+    const team = (next.team || []).filter(convocado), yes = team.filter((x) => x.status === 'yes').length;
     nextBox.append(h('div', { class: 'cn-proximo' }, h('a', { class: 'cn-next', href: `#/set/${next.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${next.id}`); } },
       fechaGrande(next.date),
       h('div', { class: 'cn-songinfo' }, h('b', {}, next.name || 'Servicio'),

@@ -456,3 +456,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 8.0)
 - Quien avisó «No puedo» sin estar convocado ya no aparece convocado al duplicar el servicio ni en «Los del …».
+
+## 27/12/2026 (versión 8.1)
+- El «van X de N» cuenta solo a los convocados.

@@ -67,7 +67,7 @@ export function setlistsView(app) {
     if (!all.length && busca) { list.append(h('p', { class: 'cn-muted cn-nada' }, `Ningún servicio con «${busca}».`)); return; }
     if (!all.length) { list.append(h('div', { class: 'cn-empty' }, icon('cal', 40), h('h3', {}, 'Aún no hay servicios'), h('p', {}, 'Arma la lista del próximo culto, elige el tono de cada canción y convoca a tu equipo.'), h('button', { class: 'cn-btn primary', onclick: create }, 'Nuevo servicio'))); return; }
     const row = (l) => {
-      const team = l.team || [], yes = team.filter((x) => x.status === 'yes').length;
+      const team = (l.team || []).filter(convocado), yes = team.filter((x) => x.status === 'yes').length;
       // Lo mío a la vista, sin tener que abrir el culto.
       const mio = yo ? store.turno(l, yo) : null, pasado = l.date < t;
       const yoVoy = !mio ? '' : mio.status === 'no' ? (pasado ? '' : 'No puedes') : mio.status === 'yes' ? `${pasado ? 'Serviste' : 'Vas'}${mio.role ? ` en ${mio.role}` : ''}` : pasado ? '' : `${mio.role ? `Te toca ${mio.role}` : 'Estás convocado'} · falta responder`;
