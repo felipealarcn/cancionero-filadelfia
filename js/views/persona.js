@@ -126,7 +126,7 @@ export function miTurno(app, l, { alCambiar } = {}) {
     h('button', { class: 'cn-btn sm', onclick: () => poner({ status: 'no' }, 'Avisado: no puedes') }, 'No puedo'), h('button', { class: 'cn-btn sm primary', onclick: () => poner({ status: 'yes' }, 'Confirmado') }, 'Sí, voy')));
   else caja.append(h('span', {}, t.status === 'yes' ? `Vas${t.role ? ` en ${t.role}` : ''}` : 'Avisaste que no puedes'), h('div', { class: 'cn-row' },
     t.status === 'yes' && l.date >= localISO() ? h('button', { class: 'cn-btn sm', 'aria-label': 'Agregar a mi calendario', onclick: () => alCalendario(app, l) }, icon('cal', 16), 'Calendario') : null,
-    h('button', { class: 'cn-btn sm', onclick: () => poner({ status: t.status === 'yes' ? 'no' : 'yes' }, t.status === 'yes' ? 'Avisado: no puedes' : 'Confirmado') }, t.status === 'yes' ? 'Ya no puedo' : 'Sí puedo')));
+    h('button', { class: 'cn-btn sm', onclick: () => poner(t.status === 'yes' ? { status: 'no' } : { status: 'yes', role: t.role || yo.roles?.[0] || '' }, t.status === 'yes' ? 'Avisado: no puedes' : 'Confirmado') }, t.status === 'yes' ? 'Ya no puedo' : 'Sí puedo')));
   // Si me toca cantar, que lo sepa sin abrir canción por canción.
   const mias = yo && t?.status !== 'no' && l.date >= localISO() ? l.items.filter((it) => it.lead === yo.id && store.song(it.songId)) : [];
   if (mias.length) caja.append(h('p', { class: 'cn-cantas' }, icon('mic', 16), h('span', {}, 'Cantas ', mias.map((it, i) => [i ? ', ' : '', h('b', {}, store.song(it.songId).title || 'Sin título'), it.key ? ` en ${formatKey(it.key, store.settings().notation)}` : '']))));

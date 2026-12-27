@@ -459,3 +459,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 8.1)
 - El «van X de N» cuenta solo a los convocados.
+
+## 27/12/2026 (versión 8.2)
+- Al pasar de «No puedo» a «Sí puedo» quedas con tu rol principal.
