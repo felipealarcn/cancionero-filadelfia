@@ -143,7 +143,15 @@ export function scoreView(app, id) {
   });
   cargar();
 
+  // Pedal bluetooth o teclado: pasa la partitura sin soltar el instrumento.
+  const pedal = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || app.root.querySelector('.cn-sheet') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || (e.key === ' ' && e.target.closest?.('button, a'))) return;
+    const d = ['PageDown', 'ArrowDown', 'ArrowRight', ' '].includes(e.key) ? 1 : ['PageUp', 'ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 0;
+    if (!d) return;
+    e.preventDefault(); scroller.scrollBy({ top: d * scroller.clientHeight * 0.85, behavior: 'smooth' });
+  };
+  document.addEventListener('keydown', pedal);
   despierta(app);
-  app.onCleanup(() => { gone = true; if (url) URL.revokeObjectURL(url); });
+  app.onCleanup(() => { gone = true; document.removeEventListener('keydown', pedal); if (url) URL.revokeObjectURL(url); });
   return h('div', { class: 'cn-view' }, top, scroller);
 }

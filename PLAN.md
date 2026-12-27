@@ -429,3 +429,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 7.2)
 - El aviso de «sin subir» ya no parpadea en cada reintento.
+
+## 27/12/2026 (versión 7.3)
+- El pedal bluetooth (o las flechas) también pasa las partituras.
