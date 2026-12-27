@@ -432,3 +432,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 7.3)
 - El pedal bluetooth (o las flechas) también pasa las partituras.
+
+## 27/12/2026 (versión 7.4)
+- Al agregar canciones a un servicio también se busca por la letra y la etiqueta, y muestra la frase encontrada.

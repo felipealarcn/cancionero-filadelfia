@@ -6,7 +6,7 @@ import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js
 import { ensayo } from '../calendario.js';
 import { enLista, corto } from '../roles.js';
 import { liveSheet, liveLabel } from './envivo.js';
-import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior, tonosPorVoz, rolesQueFaltan, turnosDe } from '../historial.js';
+import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior, tonosPorVoz, rolesQueFaltan, turnosDe, buscarEnLetra } from '../historial.js';
 import { uid } from '../chordpro.js';
 import { durTexto } from '../duracion.js';
 import { domingoLibre, localISO, proximaIgual } from '../dates.js';
@@ -114,7 +114,7 @@ function pickSongsSheet(app, l, onDone) {
   let orden = 'az';
   const ultima = (s) => uso.get(s.id)?.ultima || '';
   const comparar = (a, b) => (orden === 'rato' ? ultima(a).localeCompare(ultima(b)) : orden === 'mas' ? (uso.get(b.id)?.veces || 0) - (uso.get(a.id)?.veces || 0) : 0) || a.title.localeCompare(b.title, 'es');
-  const q = h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar', oninput: draw });
+  const q = h('input', { type: 'search', placeholder: 'Buscar título o letra', 'aria-label': 'Buscar', oninput: draw });
   const list = h('div', { class: 'cn-list pick' }), ya = new Set(l.items.map((x) => x.songId));
   const listo = h('button', { class: 'cn-btn primary', onclick: () => { [...chosen].forEach((id) => l.items.push({ id: uid(), songId: id, arrId: '', key: '', capo: null, note: '' })); anotarSumadas(store, l, [...chosen]); store.saveSetlist(l); sh.close(); onDone(); } });
   function draw() {
@@ -122,10 +122,11 @@ function pickSongsSheet(app, l, onDone) {
     listo.textContent = !chosen.size ? 'Elige canciones' : chosen.size === 1 ? 'Agregar 1 canción' : `Agregar ${chosen.size} canciones`;
     list.innerHTML = '';
     const t = q.value.trim();
-    store.songs().filter((s) => !t || calza(`${s.title} ${s.artist}`, t)).sort(comparar).forEach((s) => {
+    store.songs().filter((s) => !t || calza(`${s.title} ${s.artist} ${(s.tags || []).join(' ')}`, t) || buscarEnLetra(s, t)).sort(comparar).forEach((s) => {
       const on = chosen.has(s.id);
+      const linea = t && !calza(s.title, t) ? buscarEnLetra(s, t) : '';
       list.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': s.id, onclick: () => { on ? chosen.delete(s.id) : chosen.add(s.id); draw(); [...list.children].find((x) => x.dataset.id === s.id)?.focus({ preventScroll: true }); } },
-        h('div', {}, h('b', {}, s.title || 'Sin título'), h('small', {}, [ya.has(s.id) ? 'Ya está en este servicio' : '', s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · '))), on ? icon('check') : null));
+        h('div', {}, h('b', {}, s.title || 'Sin título'), h('small', {}, [ya.has(s.id) ? 'Ya está en este servicio' : '', s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · ')), linea ? h('small', {}, `«${linea}»`) : null), on ? icon('check') : null));
     });
     if (!list.children.length) list.append(h('p', { class: 'cn-muted' }, t ? `Nada con «${q.value.trim()}». Revisa cómo está escrito o agrégala en la pestaña Canciones.` : 'No hay canciones. Agrégalas en la pestaña Canciones.'));
   }
