@@ -394,7 +394,8 @@ export class Store {
   versiones(id) { return this.db.settings.versiones?.[id] || []; }
   recordarVersion(song, id = song.id) {
     const antes = this.versiones(id), ya = conVersion(antes, song);
-    if (ya !== antes) this.setSetting('versiones', { ...this.db.settings.versiones, [id]: ya });
+    // Sin avisar ni guardar aquí: quien llama guarda enseguida, y a media sincronización no hay que redibujar.
+    if (ya !== antes) this.db.settings.versiones = { ...this.db.settings.versiones, [id]: ya };
   }
   recuperarVersion(id, i) {
     const song = this.song(id), v = this.versiones(id)[i]; if (!song || !v) return false;

@@ -396,3 +396,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.1)
 - La ayuda explica cómo recuperar una canción y el resumen.
+
+## 27/12/2026 (versión 6.2)
+- Guardar la versión anterior ya no redibuja la pantalla a mitad de una sincronización.
