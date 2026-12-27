@@ -30,6 +30,10 @@ El micrófono clásico (`icons/icon-v4-*.png`, `icons/ios-v4.png`), en el ícono
 - `js/views/persona.js` + `js/roles.js` quién soy, fichas, turnos e historial (sin contraseña).
 - `js/cuenta.js` + `js/views/cuenta.js` cuenta con correo y contraseña, solo para los números de WhatsApp (ver `supabase/personas.sql` y `supabase/functions/crear-cuenta`).
 - `js/views/nueva.js` agregar una alabanza.
+- `js/memoria.js` + `js/views/novedades.js` quién hizo qué (`log[]` en cada canción y servicio, tope 30) y la pantalla «Qué ha pasado».
+- `js/versiones.js` cómo estaba antes la letra: hasta 3 versiones por canción, guardadas solo en cada teléfono.
+- `js/calendario.js` el servicio como evento `.ics` y la marca «ya ensayé».
+- `js/views/resumen.js` quién ha servido y qué se ha cantado · `js/views/historia.js` historia de una canción · `js/views/ayuda.js` «Cómo se usa».
 - `js/historial.js` cuándo se cantó cada canción, cuáles no tienen acordes, búsqueda por letra.
 - `js/envivo.js` modo en vivo: mensajes entre teléfonos por Supabase Realtime, no guarda nada en la base.
 - `js/store.js` datos + adaptador de almacenamiento + enlaces para compartir.
@@ -37,7 +41,7 @@ El micrófono clásico (`icons/icon-v4-*.png`, `icons/ios-v4.png`), en el ícono
   Abierta sin clave; versiones anteriores en la tabla `cancionero_historial`. El equipo y sus turnos se comparten; el número y el correo de cada uno no.
   El plan gratis pausa el proyecto tras una semana sin uso: se reactiva desde el panel de Supabase.
   Cuando alguien guarda, avisa por Realtime (canal `cancionero-cambios`) y los demás bajan el cambio al instante; mientras alguien escribe o tiene una hoja abierta, espera.
-  Si dos personas cambian lo mismo a la vez se juntan los videos (por id) y los tonos de cada canción del servicio (`keyAt`); en lo demás gana lo más nuevo.
+  Si dos personas cambian lo mismo a la vez se juntan los videos (por id), el historial y el tono, la voz, la nota y la cejilla de cada canción del servicio (`keyAt`, `leadAt`, `noteAt`, `capoAt`); en lo demás gana lo más nuevo.
 - `js/videos.js` + `js/views/videos.js` videos de YouTube por parte (voces, guitarra, bajo…) y pantalla «Para ensayar» de cada servicio, con lista por instrumento. Sin cuenta ni clave de YouTube.
 - `js/partituras.js` + `js/views/scores.js` partituras (PDF o foto); el archivo va a Supabase Storage (`supabase/partituras.sql`) y queda guardado en cada teléfono.
 - `js/views/*` pantallas · `js/chart.js` dibujo de la canción · `js/audio.js` metrónomo y pads.
@@ -46,7 +50,7 @@ El micrófono clásico (`icons/icon-v4-*.png`, `icons/ios-v4.png`), en el ícono
 
 ## Modelo de datos
 Canción: título, autor, tono original, bpm, compás, etiquetas, `sections[{id,name,text}]` y `arrangements[{name,key,capo,bpm,lead,notes,order:[{s,note}]}]`, `videos[{id,parte,vid,titulo,key,at,off}]` (`off` = quitado).
-Servicio: nombre, fecha, hora, lugar, notas, `items[{id,songId,arrId,key,keyAt,capo,note}]`, `quitados{itemId:fecha}` (para que no reaparezcan al juntar), `orderAt` (último que ordenó la lista), `team[{pid,role,status}]`. `team[]` lleva también `at`, la hora de cada respuesta. Persona: `{id,name,roles[],phone?,wa,updatedAt}`; `settings.yo` = quién usa este teléfono.
+Servicio: nombre, fecha, hora, lugar, notas, `items[{id,songId,arrId,key,keyAt,capo,note,lead,leadAt}]` (`lead` = quién canta), `quitados{itemId:fecha}` (para que no reaparezcan al juntar), `orderAt` (último que ordenó la lista), `team[{pid,role,status,listo}]` (`listo` = canciones que ya ensayó). `team[]` lleva también `at`, la hora de cada respuesta. Canciones y servicios llevan `log[{a,p,k,q}]`. Persona: `{id,name,roles[],phone?,wa,updatedAt}`; `settings.yo` = quién usa este teléfono.
 
 ## Pendiente / ideas
 Banda en vivo, proyección de letras para las pantallas, verificación en dispositivos reales.

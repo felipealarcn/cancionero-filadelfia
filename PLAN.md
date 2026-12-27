@@ -438,3 +438,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 7.5)
 - Portada: botón «Presentar las canciones» el día del culto, o «Ensayar para este culto» si te toca.
+
+## 27/12/2026 · documentación
+- README al día con los módulos y campos nuevos.
