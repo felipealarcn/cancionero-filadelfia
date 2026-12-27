@@ -124,3 +124,17 @@ test('dos con el mismo nombre de pila no se confunden', async () => {
   assert.equal(paraMi('puso a Ana Rojas a cantar «Una»', 'Ana Rojas'), 'te puso a cantar «Una»');
   assert.equal(paraMi('puso a Ana Soto a cantar «Una»', 'Ana Rojas'), 'puso a Ana Soto a cantar «Una»');
 });
+
+test('todo lo que la app anota se puede decir en segunda persona', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const tu = readFileSync(new URL('../js/views/novedades.js', import.meta.url), 'utf8').match(/const TU = \[([\s\S]*?)\]\];/)[1];
+  const reglas = [...tu.matchAll(/\/\^([^/]+)\//g)].map((m) => new RegExp(`^${m[1]}`));
+  const frases = [];
+  for (const d of ['../js/', '../js/views/']) for (const f of readdirSync(new URL(d, import.meta.url))) {
+    if (!f.endsWith('.js')) continue;
+    const t = readFileSync(new URL(d + f, import.meta.url), 'utf8');
+    for (const m of t.matchAll(/anotar\((?:[^()]|\([^()]*\))*?['`]((?:cambió|puso|agregó|quitó|creó|ordenó|copió|volvió|recuperó|confirmó|avisó|salió|convocó|marcó|ya ensayó|[a-záéíóúñ]+ó) [^'`]*)['`]/g)) frases.push(m[1]);
+  }
+  assert.ok(frases.length > 8, 'encontró las frases');
+  assert.deepEqual(frases.filter((q) => !reglas.some((r) => r.test(q))), []);
+});
