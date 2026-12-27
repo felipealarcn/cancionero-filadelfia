@@ -364,3 +364,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 5.1) · más memoria
 - Los videos y partituras que se agregan o quitan quedan en la historia de la canción y en «Qué ha pasado».
+
+## 27/12/2026 (versión 5.2) · revisión
+- Duplicar un servicio ya no copia la marca «ya ensayé».
