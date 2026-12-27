@@ -46,6 +46,7 @@ export function libraryView(app) {
   // Sin señal: que se sepa que lo anotado todavía no lo ven los demás.
   const redBox = h('div', { class: 'cn-nextwrap' });
   const pintarRed = ({ state }) => {
+    if (state === 'sync') return; // mientras reintenta, el aviso se queda como está
     const n = state === 'error' ? store.pending().length : 0;
     redBox.replaceChildren();
     if (n) redBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.sync.now() }, icon('link', 18), h('span', {}, h('b', {}, `${cuantos(n, 'cambio', 'cambios')} sin subir`), h('small', {}, 'Sin conexión. Se suben solos; toca para probar ahora')), icon('chevR', 18)));
