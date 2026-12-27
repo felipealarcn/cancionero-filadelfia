@@ -51,28 +51,38 @@ function dominical(store) {
 export function setlistsView(app) {
   const { store } = app;
   const list = h('div', { class: 'cn-list' });
+  let todos = false;
+  // Con el tiempo los anteriores son muchos: se buscan por nombre, fecha o por una canción que se cantó.
+  const q = h('input', { type: 'search', placeholder: 'Buscar culto, fecha o canción', 'aria-label': 'Buscar en los servicios', oninput: () => draw() });
+  const caja = h('div', { class: 'cn-searchbox cn-buscaserv' }, icon('search', 18), q);
   function draw() {
-    const t = todayISO();
-    const all = [...store.setlists()];
+    const t = todayISO(), busca = q.value.trim(), yo = store.settings().yo;
+    caja.hidden = store.setlists().filter((l) => l.date < t).length < 6;
+    const all = store.setlists().filter((l) => !busca || calza([l.name, l.date, fmtDate(l.date), l.place, ...l.items.map((x) => store.song(x.songId)?.title)].join(' '), busca));
     const up = all.filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     const past = all.filter((l) => l.date < t).sort((a, b) => b.date.localeCompare(a.date));
     list.innerHTML = '';
     if (!all.length && primeraBajada(app)) { list.append(bajando('Bajando los servicios…')); return; }
+    if (!all.length && busca) { list.append(h('p', { class: 'cn-muted cn-nada' }, `Ningún servicio con «${busca}».`)); return; }
     if (!all.length) { list.append(h('div', { class: 'cn-empty' }, icon('cal', 40), h('h3', {}, 'Aún no hay servicios'), h('p', {}, 'Arma la lista del próximo culto, elige el tono de cada canción y convoca a tu equipo.'), h('button', { class: 'cn-btn primary', onclick: create }, 'Nuevo servicio'))); return; }
     const row = (l) => {
       const team = l.team || [], yes = team.filter((x) => x.status === 'yes').length;
+      // Lo mío a la vista, sin tener que abrir el culto.
+      const mio = yo ? store.turno(l, yo) : null, pasado = l.date < t;
+      const yoVoy = !mio ? '' : mio.status === 'no' ? (pasado ? '' : 'No puedes') : mio.status === 'yes' ? `${pasado ? 'Serviste' : 'Vas'}${mio.role ? ` en ${mio.role}` : ''}` : pasado ? '' : `${mio.role ? `Te toca ${mio.role}` : 'Estás convocado'} · falta responder`;
       return h('a', { class: 'cn-songrow', href: `#/set/${l.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${l.id}`); } },
-        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, l.items.length ? cuantos(l.items.length, 'canción', 'canciones') : 'sin canciones'].filter(Boolean).join(' · ')), team.length ? h('small', {}, l.date < todayISO() ? `${yes === 1 ? 'Sirvió' : 'Sirvieron'} ${yes}` : `Van ${yes} de ${team.length}`) : null), icon('chevR', 18));
+        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, l.items.length ? cuantos(l.items.length, 'canción', 'canciones') : 'sin canciones'].filter(Boolean).join(' · ')), team.length ? h('small', {}, l.date < todayISO() ? `${yes === 1 ? 'Sirvió' : 'Sirvieron'} ${yes}` : `Van ${yes} de ${team.length}`) : null, yoVoy ? h('small', { class: 'cn-mio' + (mio.status === 'pending' ? ' falta' : '') }, yoVoy) : null), icon('chevR', 18));
     };
     if (up.length) list.append(h('h4', { class: 'cn-h4' }, 'Próximos'), ...up.map(row));
-    if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...past.map(row));
+    if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...(todos || busca ? past : past.slice(0, 8)).map(row));
+    if (past.length > 8 && !todos && !busca) list.append(h('button', { class: 'cn-btn cn-texto', onclick: () => { todos = true; draw(); } }, `Ver los ${past.length} anteriores`));
   }
   function create() {
     const l = store.newSetlist(dominical(store));
     store.anotar(l, 'creado', 'creó el servicio');
     app.servicioNuevo = l.id; app.nav(`/set/${l.id}`);
   }
-  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, list));
+  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, caja, list));
   draw(); app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
   return view;
 }

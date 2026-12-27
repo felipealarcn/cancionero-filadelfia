@@ -338,3 +338,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 27/12/2026 (versión 4.4) · menos pasos
 - Un culto nuevo toma la hora y el lugar del anterior. Al elegir canciones: A–Z, hace rato o más cantadas.
 - Filtro «Las que canto» y aviso en la portada de turnos sin responder. «Sigue» alineado en tableta.
+
+## 27/12/2026 (versión 4.5) · cada lista dice lo tuyo
+- En Servicios cada fila muestra si vas, sirves o falta responder; buscador por nombre, fecha o canción y anteriores plegados.
+- Avisos de la portada más compactos para que las canciones se vean.
