@@ -144,7 +144,7 @@ function editItemSheet(app, l, it, onDone) {
     const van = (l.team || []).filter((t) => t.status !== 'no').map((t) => store.person(t.pid)).filter(Boolean), ids = new Set(van.map((p) => p.id));
     const resto = porNombre(store.people()).filter((p) => !ids.has(p.id));
     if (!van.length && !resto.length) return null;
-    const op = (p) => h('option', { value: p.id, selected: it.lead === p.id }, p.name);
+    const op = (p) => h('option', { value: p.id, selected: it.lead === p.id }, store.turno(l, p.id)?.status === 'no' ? `${p.name} (no puede)` : p.name);
     return field('Quién la canta', h('select', { onchange: (e) => { it.lead = e.target.value; it.leadAt = Date.now(); if (it.lead) store.anotar(l, `canta:${it.id}`, `puso a ${nombre(it.lead)} a cantar «${song.title}»`); store.saveSetlist(l); render(); } },
       h('option', { value: '' }, 'Sin definir'), van.length ? h('optgroup', { label: 'En este culto' }, van.map(op)) : null, resto.length ? h('optgroup', { label: 'Resto del equipo' }, resto.map(op)) : null));
   }
@@ -215,6 +215,8 @@ export function setlistView(app, id) {
     const songs = h('div', { class: 'cn-card cn-canciones' + (editando ? ' editando' : '') }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Canciones'),
       l.items.length ? h('div', { class: 'cn-row' }, liveBtn(), h('button', { class: 'cn-btn primary sm', onclick: () => app.nav(`/set/${l.id}/play/${Math.max(0, l.items.findIndex((x) => store.song(x.songId)))}`) }, icon('play', 16), 'Presentar')) : null));
     if (!l.items.length) songs.append(h('p', { class: 'cn-muted' }, 'Aún no hay canciones en este servicio.'));
+    // Quien iba a cantar y avisó que no puede: hay que verlo antes del domingo.
+    const sinVoz = (it) => l.date >= todayISO() && !!store.person(it.lead) && store.turno(l, it.lead)?.status === 'no';
     l.items.forEach((it, i) => {
       const s = store.song(it.songId);
       if (!s) {
@@ -224,7 +226,7 @@ export function setlistView(app, id) {
       }
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
-        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [store.person(it.lead) ? `Canta ${store.person(it.lead).name.split(' ')[0]}` : '', s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
+        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [store.person(it.lead) ? `Canta ${store.person(it.lead).name.split(' ')[0]}` : '', s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · ')), sinVoz(it) ? h('small', { class: 'cn-sinvoz' }, `${store.person(it.lead).name.split(' ')[0]} avisó que no puede`) : null),
         h('button', { class: 'cn-keybadge btn' + (itemKeyText(s, it, n()) ? '' : ' none'), 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || 'Tono'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
           quitarItems(l, (x) => x === it); store.anotar(l, `menos:${it.id}`, `quitó «${s.title || 'Sin título'}»`); store.saveSetlist(l); draw();

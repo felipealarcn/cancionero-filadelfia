@@ -816,3 +816,4 @@ button.cn-novedad { cursor: pointer; }
 .cn-app .cn-buscaserv { margin: 0 20px 4px; max-width: 720px; } .cn-app .cn-buscaserv[hidden] { display: none; }
 .cn-app .cn-mio { color: var(--text); font-weight: 600; } .cn-app .cn-mio.falta { color: var(--chord); }
 .cn-info .cn-memoria { border: 0; cursor: pointer; text-align: left; }
+.cn-app .cn-itemmain .cn-sinvoz { color: var(--chord); font-weight: 600; }
