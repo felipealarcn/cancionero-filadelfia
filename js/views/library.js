@@ -81,6 +81,10 @@ export function libraryView(app) {
       h('div', { class: 'cn-songinfo' }, h('b', {}, next.name || 'Servicio'),
         h('small', {}, [next.date === t ? 'Hoy' : fmtDate(next.date).split(',')[0], next.time].filter(Boolean).join(' · ')),
         h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')))), miTurno(app, next)));
+    // El atajo de cada momento: el día del culto, las canciones; antes, ensayar lo que me toca.
+    const primera = next.items.findIndex((x) => store.song(x.songId)), turno = store.settings().yo ? store.turno(next, store.settings().yo) : null;
+    const atajo = primera < 0 ? null : next.date === t ? ['play', 'Presentar las canciones', `/set/${next.id}/play/${primera}`] : turno && turno.status !== 'no' ? ['play', 'Ensayar para este culto', `/set/${next.id}/ensayar`] : null;
+    if (atajo) nextBox.append(h('button', { class: 'cn-btn primary cn-atajo', onclick: () => app.nav(atajo[2]) }, icon(atajo[0], 18), atajo[1]));
     // Me pueden haber convocado a otro más adelante: que no quede escondido.
     const yo = store.settings().yo, sinResponder = yo ? store.setlists().filter((l) => l.date >= t && l.id !== next.id && store.turno(l, yo)?.status === 'pending').length : 0;
     if (sinResponder) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/yo') }, icon('cal', 18), h('span', {}, h('b', {}, sinResponder === 1 ? 'Te falta responder 1 turno' : `Te faltan responder ${sinResponder} turnos`)), icon('chevR', 18)));
