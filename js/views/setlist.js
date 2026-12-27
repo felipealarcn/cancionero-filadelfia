@@ -145,8 +145,16 @@ function editItemSheet(app, l, it, onDone) {
     const resto = porNombre(store.people()).filter((p) => !ids.has(p.id));
     if (!van.length && !resto.length) return null;
     const op = (p) => h('option', { value: p.id, selected: it.lead === p.id }, store.turno(l, p.id)?.status === 'no' ? `${p.name} (no puede)` : p.name);
-    return field('Quién la canta', h('select', { onchange: (e) => { it.lead = e.target.value; it.leadAt = Date.now(); if (it.lead) store.anotar(l, `canta:${it.id}`, `puso a ${store.person(it.lead).name} a cantar «${song.title}»`); store.saveSetlist(l); render(); } },
+    return field('Quién la canta', h('select', { onchange: (e) => { it.lead = e.target.value; it.leadAt = Date.now(); if (it.lead) store.anotar(l, `canta:${it.id}`, `puso a ${store.person(it.lead).name} a cantar «${song.title}»`); store.saveSetlist(l); if (!ponerSuTono()) render(); } },
       h('option', { value: '' }, 'Sin definir'), van.length ? h('optgroup', { label: 'En este culto' }, van.map(op)) : null, resto.length ? h('optgroup', { label: 'Resto del equipo' }, resto.map(op)) : null));
+  }
+  /** Si nadie ha elegido el tono, va el que usó esa persona la última vez. Se puede cambiar abajo. */
+  function ponerSuTono() {
+    if (!it.lead || it.key) return false;
+    const suyo = tonosPorVoz(store.setlists().filter((x) => x.id !== l.id), song.id).find((v) => v.pid === it.lead);
+    const actual = resolveArr(song, it.arrId).key || song.key;
+    if (!suyo?.key || keyInfo(suyo.key)?.semi === keyInfo(actual)?.semi) return false;
+    app.toast(`Quedó en ${formatKey(suyo.key, n)}, como la ${it.lead === store.settings().yo ? 'cantaste' : `cantó ${nombre(it.lead)}`}`); ponerTono(suyo.key); return true;
   }
   /** Lo que se recuerda: en qué tono la cantó cada uno. Un toque lo pone. */
   function memoriaTono() {

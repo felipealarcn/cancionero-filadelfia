@@ -414,3 +414,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.7)
 - En «Datos» de una canción, las etiquetas que ya se usan se agregan con un toque.
+
+## 27/12/2026 (versión 6.8)
+- Al elegir quién canta, si el servicio no tiene tono puesto, se pone el que usó esa persona la última vez y se avisa.
