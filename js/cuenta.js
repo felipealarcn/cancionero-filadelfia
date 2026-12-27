@@ -2,7 +2,7 @@
 // La sesión se guarda aparte de los datos: no sale en el respaldo ni se comparte.
 import { NUBE, pedir } from './nube.js';
 
-const TEXTOS = { correo: 'Revisa el correo', clave: 'La contraseña es muy corta o muy fácil de adivinar', existe: 'No se pudo crear. Si ya tienes cuenta, entra con tu contraseña', espera: 'Hay muchos intentos. Prueba en un minuto', datos: 'El correo o la contraseña no son correctos', sesion: 'Vuelve a entrar a tu cuenta', red: 'No hay buena señal. Prueba de nuevo' };
+const TEXTOS = { correo: 'Revisa el correo', clave: 'La contraseña es muy corta o muy fácil de adivinar', existe: 'No se pudo crear. Si ya tienes cuenta, entra con tu contraseña', espera: 'Hay muchos intentos. Prueba en un minuto', datos: 'El correo o la contraseña no son correctos', sesion: 'Vuelve a entrar a tu cuenta', red: 'No hay buena señal. Prueba de nuevo', igual: 'Es la misma contraseña que ya tenías' };
 export const textoDeError = (e) => TEXTOS[e?.codigo] || TEXTOS.red;
 const falla = (codigo) => Object.assign(new Error(codigo), { codigo });
 
@@ -49,8 +49,8 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
       if (!s) throw falla('sesion');
       if (s.vence - ahora() < 60000) await renovar();
       if (!s) throw falla('sesion');
-      const r = await pedir(cfg.url + '/auth/v1/user', { method: 'PUT', headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: `Bearer ${s.token}` }, body: JSON.stringify({ password: clave }) }, 15000, async (x) => ({ ok: x.ok, status: x.status }));
-      if (!r.ok) throw falla(r.status === 422 ? 'clave' : r.status === 429 ? 'espera' : r.status < 500 ? 'sesion' : 'red'); // Supabase puede pedir haber entrado hace poco
+      const r = await pedir(cfg.url + '/auth/v1/user', { method: 'PUT', headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: `Bearer ${s.token}` }, body: JSON.stringify({ password: clave }) }, 15000, async (x) => ({ ok: x.ok, status: x.status, d: await x.json?.().catch(() => null) }));
+      if (!r.ok) throw falla(r.d?.error_code === 'same_password' ? 'igual' : r.status === 422 ? 'clave' : r.status === 429 ? 'espera' : r.status < 500 ? 'sesion' : 'red'); // Supabase puede pedir haber entrado hace poco
     },
     salir() { const t = s?.token; guardar(null); if (t) post('/auth/v1/logout?scope=local', {}, t).catch(() => {}); },
     mia: () => rpc('mi_cuenta'),

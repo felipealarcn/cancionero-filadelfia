@@ -37,5 +37,6 @@ test('cambiar la contraseña usa la sesión y avisa si no vale', async () => {
   const c = crearCuenta({ cfg, guardado: caja() }); red(() => ses(1)); await c.entrar('a@b.cl', 'x');
   let v = red(() => [200, {}]); await c.cambiarClave('otraclave9'); assert.deepEqual(v, ['/auth/v1/user']);
   red(() => [422, {}]); await assert.rejects(c.cambiarClave('12345678'), { codigo: 'clave' });
+  red(() => [422, { error_code: 'same_password' }]); await assert.rejects(c.cambiarClave('otraclave9'), { codigo: 'igual' });
   red(() => [403, {}]); await assert.rejects(c.cambiarClave('12345678'), { codigo: 'sesion' });
 });
