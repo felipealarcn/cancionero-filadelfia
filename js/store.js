@@ -4,6 +4,7 @@ import { uid } from './chordpro.js';
 import { localISO } from './dates.js';
 import { keyInfo } from './chords.js';
 import { juntarVideos } from './videos.js';
+import { anotar, juntarLog } from './memoria.js';
 
 export const DB_VERSION = 1;
 
@@ -133,14 +134,15 @@ function juntarTurnos(gana, otra) {
 export function combinar(tipo, gana, otra) {
   if (tipo === 'song') {
     const videos = juntarVideos(gana.videos, otra.videos), partes = juntarPartes(gana, otra);
-    return { ...juntarDatos(tipo, gana, otra), ...partes, ...(videos.length ? { videos } : {}) };
+    const log = juntarLog(gana.log, otra.log);
+    return { ...juntarDatos(tipo, gana, otra), ...partes, ...(videos.length ? { videos } : {}), ...(log.length ? { log } : {}) };
   }
   if (tipo === 'setlist') {
     const o = new Map((otra.items || []).map((x) => [x.id, x]));
     const items = gana.items.map((it) => {
       const b = o.get(it.id); if (!b) return it;
-      const tono = (b.keyAt || 0) > (it.keyAt || 0), nota = (b.noteAt || 0) > (it.noteAt || 0), cejilla = (b.capoAt || 0) > (it.capoAt || 0);
-      return tono || nota || cejilla ? { ...it, ...(tono && { key: b.key, keyAt: b.keyAt, arrId: b.arrId || '' }), ...(nota && { note: b.note, noteAt: b.noteAt }), ...(cejilla && { capo: b.capo, capoAt: b.capoAt }) } : it;
+      const canta = (b.leadAt || 0) > (it.leadAt || 0), tono = (b.keyAt || 0) > (it.keyAt || 0), nota = (b.noteAt || 0) > (it.noteAt || 0), cejilla = (b.capoAt || 0) > (it.capoAt || 0);
+      return tono || nota || cejilla || canta ? { ...it, ...(canta && { lead: b.lead, leadAt: b.leadAt }), ...(tono && { key: b.key, keyAt: b.keyAt, arrId: b.arrId || '' }), ...(nota && { note: b.note, noteAt: b.noteAt }), ...(cejilla && { capo: b.capo, capoAt: b.capoAt }) } : it;
     });
     // Lo que el otro agregó también queda, salvo que alguien lo haya quitado a propósito.
     const quitados = { ...otra.quitados, ...gana.quitados }, ya = new Set(items.map((x) => x.id));
@@ -151,7 +153,8 @@ export function combinar(tipo, gana, otra) {
       const pos = new Map((otra.items || []).map((x, i) => [x.id, i]));
       junta.sort((a, b) => (pos.get(a.id) ?? 1e6) - (pos.get(b.id) ?? 1e6));
     }
-    return { ...juntarDatos(tipo, gana, otra), ...juntarTurnos(gana, otra), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
+    const log = juntarLog(gana.log, otra.log);
+    return { ...juntarDatos(tipo, gana, otra), ...juntarTurnos(gana, otra), ...(log.length ? { log } : {}), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
   }
   return gana;
 }
@@ -161,7 +164,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {
@@ -298,7 +301,7 @@ export class Store {
     if (!s) return null;
     const copy = JSON.parse(JSON.stringify(s));
     const map = {};
-    copy.id = uid(); copy.title += ' (copia)';
+    copy.id = uid(); copy.title += ' (copia)'; delete copy.log; // la historia es de la original
     copy.sections.forEach((sec) => { const n = uid(); map[sec.id] = n; sec.id = n; });
     copy.arrangements.forEach((a) => {
       const oldId = a.id; a.id = uid();
@@ -383,6 +386,9 @@ export class Store {
   /** Quién usa este teléfono, si ya lo dijo. */
   yo() { return this.db.settings.yo ? this.person(this.db.settings.yo) : null; }
 
+  /** Deja constancia de quién hizo algo en una canción o un servicio. Va antes de guardar. */
+  anotar(x, k, q) { anotar(x, { p: this.db.settings.yo || '', k, q }); }
+
   // Turnos: quién sirve en cada servicio, en qué, y si puede
   turno(l, pid) { return (l.team || []).find((t) => t.pid === pid) || null; }
   /** Anota o cambia el turno de una persona. cambios: {role, status}. */
@@ -390,10 +396,23 @@ export class Store {
     const antes = this.turno(l, pid), t = { status: 'pending', ...antes, pid, ...cambios };
     if (this.person(pid)?.updatedAt) t.at = Math.max(stamp(antes?.at), (l.teamQuitados?.[pid] || 0) + 1);
     l.team = antes ? l.team.map((x) => (x === antes ? t : x)) : [...(l.team || []), t];
+    this._anotarTurno(l, pid, antes, t);
     this.saveSetlist(l); return t;
   }
   _sacar(l, pid) { const t = this.turno(l, pid); if (t?.at) (l.teamQuitados ||= {})[pid] = stamp(t.at); l.team = (l.team || []).filter((x) => x.pid !== pid); }
-  quitarTurno(l, pid) { this._sacar(l, pid); this.saveSetlist(l); }
+  quitarTurno(l, pid) {
+    const p = this.person(pid); if (p && this.turno(l, pid)) this.anotar(l, `turno:${pid}`, pid === this.db.settings.yo ? 'salió del equipo' : `quitó a ${p.name}`);
+    this._sacar(l, pid); this.saveSetlist(l);
+  }
+  _anotarTurno(l, pid, antes, t) {
+    const p = this.person(pid); if (!p || (antes && antes.status === t.status && antes.role === t.role)) return;
+    const mio = pid === this.db.settings.yo, rol = t.role ? ` (${t.role})` : '';
+    let q;
+    if (antes && antes.status === t.status) q = mio ? `ahora va en ${t.role}` : `puso a ${p.name} en ${t.role}`;
+    else if (mio) q = t.status === 'no' ? 'avisó que no puede' : t.status === 'yes' ? (antes ? `confirmó que va${rol}` : `se anotó${t.role ? ` en ${t.role}` : ''}`) : `se anotó${t.role ? ` en ${t.role}` : ''}`;
+    else q = t.status === 'no' ? `marcó que ${p.name} no puede` : t.status === 'yes' ? `marcó que ${p.name} va${rol}` : `convocó a ${p.name}${rol}`;
+    this.anotar(l, `turno:${pid}`, q);
+  }
 
   // Ajustes
   settings() { return this.db.settings; }
@@ -401,12 +420,12 @@ export class Store {
 
   // Respaldo / compartir
   exportAll() { return { kind: 'cancionero', v: DB_VERSION, exportedAt: new Date().toISOString(), songs: this.db.songs, setlists: this.db.setlists, scores: this.db.scores, people: this.db.people, misNotas: this.db.settings.misNotas || {} }; }
-  exportSong(id) { const s = this.song(id); return { kind: 'cancionero', v: DB_VERSION, songs: s ? [s] : [], setlists: [], people: [] }; }
+  exportSong(id) { const s = this.song(id); return { kind: 'cancionero', v: DB_VERSION, songs: s ? [{ ...s, log: undefined }] : [], setlists: [], people: [] }; }
   exportSetlist(id) {
     const l = this.setlist(id);
     if (!l) return { kind: 'cancionero', v: DB_VERSION, songs: [], setlists: [], people: [] };
     const ids = new Set(l.items.map((i) => i.songId));
-    return { kind: 'cancionero', v: DB_VERSION, songs: this.db.songs.filter((s) => ids.has(s.id)), setlists: [{ ...l, team: [], teamQuitados: undefined }], people: [] };
+    return { kind: 'cancionero', v: DB_VERSION, songs: this.db.songs.filter((s) => ids.has(s.id)).map((s) => ({ ...s, log: undefined })), setlists: [{ ...l, team: [], teamQuitados: undefined, log: undefined }], people: [] };
   }
   /** mode: 'merge' (conserva lo más nuevo) o 'replace'. Devuelve conteos. */
   importBundle(b, mode = 'merge') {

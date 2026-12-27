@@ -7,6 +7,7 @@ import { localISO } from '../dates.js';
 import { afinadorSheet } from './afinador.js';
 import { knowsKey } from '../store.js';
 import { miTurno } from './persona.js';
+import { nuevas, frase } from './novedades.js';
 import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra } from '../historial.js';
 
 const LOGO = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' });
@@ -40,6 +41,8 @@ export function libraryView(app) {
   const list = h('div', { class: 'cn-list songs' });
   const chips = h('div', { class: 'cn-chips' });
   const nextBox = h('div', { class: 'cn-nextwrap' });
+  const novBox = h('div', { class: 'cn-nextwrap' });
+  const campana = iconBtn('bell', 'Qué ha pasado', () => app.nav('/novedades'), 'cn-campana');
   const search = h('input', { type: 'search', placeholder: 'Buscar canción o letra', 'aria-label': 'Buscar', value: q, oninput: (e) => { q = norm(e.target.value).trim(); scroller.classList.toggle('buscando', !!q); draw(); } });
   const sortSel = h('select', { 'aria-label': 'Ordenar', onchange: (e) => { sort = e.target.value; draw(); } },
     h('option', { value: 'title' }, 'A–Z'), h('option', { value: 'recent' }, 'Recientes'), h('option', { value: 'key' }, 'Tono'), h('option', { value: 'rest' }, 'Menos cantadas'));
@@ -58,9 +61,20 @@ export function libraryView(app) {
         h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')))), miTurno(app, next)));
   }
 
+  /** Lo que pasó mientras no estaba: la campana lo cuenta y la primera se lee aquí mismo. */
+  function drawNov() {
+    const n = store.settings().yo ? nuevas(store) : [];
+    campana.dataset.n = n.length ? (n.length > 9 ? '9+' : String(n.length)) : '';
+    campana.setAttribute('aria-label', n.length ? `Qué ha pasado: ${n.length} sin ver` : 'Qué ha pasado');
+    novBox.replaceChildren();
+    if (!n.length) return;
+    const [quien, que] = frase(store, n[0]);
+    novBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/novedades') }, icon('bell', 18),
+      h('span', {}, h('b', {}, quien), ` ${que} · ${n[0].titulo}`, n.length > 1 ? h('small', {}, `y ${n.length - 1} ${n.length === 2 ? 'cosa' : 'cosas'} más`) : null), icon('chevR', 18)));
+  }
   function draw() {
     memoria = { q, tag, sort };
-    drawNext();
+    drawNext(); drawNov();
     const all = store.songs();
     const today = localISO(), uso = usoDeCanciones(store.setlists(), today);
     const sin = all.filter((s) => !tieneAcordes(s)).length;
@@ -102,9 +116,9 @@ export function libraryView(app) {
 
   // El título grande se va con la lista; al bajar, su nombre queda en la barra y el buscador, a mano.
   const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, 'Ministerio de Alabanza'));
-  const top = h('header', { class: 'cn-top marca' }, barra, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
+  const top = h('header', { class: 'cn-top marca' }, barra, campana, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
   const titulo = h('h1', { class: 'cn-portada' }, 'Ministerio de Alabanza');
-  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
+  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, novBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.classList.toggle('buscando', !!q);
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
   const view = h('div', { class: 'cn-view' }, top, scroller);

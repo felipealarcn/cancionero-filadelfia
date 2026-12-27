@@ -19,6 +19,8 @@ import { textoImportado } from './views/import.js';
 import { ensayarView } from './views/videos.js';
 import { entrarView, personaView, avatar } from './views/persona.js';
 import { crearCuenta } from './cuenta.js';
+import { novedadesView } from './views/novedades.js';
+import { resumenView } from './views/resumen.js';
 
 export function mountCancionero(container, opts = {}) {
   const prefix = opts.hashPrefix ?? '#';
@@ -126,12 +128,14 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'yo') view = personaView(app, 'yo');
     else if (seg[0] === 'persona') view = personaView(app, seg[1]);
     else if (seg[0] === 'settings') view = settingsView(app);
+    else if (seg[0] === 'novedades') view = novedadesView(app);
+    else if (seg[0] === 'resumen') view = resumenView(app);
     else if (seg[0] === 'import') { view = await importView(app, seg[1]); if (mine !== routeSeq) return; }
     else view = libraryView(app);
     main.innerHTML = ''; main.append(view);
     // La portada parte de arriba, salvo al volver de una canción.
     if (esLista(path) && lugares.get(path) && (path !== '/' || /^\/song\//.test(app.anterior || ''))) { const s = main.querySelector('.cn-scroll'); if (s) s.scrollTop = lugares.get(path); }
-    const immersive = !['sets', 'scores', 'team', 'yo', 'settings'].includes(seg[0]) && seg.length > 0;
+    const immersive = !['sets', 'scores', 'team', 'yo', 'settings', 'novedades', 'resumen'].includes(seg[0]) && seg.length > 0;
     root.classList.toggle('immersive', immersive);
     drawTabs(path);
     opts.onNavigate?.(path);

@@ -16,6 +16,7 @@ import { tieneAcordes } from '../historial.js';
 import { durTexto, leerDur } from '../duracion.js';
 import { videosDe, idYouTube } from '../videos.js';
 import { videosSheet } from './videos.js';
+import { historiaSheet } from './historia.js';
 import { afinadorSheet } from './afinador.js';
 
 /** ctx: {setlist, index} cuando se abre desde un servicio (modo presentar). */
@@ -133,7 +134,8 @@ export function songView(app, id, ctx = {}) {
   const tonoBar = h('div', { class: 'cn-tonobar', role: 'status' });
   function guardarTono() {
     if (item) { item.key = key; item.keyAt = Date.now(); if (arr.id !== resolveArr(song, item.arrId).id) item.arrId = arr.id; app.tonos.delete(item.id); store.saveSetlist(ctx.setlist); }
-    else { if (!tieneAcordes(song)) setSongKey(song, key); arr.key = key; song.keyOk = true; store.saveSong(song); }
+    else { if (!tieneAcordes(song)) setSongKey(song, key); arr.key = key; song.keyOk = true; store.anotar(song, 'tono', `cambió el tono a ${formatKey(key, notation())}`); store.saveSong(song); }
+    if (item) store.anotar(ctx.setlist, `tono:${item.id}`, `puso «${song.title}» en ${formatKey(key, notation())}`), store.saveSetlist(ctx.setlist);
     app.sync?.schedule(0);
     app.toast(navigator.onLine === false ? 'Guardado. Le llegará a todos cuando vuelva la señal' : `Tono ${formatKey(key, notation())} para todos${item ? ' en este servicio' : ''}`);
   }
@@ -295,6 +297,7 @@ export function songView(app, id, ctx = {}) {
         menu('nota', 'Mi nota para esta canción', () => openNota()),
         menu('book', 'Agregar partitura', () => addScoreSheet(app, { songId: song.id })),
         menu('cal', 'Añadir a un servicio', () => addToSetlistSheet(app, song.id)),
+        menu('list', 'Historia: cuándo y en qué tono', () => historiaSheet(app, song)),
         menu('texto', tieneAcordes(song) ? 'Copiar con acordes (texto)' : 'Copiar la letra', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copiar(app, `*${song.title || 'Sin título'}*\n${[song.artist, detalle()].filter(Boolean).join(' · ')}`.trim() + `\n\n${toPlainChart(c)}`, 'Copiada'); }),
         menu('print', 'Imprimir o guardar PDF', () => imprimir()),
         menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),

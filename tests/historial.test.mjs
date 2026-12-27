@@ -123,3 +123,25 @@ test('buscarEnLetra: toma la primera línea donde aparece', () => {
   const song = { sections: [{ text: 'Gracia hoy\nOtra gracia' }] };
   assert.equal(buscarEnLetra(song, 'gracia'), 'Gracia hoy');
 });
+
+import { vecesCantada, tonosPorVoz, rolesQueFaltan, resumen } from '../js/historial.js';
+const srv = [
+  { id: '1', date: '2027-01-03', items: [{ songId: 'a', key: 'G', lead: 'p1' }], team: [{ pid: 'p1', role: 'Bajo' }, { pid: 'p2', role: 'Batería' }] },
+  { id: '2', date: '2027-01-10', items: [{ songId: 'a', key: 'E', lead: 'p2' }], team: [{ pid: 'p1', role: 'Bajo' }, { pid: 'p2', role: 'Batería' }] },
+  { id: '3', date: '2027-01-17', items: [{ songId: 'a', key: 'F', lead: 'p1' }], team: [{ pid: 'p1', role: 'Bajo' }, { pid: 'p2', role: 'Batería', status: 'no' }] },
+];
+test('memoria de cada canción: veces y tono de cada voz', () => {
+  assert.deepEqual(vecesCantada(srv, 'a', '2027-02-01').map((v) => v.key), ['F', 'E', 'G']);
+  assert.deepEqual(tonosPorVoz(srv, 'a', '2027-02-01').map((v) => [v.pid, v.key]), [['p1', 'F'], ['p2', 'E']]);
+});
+test('roles que suele haber y faltan', () => {
+  assert.deepEqual(rolesQueFaltan(srv, srv[2]), ['Batería']);
+  assert.deepEqual(rolesQueFaltan(srv, { id: 'n', date: '2027-02-01', team: [] }), ['Bajo', 'Batería']);
+});
+test('resumen de los últimos 90 días', () => {
+  const r = resumen(srv, [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }], [{ id: 'a', title: 'x' }, { id: 'b', title: 'y' }], 90, '2027-02-01');
+  assert.equal(r.cultos, 3);
+  assert.deepEqual(r.gente.map((x) => x.veces), [3, 2]);
+  assert.equal(r.mas[0].veces, 3);
+  assert.equal(r.nunca.length, 1);
+});

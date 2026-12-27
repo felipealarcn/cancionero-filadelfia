@@ -48,7 +48,7 @@ export function nuevaView(app) {
     const r = leerPegado(b.letra), key = r.key || 'G';
     const song = blankSong({ title: b.titulo.trim() || r.meta.title || '', artist: b.autor.trim() || r.meta.artist || '', key, bpm: r.meta.bpm || 72, time: r.meta.time || '4/4', sections: r.sections });
     Object.assign(song.arrangements[0], { order: r.order, key, bpm: song.bpm, capo: r.meta.capo || 0 });
-    store.saveSong(song); borrador = { titulo: '', autor: '', letra: '' };
+    store.anotar(song, 'creada', 'agregó la canción'); store.saveSong(song); borrador = { titulo: '', autor: '', letra: '' };
     app.reemplazar(`/song/${song.id}/edit/${r.sections.length ? 'acordes' : 'letra'}`);
   }
   mirar();

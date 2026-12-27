@@ -314,3 +314,11 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - **Al pegar una letra,** el acorde que cae en la coma o el espacio va con la palabra que viene (`aLaPalabra`, `js/chordpro.js`).
 - Pruebas de esto: `tests/no-pegarse.test.mjs`, `tests/pegar-formatos.test.mjs`.
 - `supabase/personas.sql` y la función `crear-cuenta` ya están aplicados en la base (24/12/2026).
+
+## 27/12/2026 (versión 4.1) · memoria del equipo
+- **Qué ha pasado** (`js/memoria.js`, `js/views/novedades.js`): cada canción y servicio guarda quién hizo qué (hasta 30 anotaciones). Campana en la portada con lo que no has visto y aviso con lo último.
+- **Quién canta** cada canción del servicio; al elegir el tono aparece en cuál la cantó cada uno.
+- **Historia de una canción** (menú •••): cuántas veces, cuándo, en qué tono, quién la cantó y quién la cambió.
+- **Resumen del ministerio** (desde Equipo): quién ha servido, lo más cantado, lo que hace rato no se canta.
+- En un servicio: qué rol suele haber y todavía falta; al convocar, cuándo sirvió cada uno.
+- Sin cambios en Supabase: todo viaja dentro de canciones y servicios. Los teléfonos con 4.0.2 siguen funcionando.

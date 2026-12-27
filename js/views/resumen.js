@@ -1,0 +1,26 @@
+// «Resumen del ministerio»: quién ha servido y qué se ha cantado. Sale de los servicios; no guarda nada.
+import { h, iconBtn, segmented, cuantos } from '../ui.js';
+import { resumen, haceCuanto } from '../historial.js';
+import { avatar } from './persona.js';
+
+export function resumenView(app) {
+  const { store } = app, page = h('div', { class: 'cn-page' });
+  let dias = 90;
+  const barra = (n, max) => h('i', { class: 'cn-barra', 'aria-hidden': 'true' }, h('i', { style: { width: `${max ? (n / max) * 100 : 0}%` } }));
+  const cancion = (s, texto) => h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/song/${s.id}`) }, h('div', {}, h('b', {}, s.title || 'Sin título'), h('small', {}, texto)));
+  function draw() {
+    const r = resumen(store.setlists(), store.people(), store.songs(), dias), max = r.gente[0]?.veces || 0, tope = r.mas[0]?.veces || 0;
+    const h3 = (t, nota) => [h('h3', { class: 'cn-h3' }, t), nota ? h('p', { class: 'cn-muted' }, nota) : null];
+    page.replaceChildren(...[
+      segmented([[30, 'Último mes'], [90, '3 meses'], [365, '1 año']], dias, (v) => { dias = v; draw(); }),
+      h('p', { class: 'cn-cuenta' }, h('b', {}, String(r.cultos)), h('span', {}, r.cultos === 1 ? 'culto con lista o equipo' : 'cultos con lista o equipo')),
+      r.gente.length ? [h3('Quién ha servido', 'Para repartir los turnos con justicia.'), h('div', { class: 'cn-list' }, r.gente.map(({ p, veces }) => h('button', { class: 'cn-rowbtn cn-barrafila', onclick: () => app.nav(p.id === store.settings().yo ? '/yo' : `/persona/${p.id}`) }, avatar(p), h('div', {}, h('b', {}, p.name), barra(veces, max)), h('span', { class: 'cn-num' }, String(veces)))))] : null,
+      r.mas.length ? [h3('Lo más cantado'), h('div', { class: 'cn-list' }, r.mas.slice(0, 8).map(({ s, veces }) => h('button', { class: 'cn-rowbtn cn-barrafila', onclick: () => app.nav(`/song/${s.id}`) }, h('div', {}, h('b', {}, s.title || 'Sin título'), barra(veces, tope)), h('span', { class: 'cn-num' }, String(veces)))))] : null,
+      r.dormidas.length ? [h3('Hace rato que no se canta'), h('div', { class: 'cn-list' }, r.dormidas.slice(0, 8).map(({ s, ultima }) => cancion(s, `La última ${haceCuanto(ultima)}`)))] : null,
+      r.nunca.length && r.cultos ? [h3('Nunca en un servicio', `${cuantos(r.nunca.length, 'canción', 'canciones')} del cancionero.`), h('div', { class: 'cn-list' }, r.nunca.slice(0, 5).map((s) => cancion(s, s.artist || '')))] : null,
+      !r.cultos ? h('p', { class: 'cn-muted' }, 'Cuando pasen los primeros cultos con su lista y equipo, aquí aparece quién ha servido y qué se ha cantado.') : null,
+    ].flat(2).filter(Boolean));
+  }
+  draw(); app.onCleanup(store.on(draw));
+  return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (app.anterior !== undefined ? history.back() : app.nav('/team'))), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Resumen del ministerio'))), h('div', { class: 'cn-scroll' }, page));
+}

@@ -2,6 +2,7 @@ import { h, icon, iconBtn, field, debounce, sheet, segmented } from '../ui.js';
 import { tapEditor, copiarAcordes, separar, corregirLetra, BORRAR } from '../tocar-acordes.js';
 import { sonarAcorde } from '../audio.js';
 import { uid, importPlainText, sectionKind } from '../chordpro.js';
+import { fotoCancion, cambios } from '../memoria.js';
 import { agregarPegado, marcarDato, marcarParte, quitarSeccion, duplicarSeccion, moverSeccion, setSongKey } from '../store.js';
 import { KEYS_MAJOR, KEYS_MINOR, diatonic, formatKey, parseChord, renderChord } from '../chords.js';
 import { urlBuscar, videosDe } from '../videos.js';
@@ -22,7 +23,8 @@ export function editorView(app, id, startTab) {
   let copyDraws = [];
   // Solo se guarda si algo cambió: entrar y salir no debe pisar lo que otro haya hecho.
   let sucio = false;
-  const guardar = () => { if (!sucio) return; sucio = false; if (store.song(song.id)) store.saveSong(song); };
+  const foto = fotoCancion(song); // para anotar al guardar qué se cambió
+  const guardar = () => { if (!sucio) return; sucio = false; if (!store.song(song.id)) return; if (song.title.trim()) for (const [k, q] of cambios(foto, song)) store.anotar(song, k, q); store.saveSong(song); };
   const luego = debounce(guardar, 350);
   const save = () => { sucio = true; store.tocar(song); luego(); };
   const dato = (campo) => { marcarDato(song, campo); save(); };

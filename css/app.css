@@ -781,3 +781,27 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-micuenta { align-items: flex-start; } .cn-micuenta > :is(.cn-field, .cn-miturno) { align-self: stretch; width: 100%; } .cn-micuenta .cn-miturno { border-radius: 14px; padding-left: 16px; } .cn-micuenta .cn-piden { margin-top: 10px; font-weight: 500; }
 .cn-micuenta .cn-texto + .cn-texto { margin-top: -8px; }
 .cn-app .cn-toast { box-shadow: 0 0 0 2px var(--bg); }
+
+/* Qué ha pasado */
+.cn-campana { position: relative; }
+.cn-campana[data-n]:not([data-n=""])::after { content: attr(data-n); position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--terra); color: #fff; font: 700 11px/18px var(--font); text-align: center; }
+.cn-novedad { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 2px; min-height: 56px; color: var(--text); }
+button.cn-novedad { cursor: pointer; }
+.cn-novedad > div { flex: 1; min-width: 0; }
+.cn-novedad p { margin: 0; overflow-wrap: anywhere; }
+.cn-novedad small { color: var(--muted); font-size: 13px; }
+.cn-punto { width: 9px; height: 9px; border-radius: 50%; background: var(--terra); flex: none; margin-top: 7px; }
+.cn-aviso-nov { display: flex; gap: 10px; align-items: center; width: calc(100% - 28px); max-width: 732px; margin: 0 auto 10px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--soft); color: var(--text); text-align: left; cursor: pointer; }
+.cn-aviso-nov span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cn-aviso-nov small { display: block; color: var(--muted); font-size: 13px; }
+.cn-buscando .cn-aviso-nov, .buscando .cn-aviso-nov { display: none; }
+/* Con la campana son tres botones: el nombre va en una línea */
+.cn-view:has(.cn-proximo) .cn-iglesia { min-width: 0; }
+.cn-view:has(.cn-proximo) .cn-iglesia span { font-size: 19px; white-space: nowrap; }
+@media (max-width: 374px) { .cn-view:has(.cn-proximo) .cn-iglesia span { font-size: 16px; } .cn-top.marca .cn-iconbtn { width: 38px; } }
+/* Resumen y memoria de cada canción */
+.cn-faltan { margin: 0; color: var(--chord); font-size: 14px; }
+.cn-barrafila > div { flex: 1; min-width: 0; }
+.cn-barra { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.cn-barra > i { display: block; height: 100%; border-radius: 3px; background: var(--terra); }
+.cn-resumenbtn { margin-top: 18px; width: 100%; }

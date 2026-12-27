@@ -92,3 +92,35 @@ export function porRol(hechos) {
   const n = new Map(); hechos.forEach(({ t }) => t.role && n.set(t.role, (n.get(t.role) || 0) + 1));
   return [...n].sort((a, b) => b[1] - a[1]);
 }
+
+/** Las veces que se ha cantado una canción, la más reciente primero: { l, it, key, lead } (key '' si nadie la definió). */
+export function vecesCantada(servicios, songId, hoy = localISO()) {
+  return servicios.filter((l) => ISO.test(l.date || '') && l.date <= hoy).sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''))
+    .flatMap((l) => (l.items || []).filter((it) => it.songId === songId).slice(0, 1).map((it) => ({ l, it, key: it.key || '', lead: it.lead || '' })));
+}
+/** En qué tono la cantó cada persona la última vez: [{ pid, key, fecha }], lo más reciente primero. */
+export function tonosPorVoz(servicios, songId, hoy = localISO()) {
+  const ya = new Map();
+  for (const v of vecesCantada(servicios, songId, hoy)) if (v.lead && v.key && !ya.has(v.lead)) ya.set(v.lead, { pid: v.lead, key: v.key, fecha: v.l.date });
+  return [...ya.values()];
+}
+/** Roles que suele haber (en al menos la mitad de los últimos servicios con equipo) y que en este no están. */
+export function rolesQueFaltan(servicios, l, cuantosMirar = 6) {
+  const antes = servicios.filter((x) => x.id !== l.id && x.team?.some((t) => t.role) && x.date && x.date <= (l.date || '9999')).sort((a, b) => b.date.localeCompare(a.date)).slice(0, cuantosMirar);
+  if (antes.length < 2) return [];
+  const n = new Map();
+  for (const x of antes) for (const r of new Set(x.team.filter((t) => t.status !== 'no').map((t) => t.role).filter(Boolean))) n.set(r, (n.get(r) || 0) + 1);
+  const hay = new Set((l.team || []).filter((t) => t.status !== 'no').map((t) => t.role));
+  return [...n].filter(([r, c]) => c * 2 >= antes.length && !hay.has(r)).sort((a, b) => b[1] - a[1]).map(([r]) => r);
+}
+/** Resumen de los últimos días: cultos, quién ha servido y qué se ha cantado. */
+export function resumen(servicios, personas, canciones, dias = 90, hoy = localISO()) {
+  const desde = new Date(aUTC(hoy) - dias * DIA).toISOString().slice(0, 10);
+  const cultos = servicios.filter((l) => ISO.test(l.date || '') && l.date < hoy && l.date >= desde && (l.items?.length || l.team?.length));
+  const gente = personas.map((p) => ({ p, veces: cultos.filter((l) => l.team?.some((t) => t.pid === p.id && t.status !== 'no')).length })).sort((a, b) => b.veces - a.veces || a.p.name.localeCompare(b.p.name, 'es'));
+  const uso = usoDeCanciones(cultos, hoy), todas = usoDeCanciones(servicios, hoy);
+  const mas = canciones.map((s) => ({ s, veces: uso.get(s.id)?.veces || 0 })).filter((x) => x.veces).sort((a, b) => b.veces - a.veces || a.s.title.localeCompare(b.s.title, 'es'));
+  const dormidas = canciones.filter((s) => todas.has(s.id) && !uso.has(s.id)).map((s) => ({ s, ultima: todas.get(s.id).ultima })).sort((a, b) => a.ultima.localeCompare(b.ultima));
+  const nunca = canciones.filter((s) => !todas.has(s.id));
+  return { cultos: cultos.length, gente, mas, dormidas, nunca };
+}

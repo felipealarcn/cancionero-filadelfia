@@ -5,7 +5,7 @@ import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../s
 import { personSheet, miTurno, avatar, ESTADO } from './persona.js';
 import { enLista } from '../roles.js';
 import { liveSheet, liveLabel } from './envivo.js';
-import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior } from '../historial.js';
+import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior, tonosPorVoz, rolesQueFaltan, turnosDe } from '../historial.js';
 import { uid } from '../chordpro.js';
 import { durTexto } from '../duracion.js';
 import { domingoLibre, localISO, proximaIgual } from '../dates.js';
@@ -61,6 +61,7 @@ export function setlistsView(app) {
   }
   function create() {
     const l = store.newSetlist({ name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: '10:00' });
+    store.anotar(l, 'creado', 'creó el servicio');
     app.servicioNuevo = l.id; app.nav(`/set/${l.id}`);
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, list));
@@ -77,17 +78,23 @@ export function addToSetlistSheet(app, songId) {
     body.innerHTML = '';
     // Solo los que vienen, el más cercano primero; a uno que ya pasó se le agrega desde el mismo servicio.
     const hoy = localISO(), ls = store.setlists().filter((l) => l.date >= hoy).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
-    ls.forEach((l) => body.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.saveSetlist(l); app.toast(`Añadida a «${l.name}»`); s.close(); } }, icon('cal'), h('div', {}, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date), l.items.some((x) => x.songId === songId) ? 'ya la tiene' : ''].filter(Boolean).join(' · '))))));
-    body.append(h('button', { class: 'cn-rowbtn', onclick: () => { const l = store.newSetlist({ name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: '10:00' }); l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.saveSetlist(l); s.close(); app.nav(`/set/${l.id}`); } }, icon('plus'), h('b', {}, 'Crear servicio nuevo')));
+    ls.forEach((l) => body.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); anotarSumadas(store, l, [songId]); store.saveSetlist(l); app.toast(`Añadida a «${l.name}»`); s.close(); } }, icon('cal'), h('div', {}, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date), l.items.some((x) => x.songId === songId) ? 'ya la tiene' : ''].filter(Boolean).join(' · '))))));
+    body.append(h('button', { class: 'cn-rowbtn', onclick: () => { const l = store.newSetlist({ name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: '10:00' }); l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.anotar(l, 'creado', 'creó el servicio'); store.saveSetlist(l); s.close(); app.nav(`/set/${l.id}`); } }, icon('plus'), h('b', {}, 'Crear servicio nuevo')));
   };
   draw();
+}
+
+/** «agregó «Sublime gracia»» o «agregó 3 canciones». Cada tanda queda aparte. */
+function anotarSumadas(store, l, ids) {
+  const t = ids.length === 1 ? `«${store.song(ids[0])?.title || 'Sin título'}»` : `${ids.length} canciones`;
+  store.anotar(l, `mas:${[...ids].sort().join()}`, `agregó ${t}`);
 }
 
 function pickSongsSheet(app, l, onDone) {
   const { store } = app; const chosen = new Set(); const uso = usoDeCanciones(store.setlists(), localISO());
   const q = h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar', oninput: draw });
   const list = h('div', { class: 'cn-list pick' }), ya = new Set(l.items.map((x) => x.songId));
-  const listo = h('button', { class: 'cn-btn primary', onclick: () => { [...chosen].forEach((id) => l.items.push({ id: uid(), songId: id, arrId: '', key: '', capo: null, note: '' })); store.saveSetlist(l); sh.close(); onDone(); } });
+  const listo = h('button', { class: 'cn-btn primary', onclick: () => { [...chosen].forEach((id) => l.items.push({ id: uid(), songId: id, arrId: '', key: '', capo: null, note: '' })); anotarSumadas(store, l, [...chosen]); store.saveSetlist(l); sh.close(); onDone(); } });
   function draw() {
     listo.disabled = !chosen.size;
     listo.textContent = !chosen.size ? 'Elige canciones' : chosen.size === 1 ? 'Agregar 1 canción' : `Agregar ${chosen.size} canciones`;
@@ -108,12 +115,30 @@ function editItemSheet(app, l, it, onDone) {
   const { store } = app; const song = store.song(it.songId); if (!song) return;
   const n = store.settings().notation; const minor = keyInfo(song.key)?.minor; const keys = minor ? KEYS_MINOR : KEYS_MAJOR;
   const body = h('div', { class: 'cn-stack' });
+  const nombre = (pid) => store.person(pid)?.name.split(' ')[0] || '';
+  const ponerTono = (k) => { it.key = k; it.keyAt = Date.now(); app.tonos.delete(it.id); store.anotar(l, `tono:${it.id}`, `puso «${song.title}» en ${formatKey(k, n)}`); store.saveSetlist(l); app.sync?.schedule(0); render(); };
+  /** Primero los que sirven en este culto. */
+  function quienCanta() {
+    const van = (l.team || []).filter((t) => t.status !== 'no').map((t) => store.person(t.pid)).filter(Boolean), ids = new Set(van.map((p) => p.id));
+    const resto = porNombre(store.people()).filter((p) => !ids.has(p.id));
+    if (!van.length && !resto.length) return null;
+    const op = (p) => h('option', { value: p.id, selected: it.lead === p.id }, p.name);
+    return field('Quién la canta', h('select', { onchange: (e) => { it.lead = e.target.value; it.leadAt = Date.now(); if (it.lead) store.anotar(l, `canta:${it.id}`, `puso a ${nombre(it.lead)} a cantar «${song.title}»`); store.saveSetlist(l); render(); } },
+      h('option', { value: '' }, 'Sin definir'), van.length ? h('optgroup', { label: 'En este culto' }, van.map(op)) : null, resto.length ? h('optgroup', { label: 'Resto del equipo' }, resto.map(op)) : null));
+  }
+  /** Lo que se recuerda: en qué tono la cantó cada uno. Un toque lo pone. */
+  function memoriaTono() {
+    const voces = tonosPorVoz(store.setlists().filter((x) => x.id !== l.id), song.id).filter((v) => store.person(v.pid)).sort((a, b) => (b.pid === it.lead) - (a.pid === it.lead)).slice(0, 4);
+    if (!voces.length) return null;
+    return h('div', { class: 'cn-chips wrap' }, voces.map((v) => h('button', { class: 'cn-pill', onclick: () => ponerTono(v.key) }, `${nombre(v.pid)} la cantó en ${formatKey(v.key, n)}`)));
+  }
   const render = () => {
     body.innerHTML = '';
     const arr = resolveArr(song, it.arrId); const cur = it.key || arr.key || song.key;
     body.append(...[
       song.arrangements.length > 1 ? field('Versión', h('select', { onchange: (e) => { it.arrId = e.target.value; it.key = ''; it.keyAt = Date.now(); store.saveSetlist(l); render(); } }, song.arrangements.map((a) => h('option', { value: a.id, selected: a.id === arr.id }, a.name)))) : null,
-      h('div', {}, h('b', {}, 'Tono en este servicio (para todos)'), h('div', { class: 'cn-keygrid' }, keys.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === keyInfo(cur).semi ? ' on' : ''), onclick: () => { it.key = k; it.keyAt = Date.now(); app.tonos.delete(it.id); store.saveSetlist(l); app.sync?.schedule(0); render(); } }, formatKey(k, n))))),
+      quienCanta(),
+      h('div', {}, h('b', {}, 'Tono en este servicio (para todos)'), memoriaTono(), h('div', { class: 'cn-keygrid' }, keys.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === keyInfo(cur).semi ? ' on' : ''), onclick: () => ponerTono(k) }, formatKey(k, n))))),
       isLink(song.link) ? h('a', { class: 'cn-btn', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 18), 'Escuchar para ensayar') : null,
       field('Cejilla sugerida', h('select', { onchange: (e) => { it.capo = +e.target.value; it.capoAt = Date.now(); store.saveSetlist(l); } }, Array.from({ length: 8 }, (_, i) => h('option', { value: i, selected: i === (it.capo ?? arr.capo ?? 0) }, i || 'Sin')))),
       field('Nota para este servicio', h('input', { value: it.note || '', placeholder: 'Ej. Entra Ana en el 2.º verso', oninput: (e) => { it.note = e.target.value; it.noteAt = Date.now(); store.saveSetlist(l); } }))].filter(Boolean));
@@ -130,7 +155,8 @@ export function setlistView(app, id) {
   const body = h('div', { class: 'cn-scroll' });
   const luego = debounce(() => { if (store.setlist(l.id)) store.saveSetlist(l); }, 350); // si lo borraron, no lo revive
   const save = () => { store.tocar(l); luego(); };
-  const dato = (campo) => { marcarDato(l, campo); save(); };
+  const CAMPO = { name: 'el nombre', date: 'la fecha', time: 'la hora', place: 'el lugar', notes: 'las notas' };
+  const dato = (campo) => { marcarDato(l, campo); store.anotar(l, `dato:${campo}`, `cambió ${CAMPO[campo]}`); save(); };
   // Recién creado y sin tocar: puede ser un «+» sin querer, o alguien que aparta la fecha. Se pregunta al salir.
   if (app.servicioNuevo === l.id) {
     const ficha = () => JSON.stringify([l.name, l.date, l.time, l.place, l.notes, l.items.length, l.team?.length || 0]), inicial = ficha();
@@ -175,16 +201,16 @@ export function setlistView(app, id) {
       }
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
-        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
+        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [store.person(it.lead) ? `Canta ${store.person(it.lead).name.split(' ')[0]}` : '', s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · '))),
         h('button', { class: 'cn-keybadge btn' + (itemKeyText(s, it, n()) ? '' : ' none'), 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || 'Tono'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
-          quitarItems(l, (x) => x === it); store.saveSetlist(l); draw();
+          quitarItems(l, (x) => x === it); store.anotar(l, `menos:${it.id}`, `quitó «${s.title || 'Sin título'}»`); store.saveSetlist(l); draw();
           app.toast(`Quitaste «${s.title || 'Sin título'}»`, { texto: 'Deshacer', fn: () => {
             const v = store.setlist(l.id); if (!v) return;
             const nid = uid(), cej = store.settings().cejillas || {};
             v.items.splice(Math.min(i, v.items.length), 0, { ...it, id: nid });
             if (it.id in cej) store.setSetting('cejillas', { ...cej, [nid]: cej[it.id] });
-            if (app.tonos.has(it.id)) app.tonos.set(nid, app.tonos.get(it.id)); v.orderAt = Date.now(); store.saveSetlist(v); if (body.isConnected) draw();
+            if (app.tonos.has(it.id)) app.tonos.set(nid, app.tonos.get(it.id)); v.orderAt = Date.now(); v.log = (v.log || []).filter((e) => e.k !== `menos:${it.id}`); store.saveSetlist(v); if (body.isConnected) draw();
           } });
         })));
     });
@@ -207,6 +233,8 @@ export function setlistView(app, id) {
     });
     if (l.team.length) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
       h('small', { class: 'cn-muted' }, 'Cada uno puede confirmar desde su teléfono.')));
+    const faltan = l.date >= todayISO() && l.team.length ? rolesQueFaltan(store.setlists(), l) : [];
+    if (faltan.length) team.append(h('p', { class: 'cn-faltan' }, h('b', {}, 'Todavía falta: '), faltan.join(', ')));
     page.append(team);
     traerNumeros();
     if (l.date >= todayISO() || store.turno(l, store.yo()?.id)) page.prepend(miTurno(app, l, { alCambiar: draw }));
@@ -221,7 +249,7 @@ export function setlistView(app, id) {
     b.className = 'cn-btn sm cn-livebtn' + (s.on ? ' live' : '') + (s.warn ? ' warn' : ''); b.innerHTML = ''; b.append(icon('live', 16), s.text);
   }
   app.onCleanup(app.live.on(() => { const b = body.querySelector('.cn-livebtn'); if (b) paintLive(b); }));
-  function mv(i, d) { const j = i + d; if (j < 0 || j >= l.items.length) return; [l.items[i], l.items[j]] = [l.items[j], l.items[i]]; l.orderAt = Date.now(); store.saveSetlist(l); draw(); }
+  function mv(i, d) { const j = i + d; if (j < 0 || j >= l.items.length) return; [l.items[i], l.items[j]] = [l.items[j], l.items[i]]; l.orderAt = Date.now(); store.anotar(l, 'orden', 'ordenó las canciones'); store.saveSetlist(l); draw(); }
 
   // Los números de quienes sirven aquí: solo llegan con una cuenta aceptada, y no se guardan en el teléfono.
   let numeros = {}, pedidos = '';
@@ -269,13 +297,14 @@ export function setlistView(app, id) {
     const nuevo = () => { const van = [...elegidos]; s.close(); personSheet(app, null, (p) => sumar([...store.people().filter((x) => van.includes(x.id)), p])); };
     if (!libres().length) { personSheet(app, null, (p) => sumar([p])); return; }
     const listo = h('button', { class: 'cn-btn primary', onclick: () => { s.close(); sumar(libres().filter((p) => elegidos.has(p.id))); } });
+    const ultimaVez = (pid) => { const u = turnosDe(store.setlists(), pid, localISO()).hechos[0]; return u ? `sirvió ${haceCuanto(u.l.date)}` : ''; };
     // El equipo se repite mucho: se puede partir del servicio anterior.
     const mismos = antes ? libres().filter((p) => antes.team.some((t) => t.pid === p.id)) : [];
     const pintar = () => {
       listo.disabled = !elegidos.size;
       listo.textContent = elegidos.size ? `Agregar ${cuantos(elegidos.size, 'músico', 'músicos')}` : 'Elige músicos';
       const foco = document.activeElement?.dataset?.id; lista.innerHTML = '';
-      libres().forEach((p) => { const on = elegidos.has(p.id); lista.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': p.id, onclick: () => { on ? elegidos.delete(p.id) : elegidos.add(p.id); pintar(); } }, h('div', {}, h('b', {}, p.name), h('small', {}, enLista(p.roles))), on ? icon('check', 18) : null)); });
+      libres().forEach((p) => { const on = elegidos.has(p.id); lista.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': p.id, onclick: () => { on ? elegidos.delete(p.id) : elegidos.add(p.id); pintar(); } }, h('div', {}, h('b', {}, p.name), h('small', {}, [enLista(p.roles), ultimaVez(p.id)].filter(Boolean).join(' · '))), on ? icon('check', 18) : null)); });
       if (foco) [...lista.children].find((x) => x.dataset.id === foco)?.focus({ preventScroll: true });
     };
     const s = sheet(app.root, { title: 'Agregar músicos', content: h('div', { class: 'cn-stack' },
@@ -291,7 +320,7 @@ export function setlistView(app, id) {
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
       row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: l.name, url }, 'Enlace copiado'); }),
       row('print', 'Imprimir o guardar PDF', () => printSet(app, l)),
-      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
+      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); c.log = []; store.anotar(c, 'creado', 'copió el servicio'); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name || 'Servicio'}» para todo el equipo.`, ok: 'Eliminar', danger: true })) borrar(app, 'setlist', l.id, l.name || 'Servicio', '/sets'); }, true)) });
     function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   };
@@ -336,7 +365,8 @@ export function teamView(app) {
     };
     page.replaceChildren(...[piden.length ? h('div', { class: 'cn-miturno' }, h('span', {}, piden.length === 1 ? `${piden[0].nombre} pide entrar` : `${piden.length} personas piden entrar`), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/yo') }, 'Ver')) : null,
       roles.length > 1 ? h('div', { class: 'cn-chips cn-filtro' }, ['', ...roles].map((r) => h('button', { class: 'cn-pill' + (r === rol ? ' on' : ''), 'aria-pressed': String(r === rol), onclick: () => { rol = r; draw(); } }, r || 'Todos'))) : null,
-      h('div', { class: 'cn-list' }, todos.filter((p) => !rol || (p.roles || []).includes(rol)).map(fila))].filter(Boolean));
+      h('div', { class: 'cn-list' }, todos.filter((p) => !rol || (p.roles || []).includes(rol)).map(fila)),
+      h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/resumen') }, 'Ver el resumen del ministerio')].filter(Boolean));
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Equipo', '', iconBtn('plus', 'Agregar a alguien', () => personSheet(app, null))), h('div', { class: 'cn-scroll' }, page));
   draw(); app.onCleanup(store.on(draw)); alTerminarBajada(app, draw); return view;
