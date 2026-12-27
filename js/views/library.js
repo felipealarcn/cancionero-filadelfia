@@ -42,6 +42,16 @@ export function libraryView(app) {
   const chips = h('div', { class: 'cn-chips' });
   const nextBox = h('div', { class: 'cn-nextwrap' });
   const novBox = h('div', { class: 'cn-nextwrap' });
+  const pidenBox = h('div', { class: 'cn-nextwrap' });
+  // Quien ya está aceptado se entera de que alguien espera, sin tener que entrar a «Yo». Se pregunta una vez por apertura.
+  function avisarPiden() {
+    if (!app.cuenta?.sesion()) return;
+    app.piden ||= app.cuenta.mia().then((m) => (m?.aprobada ? app.cuenta.porAceptar() : [])).catch(() => { app.piden = null; return []; });
+    app.piden.then((l) => {
+      pidenBox.replaceChildren();
+      if (l?.length) pidenBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/yo') }, icon('users', 18), h('span', {}, h('b', {}, l.length === 1 ? `${l[0].nombre} pide entrar` : `${l.length} cuentas piden entrar`)), icon('chevR', 18)));
+    });
+  }
   const campana = iconBtn('bell', 'Qué ha pasado', () => app.nav('/novedades'), 'cn-campana');
   const search = h('input', { type: 'search', placeholder: 'Buscar canción o letra', 'aria-label': 'Buscar', value: q, oninput: (e) => { q = norm(e.target.value).trim(); scroller.classList.toggle('buscando', !!q); draw(); } });
   const sortSel = h('select', { 'aria-label': 'Ordenar', onchange: (e) => { sort = e.target.value; draw(); } },
@@ -129,11 +139,11 @@ export function libraryView(app) {
   const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, 'Ministerio de Alabanza'));
   const top = h('header', { class: 'cn-top marca' }, barra, campana, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
   const titulo = h('h1', { class: 'cn-portada' }, 'Ministerio de Alabanza');
-  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, novBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
+  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, pidenBox, novBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.classList.toggle('buscando', !!q);
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
   const view = h('div', { class: 'cn-view' }, top, scroller);
-  draw();
+  draw(); avisarPiden();
   app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
   return view;
 }

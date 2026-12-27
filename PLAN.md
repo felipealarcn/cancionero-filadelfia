@@ -342,3 +342,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 27/12/2026 (versión 4.5) · cada lista dice lo tuyo
 - En Servicios cada fila muestra si vas, sirves o falta responder; buscador por nombre, fecha o canción y anteriores plegados.
 - Avisos de la portada más compactos para que las canciones se vean.
+
+## 27/12/2026 (versión 4.6) · cuentas y quién es cada uno
+- No se crean dos fichas de la misma persona sin preguntar. Entrar con una cuenta dice qué pasó y explica qué hacer si se olvidó la contraseña.
+- La portada avisa a quien ya está aceptado que hay cuentas esperando.

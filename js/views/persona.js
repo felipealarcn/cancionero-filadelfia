@@ -1,5 +1,5 @@
 // Quién usa este teléfono, las fichas del equipo y los turnos de cada uno. Para esto no hace falta cuenta; la cuenta es para los números (ver cuenta.js).
-import { h, icon, iconBtn, sheet, field, fmtDate, cuantos } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
 import { GRUPOS, ROLES, enLista, iniciales, parteDeRoles } from '../roles.js';
 import { turnosDe, porRol, loQueCanta } from '../historial.js';
 import { formatKey } from '../chords.js';
@@ -37,6 +37,9 @@ export function alCalendario(app, l) {
     icsDeServicio(l, { rol: t?.role, canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' }), 'text/calendar');
 }
 
+/** La ficha que ya tiene ese nombre, para no crear dos de la misma persona. */
+const mismoNombre = (store, nombre, menos) => store.people().find((x) => x.id !== menos && norm(x.name).replace(/\s+/g, ' ').trim() === norm(nombre).replace(/\s+/g, ' ').trim());
+
 /** Desde ahora este teléfono es de esa persona. */
 export function serYo(app, p) {
   const { store } = app;
@@ -67,8 +70,14 @@ export function entrarView(app) {
     const input = h('input', { value: nombre, autocomplete: 'name', maxlength: 80, placeholder: 'Nombre y apellido', oninput: () => { nombre = input.value; } });
     page.replaceChildren(...[h('h2', {}, 'Cuéntanos de ti'), field('Tu nombre', input),
       h('div', {}, h('b', {}, '¿En qué sirves?'), h('p', { class: 'cn-muted' }, 'Marca todo lo que haces. El primero es el principal.'), elegirRoles(roles, (r) => { roles = r; })),
-      h('button', { class: 'cn-btn primary', onclick: () => {
+      h('button', { class: 'cn-btn primary', onclick: async () => {
         if (!nombre.trim()) { app.toast('Falta tu nombre'); input.focus(); return; }
+        const ya = mismoNombre(store, nombre);
+        if (ya) {
+          const soy = await app.confirm({ title: `Ya hay una ficha de ${ya.name}`, text: 'Si eres tú, sigue con esa: ahí están tus turnos y lo que ya serviste.', ok: 'Soy yo', cancel: 'Es otra persona' });
+          if (soy === null) return; // cerró sin contestar: no se crea nada
+          if (soy) { if (!ya.updatedAt) store.savePerson(ya); listo(ya); return; }
+        }
         if (!roles.length) { app.toast('Marca al menos un rol'); return; }
         const p = store.savePerson({ name: nombre.trim(), roles });
         listo(p);
@@ -92,8 +101,10 @@ export function personSheet(app, p, onSave) {
         if (!(await app.confirm({ title: 'Eliminar del equipo', text: `${p.name} saldrá del equipo y de todos los servicios, también en los demás teléfonos.`, ok: 'Eliminar', danger: true }))) return;
         s.close(); store.removePerson(p.id); app.nav('/team');
       } }, 'Eliminar') : null,
-      h('button', { class: 'cn-btn primary', onclick: () => {
+      h('button', { class: 'cn-btn primary', onclick: async () => {
         d.name = d.name.trim(); if (!d.name) { app.toast('Falta el nombre'); return; }
+        const ya = !p && mismoNombre(store, d.name);
+        if (ya && !(await app.confirm({ title: `Ya está ${ya.name}`, text: 'Hay una ficha con ese nombre. ¿Agregar otra igual?', ok: 'Agregar otra' }))) return;
         const g = store.savePerson({ ...(store.person(d.id) || {}), ...d }); s.close(); onSave?.(g);
       } }, 'Guardar'))) });
 }

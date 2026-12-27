@@ -34,6 +34,7 @@ export function cuentaSheet(app, { entrar = false, alEntrar } = {}) {
       toggle('Ver la contraseña', ver, (v) => { ver = v; caja.querySelector('[data-clave]').type = v ? 'text' : 'password'; }),
       crear ? campo('numero', 'Tu WhatsApp', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '9 1234 5678' }, 'Solo lo usan las cuentas aceptadas del equipo, desde un servicio en que te toca.') : null,
       btn,
+      crear ? null : h('p', { class: 'cn-muted cn-olvido' }, '¿Olvidaste la contraseña? La app no manda correos: avísale a quien la administra para que borre tu cuenta y puedas crearla de nuevo.'),
       store.yo() ? h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { modo = crear ? 'entrar' : 'crear'; pintar(); } }, crear ? 'Ya tengo cuenta' : 'Crear una cuenta') : null].filter(Boolean));
   }
   async function seguir() {
@@ -49,9 +50,12 @@ export function cuentaSheet(app, { entrar = false, alEntrar } = {}) {
         await cuenta.entrar(d.correo, d.clave);
         const m = await cuenta.mia();
         if (m && !store.person(m.persona)) await app.sync?.now();
-        const p = m && store.person(m.persona); if (p) serYo(app, p);
+        const p = m && store.person(m.persona), antes = store.yo();
+        if (p) { serYo(app, p); if (antes && antes.id !== p.id) app.toast(`Este teléfono ahora es de ${p.name}`); }
+        // Entró, pero la cuenta no dice quién es: que no parezca que no pasó nada.
+        else if (!antes) app.toast('Entraste. Ahora toca tu nombre en la lista');
       }
-      d.clave = ''; s.close(); if (alEntrar) alEntrar(); else app.recargar();
+      d.clave = ''; app.piden = null; s.close(); if (alEntrar) alEntrar(); else app.recargar();
     });
   }
   pintar();
@@ -81,7 +85,7 @@ export function cuentaBox(app) {
     } }, 'Guardar número');
     const responder = (x, si) => async (e) => {
       if (si && !(await app.confirm({ title: `Aceptar a ${x.nombre}`, text: `Pregúntale antes si creó la cuenta: cualquiera puede decir que es ${x.nombre}. Al aceptarla podrá escribirles a quienes sirven en cada servicio.`, ok: 'Aceptar' }))) return;
-      esperar(app, e.target, '…', async () => { const ok = await cuenta.responder(x.cuenta, si); app.toast(ok ? (si ? 'Cuenta aceptada' : 'Solicitud quitada') : 'No se pudo: esa persona ya tiene cuenta, o ya la respondieron'); traer(); });
+      esperar(app, e.target, '…', async () => { const ok = await cuenta.responder(x.cuenta, si); app.piden = null; app.toast(ok ? (si ? 'Cuenta aceptada' : 'Solicitud quitada') : 'No se pudo: esa persona ya tiene cuenta, o ya la respondieron'); traer(); });
     };
     caja.replaceChildren(...[
       texto(cuenta.sesion()?.correo),
@@ -89,7 +93,7 @@ export function cuentaBox(app) {
       field('Tu WhatsApp', input, 'Solo lo usan las cuentas aceptadas, desde un servicio en que te toca.'), guardar,
       piden.length ? [h('b', { class: 'cn-piden' }, 'Piden entrar'), ...piden.map((x) => h('div', { class: 'cn-miturno' }, h('span', {}, x.nombre), h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', onclick: responder(x, false) }, 'Quitar'), h('button', { class: 'cn-btn sm primary', onclick: responder(x, true) }, 'Aceptar'))))] : null,
       h('button', { class: 'cn-btn cn-texto', onclick: () => claveSheet(app) }, 'Cambiar contraseña'),
-      h('button', { class: 'cn-btn cn-texto', onclick: () => { cuenta.salir(); sin(); } }, 'Salir de la cuenta'),
+      h('button', { class: 'cn-btn cn-texto', onclick: () => { cuenta.salir(); app.piden = null; sin(); } }, 'Salir de la cuenta'),
       h('button', { class: 'cn-btn cn-texto', onclick: async (e) => {
         if (!(await app.confirm({ title: 'Eliminar mi cuenta', text: 'Se borran tu correo, tu contraseña y tu número. Tu ficha y tus turnos siguen en el equipo.', ok: 'Eliminar', danger: true }))) return;
         esperar(app, e.target, 'Eliminando…', async () => { await cuenta.borrar(); app.toast('Cuenta eliminada'); sin(); });

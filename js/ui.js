@@ -110,14 +110,15 @@ export function sheet(root, { title, content, wide = false, onClose }) {
   return { close, box };
 }
 
-export function confirmDialog(root, { title, text, ok = 'Aceptar', danger = false }) {
+/** true: aceptó; false: tocó el otro botón; null: cerró sin contestar. */
+export function confirmDialog(root, { title, text, ok = 'Aceptar', cancel = 'Cancelar', danger = false }) {
   return new Promise((res) => {
     const s = sheet(root, {
       title,
-      onClose: () => res(false),
+      onClose: () => res(null),
       content: h('div', { class: 'cn-stack' }, h('p', {}, text),
         h('div', { class: 'cn-row end cn-decide' },
-          h('button', { class: 'cn-btn', onclick: () => s.close() }, 'Cancelar'),
+          h('button', { class: 'cn-btn', onclick: () => { res(false); s.close(); } }, cancel),
           h('button', { class: 'cn-btn ' + (danger ? 'danger' : 'primary'), onclick: () => { res(true); s.close(); } }, ok))),
     });
   });
