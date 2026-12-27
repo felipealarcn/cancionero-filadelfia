@@ -25,6 +25,7 @@ export function videosSheet(app, song, { parteId } = {}) {
     const actual = store.song(song.id);
     if (!si || !actual) return;
     quitarVideo(actual, v.id);
+    store.anotar(actual, `video:${v.id}`, 'quitó un video');
     store.saveSong(actual);
     draw();
   }
@@ -102,6 +103,7 @@ export function addVideoSheet(app, song, { parteId = 'general', onDone, onClose 
     if (!actual) { app.toast('Esa canción ya no existe'); s.close(); return; }
     if (videosDe(actual, p).some((v) => v.vid === elegido)) { app.toast(`Ese video ya está en ${parte(p).nombre}`); return; }
     agregarVideo(actual, { parte: p, vid: elegido, titulo: nombre, key });
+    store.anotar(actual, `video:${p}:${elegido}`, p === 'general' ? 'agregó un video' : `agregó un video de ${parte(p).nombre.toLowerCase()}`);
     store.saveSong(actual);
     // las canciones de ejemplo no salen de este teléfono
     app.toast(actual.tags?.includes('ejemplo') ? 'Video guardado en este teléfono' : 'Video guardado para todos');

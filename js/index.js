@@ -156,6 +156,7 @@ export function mountCancionero(container, opts = {}) {
   let dia = localISO();
   const alVolver = () => {
     if (document.visibilityState !== 'visible') { store.flush(); return; } // el teléfono puede cerrarla sin avisar
+    app.piden = null; // puede haber cuentas nuevas esperando
     if (dia === localISO()) return; dia = localISO();
     if (!busy() && esLista(currentPath())) route();
   };

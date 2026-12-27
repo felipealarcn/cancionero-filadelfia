@@ -101,6 +101,8 @@ export function addScoreSheet(app, { songId = '' }) {
       await app.cloud.subirArchivo(path, blob);
       await guardarLocal(path, blob).catch(() => {});
       store.saveScore({ id, title: title.value.trim(), instrument: inst.value, songId: songSel.value, path });
+      const cancion = store.song(songSel.value); // queda en la historia de la canción
+      if (cancion) { store.anotar(cancion, `partitura:${id}`, `agregó una partitura (${inst.value})`); store.saveSong(cancion); }
       s.close(); app.toast('Partitura guardada');
     } catch (e) {
       console.warn('No se pudo subir la partitura', e);

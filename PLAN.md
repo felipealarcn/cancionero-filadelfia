@@ -361,3 +361,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 27/12/2026 (versión 5.0) · que no llegue de sorpresa el domingo
 - En el servicio se marca cuando quien iba a cantar avisó que no puede.
 - La ayuda explica la memoria de las canciones y el resumen.
+
+## 27/12/2026 (versión 5.1) · más memoria
+- Los videos y partituras que se agregan o quitan quedan en la historia de la canción y en «Qué ha pasado».
