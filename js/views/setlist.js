@@ -319,11 +319,13 @@ export function setlistView(app, id) {
           } });
         } }, icon('x'), h('span', {}, 'Quitar de este servicio')))) });
   }
+  // Quién canta cada una: en el mensaje a una persona, las suyas se marcan como «cantas tú».
+  const voz = (it, p) => { const v = store.person(it.lead); return !v ? '' : p?.id === v.id ? ' · cantas tú' : ` · canta ${corto(v, store.people())}`; };
   function convocatoria(p, t) {
     const when = [fmtDate(l.date), l.time && `a las ${l.time}`, l.place && `en ${l.place}`].filter(Boolean).join(' ');
     const hi = p ? `Hola ${p.name.split(' ')[0]}, ` : 'Hola equipo, ';
     const role = t?.role || p?.roles?.[0];
-    return `${hi}${p ? 'te' : 'los'} convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title || 'Sin título'}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n${enlaceServicio(app, l) ? `Confirma aquí (también están los tonos y videos):\n${enlaceServicio(app, l)}` : '¿Puedes? Responde «Sí» o «No» a este mensaje.'}`;
+    return `${hi}${p ? 'te' : 'los'} convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title || 'Sin título'}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}${voz(it, p)}` : ''; }).filter(Boolean).join('\n')}\n\n${enlaceServicio(app, l) ? `Confirma aquí (también están los tonos y videos):\n${enlaceServicio(app, l)}` : '¿Puedes? Responde «Sí» o «No» a este mensaje.'}`;
   }
   /** Para el grupo: solo quienes todavía no responden, por su nombre. */
   function recordatorio(faltan) {

@@ -447,3 +447,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 7.7)
 - Cada ficha dice desde cuándo sirve la persona (la primera vez anotada).
+
+## 27/12/2026 (versión 7.8)
+- La convocatoria por WhatsApp dice quién canta cada canción («cantas tú» en el mensaje personal).
