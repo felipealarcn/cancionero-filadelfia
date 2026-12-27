@@ -226,7 +226,7 @@ export function setlistView(app, id) {
       }
       const arr = resolveArr(s, it.arrId);
       songs.append(h('div', { class: 'cn-itemrow' }, h('span', { class: 'cn-num' }, i + 1),
-        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [store.person(it.lead) ? `Canta ${corto(store.person(it.lead), store.people())}` : '', s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · ')), sinVoz(it) ? h('small', { class: 'cn-sinvoz' }, `${corto(store.person(it.lead), store.people())} avisó que no puede`) : null),
+        h('button', { class: 'cn-itemmain', onclick: () => app.nav(`/set/${l.id}/play/${i}`) }, h('b', {}, s.title || 'Sin título'), h('small', {}, [store.person(it.lead) ? (it.lead === store.settings().yo ? 'Cantas tú' : `Canta ${corto(store.person(it.lead), store.people())}`) : '', s.arrangements.length > 1 ? arr.name : '', it.note].filter(Boolean).join(' · ')), sinVoz(it) ? h('small', { class: 'cn-sinvoz' }, `${corto(store.person(it.lead), store.people())} avisó que no puede`) : null),
         h('button', { class: 'cn-keybadge btn' + (itemKeyText(s, it, n()) ? '' : ' none'), 'aria-label': 'Cambiar tono', onclick: () => editItemSheet(app, l, it, draw) }, itemKeyText(s, it, n()) || 'Tono'),
         iconBtn('up', 'Subir', () => mv(i, -1)), iconBtn('down', 'Bajar', () => mv(i, 1)), iconBtn('x', 'Quitar', () => {
           quitarItems(l, (x) => x === it); store.anotar(l, `menos:${it.id}`, `quitó «${s.title || 'Sin título'}»`); store.saveSetlist(l); draw();

@@ -387,3 +387,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 5.8) · cuentas
 - Al cambiar la contraseña por la misma, lo dice así (antes decía que era muy corta o fácil).
+
+## 27/12/2026 (versión 5.9)
+- Donde cantas tú dice «Cantas tú» en vez de tu nombre.

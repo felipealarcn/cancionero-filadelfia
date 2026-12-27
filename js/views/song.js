@@ -90,7 +90,7 @@ export function songView(app, id, ctx = {}) {
     if (song.arrangements.length > 1 || (arr.name && !ctx.setlist)) bits.push(h('button', { class: 'cn-tag', onclick: () => openVersions() }, icon('list', 14), arr.name || 'Versión'));
     if (capo) bits.push(h('span', { class: 'cn-tag' }, `Formas en ${formatKey(chart.shapesKey, s.notation)}`));
     const canta = item?.lead && store.person(item.lead);
-    if (canta) bits.push(h('span', { class: 'cn-tag cn-cantatag' }, icon('mic', 14), `Canta ${corto(canta, store.people())}`));
+    if (canta) bits.push(h('span', { class: 'cn-tag cn-cantatag' }, icon('mic', 14), canta.id === store.settings().yo ? 'Cantas tú' : `Canta ${corto(canta, store.people())}`));
     else if (arr.lead) bits.push(h('span', { class: 'cn-tag' }, icon('mic', 14), arr.lead));
     const bpm = arr.bpm || song.bpm;
     if (bpm) bits.push(h('span', { class: 'cn-tag' }, `♩ ${bpm}`));
