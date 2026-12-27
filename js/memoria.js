@@ -11,6 +11,9 @@ function compactar(lista) {
   return log.filter((e, i) => !log.slice(i + 1).some((f) => f.k === e.k && f.p === e.p && f.a - e.a < JUNTAR)).slice(-TOPE);
 }
 
+/** Las anotaciones de una canción o un servicio que se pueden mostrar: lo dañado se salta. */
+export const anotaciones = (x) => (Array.isArray(x?.log) ? x.log.filter(valida) : []);
+
 export function anotar(x, { p = '', k, q, a = Date.now() }) {
   x.log = compactar([...(Array.isArray(x.log) ? x.log : []), { a, p, k, q }]);
   return x.log;

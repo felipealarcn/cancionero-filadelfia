@@ -13,6 +13,7 @@ import { domingoLibre, localISO, proximaIgual } from '../dates.js';
 import { telWhatsApp } from '../telefono.js';
 import { cuentaSheet } from './cuenta.js';
 import { filaNovedad } from './novedades.js';
+import { anotaciones } from '../memoria.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { buildChart, renderChart } from '../chart.js';
 
@@ -258,9 +259,10 @@ export function setlistView(app, id) {
     const faltan = l.date >= todayISO() && l.team.length ? rolesQueFaltan(store.setlists(), l) : [];
     if (faltan.length) team.append(h('p', { class: 'cn-faltan' }, h('b', {}, 'Todavía falta: '), faltan.join(', ')));
     page.append(team);
-    if (l.log?.length) page.append(h('details', { class: 'cn-card cn-datos cn-actividad', open: actividad, ontoggle: (e) => { actividad = e.target.open; } },
-      h('summary', {}, h('span', {}, h('b', {}, 'Lo que ha pasado'), h('small', {}, `${l.log.length === 1 ? '1 cambio' : `${l.log.length} cambios`} en este servicio`)), icon('down', 18)),
-      h('div', { class: 'cn-list' }, [...l.log].reverse().map((e) => filaNovedad(app, e, { sinLugar: true })))));
+    const hechos = anotaciones(l);
+    if (hechos.length) page.append(h('details', { class: 'cn-card cn-datos cn-actividad', open: actividad, ontoggle: (e) => { actividad = e.target.open; } },
+      h('summary', {}, h('span', {}, h('b', {}, 'Lo que ha pasado'), h('small', {}, `${hechos.length === 1 ? '1 cambio' : `${hechos.length} cambios`} en este servicio`)), icon('down', 18)),
+      h('div', { class: 'cn-list' }, [...hechos].reverse().map((e) => filaNovedad(app, e, { sinLugar: true })))));
     traerNumeros();
     if (l.date >= todayISO() || store.turno(l, store.yo()?.id)) page.prepend(miTurno(app, l, { alCambiar: draw }));
     body.append(page);

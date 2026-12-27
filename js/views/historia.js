@@ -3,13 +3,14 @@ import { h, sheet, cuantos, fmtDate } from '../ui.js';
 import { vecesCantada, tonosPorVoz } from '../historial.js';
 import { formatKey } from '../chords.js';
 import { filaNovedad } from './novedades.js';
+import { anotaciones } from '../memoria.js';
 
 const corta = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
 
 export function historiaSheet(app, song) {
   const { store } = app, n = store.settings().notation;
   const veces = vecesCantada(store.setlists(), song.id), voces = tonosPorVoz(store.setlists(), song.id).filter((v) => store.person(v.pid));
-  const log = [...(song.log || [])].reverse();
+  const log = anotaciones(song).reverse();
   const s = sheet(app.root, { title: 'Historia', wide: true, content: h('div', { class: 'cn-stack' },
     h('p', { class: 'cn-cuenta' }, h('span', {}, 'Cantada'), h('b', {}, String(veces.length)), h('span', {}, veces.length === 1 ? 'vez' : 'veces')),
     voces.length ? h('div', {}, h('b', {}, 'En qué tono la canta cada uno'), h('div', { class: 'cn-chips wrap' }, voces.map((v) => h('span', { class: 'cn-tag' }, `${store.person(v.pid).name.split(' ')[0]}: ${formatKey(v.key, n)}`)))) : null,

@@ -109,3 +109,9 @@ test('dos teléfonos: quién canta, turnos, ensayo e historial quedan iguales en
   }
   assert.deepEqual(a.setlist(l.id).log, b.setlist(l.id).log);
 });
+
+test('un historial dañado se salta en vez de romper la pantalla', async () => {
+  const { anotaciones } = await import('../js/memoria.js');
+  for (const log of ['abc', 5, {}, null, undefined]) assert.deepEqual(anotaciones({ log }), []);
+  assert.deepEqual(anotaciones({ log: [null, 'x', { a: 1 }, { a: 2, q: 'bien' }] }).map((e) => e.q), ['bien']);
+});
