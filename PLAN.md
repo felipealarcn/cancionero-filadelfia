@@ -374,3 +374,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 27/12/2026 (versión 5.4) · en vivo y dedos
 - «Sigues a Anto»: en vivo se ve quién dirige.
 - Botones de las partes de la canción más anchos.
+
+## 27/12/2026 (versión 5.5) · lo que me toca cantar
+- Si te toca cantar, la portada, «Yo» y el servicio dicen cuáles y en qué tono.

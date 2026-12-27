@@ -818,3 +818,4 @@ button.cn-novedad { cursor: pointer; }
 .cn-info .cn-memoria { border: 0; cursor: pointer; text-align: left; }
 .cn-app .cn-itemmain .cn-sinvoz { color: var(--chord); font-weight: 600; }
 .cn-app .cn-mapbtn { min-width: 40px; }
+.cn-app .cn-cantas { flex-basis: 100%; display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 14px; line-height: 1.35; } .cn-cantas > svg { flex: none; }
