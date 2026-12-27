@@ -185,8 +185,9 @@ export function ensayarView(app, setlistId) {
     const { song, item, toca } = f, p = parte(parteId);
     const tono = tonoServicio(song, item), v = toca?.video, ajeno = toca && toca.de !== p.id;
     const otroTono = v?.key && tono && keyInfo(v.key) && keyInfo(tono) && keyInfo(v.key).semi !== keyInfo(tono).semi;
+    const canto = !!store.settings().yo && item.lead === store.settings().yo;
     const info = [
-      h('span', { class: 'cn-vid-cab' }, h('span', { class: 'cn-num' }, i + 1), h('b', {}, song.title || 'Sin título'), tono ? h('span', { class: 'cn-keybadge' }, formatKey(tono, notation)) : null),
+      h('span', { class: 'cn-vid-cab' }, h('span', { class: 'cn-num' }, i + 1), h('b', {}, song.title || 'Sin título'), canto ? h('span', { class: 'cn-tag' }, icon('mic', 14), 'Cantas tú') : null, tono ? h('span', { class: 'cn-keybadge' }, formatKey(tono, notation)) : null),
       v ? h('span', { class: 'cn-vid-enlace' }, miniatura(v.vid), h('span', { class: 'cn-vid-info' }, h('span', {}, v.titulo || 'Video de referencia'))) : null,
     ];
     const agregar = (label) => h('button', { class: 'cn-btn sm', onclick: () => addVideoSheet(app, song, { parteId: p.id, onDone: draw }) }, icon('plus', 16), label);
@@ -233,7 +234,7 @@ export function ensayarView(app, setlistId) {
       pastillas.scrollLeft = x;
     }
 
-    const fl = JSON.stringify([parteId, notation, l.items.length, filas.map((f) => [f.song.id, f.song.title, tonoServicio(f.song, f.item), f.toca?.de, f.toca?.video.vid, f.toca?.video.titulo, f.toca?.video.key])]);
+    const fl = JSON.stringify([parteId, notation, l.items.length, filas.map((f) => [f.song.id, f.song.title, f.item.lead, tonoServicio(f.song, f.item), f.toca?.de, f.toca?.video.vid, f.toca?.video.titulo, f.toca?.video.key])]);
     if (fl === firmaLista) return;
     firmaLista = fl;
     const y = scroller.scrollTop;

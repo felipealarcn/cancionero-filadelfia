@@ -399,3 +399,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.2)
 - Guardar la versión anterior ya no redibuja la pantalla a mitad de una sincronización.
+
+## 27/12/2026 (versión 6.3)
+- «Para ensayar» marca las canciones que te toca cantar.
