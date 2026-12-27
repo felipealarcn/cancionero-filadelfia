@@ -8,7 +8,7 @@ import { afinadorSheet } from './afinador.js';
 import { knowsKey } from '../store.js';
 import { miTurno } from './persona.js';
 import { nuevas, frase, destacada } from './novedades.js';
-import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra } from '../historial.js';
+import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra, loQueCanta } from '../historial.js';
 
 const LOGO = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' });
 
@@ -31,7 +31,7 @@ export function esperando(app, texto) {
   return h('div', { class: 'cn-view' }, h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-list', style: 'padding-top:32px' }, bajando(texto))));
 }
 
-const SIN = '\0sin-acordes';
+const SIN = '\0sin-acordes', MIAS = '\0mias';
 let memoria = { q: '', tag: '', sort: 'title' }; // lo que se estaba mirando, para volver a lo mismo
 
 export function libraryView(app) {
@@ -62,6 +62,9 @@ export function libraryView(app) {
       h('div', { class: 'cn-songinfo' }, h('b', {}, next.name || 'Servicio'),
         h('small', {}, [next.date === t ? 'Hoy' : fmtDate(next.date).split(',')[0], next.time].filter(Boolean).join(' · ')),
         h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')))), miTurno(app, next)));
+    // Me pueden haber convocado a otro más adelante: que no quede escondido.
+    const yo = store.settings().yo, sinResponder = yo ? store.setlists().filter((l) => l.date >= t && l.id !== next.id && store.turno(l, yo)?.status === 'pending').length : 0;
+    if (sinResponder) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/yo') }, icon('cal', 18), h('span', {}, h('b', {}, sinResponder === 1 ? 'Te falta responder 1 turno' : `Te faltan responder ${sinResponder} turnos`)), icon('chevR', 18)));
   }
 
   /** Lo que pasó mientras no estaba: la campana lo cuenta y la primera se lee aquí mismo. */
@@ -82,16 +85,21 @@ export function libraryView(app) {
     const today = localISO(), uso = usoDeCanciones(store.setlists(), today);
     const sin = all.filter((s) => !tieneAcordes(s)).length;
     if (tag === SIN && !sin) tag = '';
+    const yo = store.settings().yo, mias = new Set(yo ? loQueCanta(store.setlists(), yo, '9999-12-31').map((x) => x.songId) : []);
+    if (tag === MIAS && !all.some((s) => mias.has(s.id))) tag = '';
+    const pasa = (s) => (!tag ? true : tag === SIN ? !tieneAcordes(s) : tag === MIAS ? mias.has(s.id) : (s.tags || []).some((t) => norm(t) === norm(tag)));
     // «Himno» e «himno» son la misma etiqueta
     const tags = [...new Map(all.flatMap((s) => s.tags || []).map((t) => [norm(t), t])).values()].sort((a, b) => a.localeCompare(b, 'es'));
-    if (tag && tag !== SIN && !tags.some((t) => norm(t) === norm(tag))) tag = '';
+    if (tag && tag !== SIN && tag !== MIAS && !tags.some((t) => norm(t) === norm(tag))) tag = '';
     chips.innerHTML = '';
-    if (tags.length || sin) {
+    const hayMias = all.some((s) => mias.has(s.id));
+    if (tags.length || sin || hayMias) {
       chips.append(h('button', { class: 'cn-pill' + (tag ? '' : ' on'), onclick: () => { tag = ''; draw(); } }, 'Todas'));
+      if (hayMias) chips.append(h('button', { class: 'cn-pill' + (tag === MIAS ? ' on' : ''), onclick: () => { tag = tag === MIAS ? '' : MIAS; draw(); } }, 'Las que canto'));
       if (sin) chips.append(h('button', { class: 'cn-pill' + (tag === SIN ? ' on' : ''), onclick: () => { tag = tag === SIN ? '' : SIN; draw(); } }, `Sin acordes · ${sin}`));
       tags.forEach((t) => chips.append(h('button', { class: 'cn-pill' + (norm(tag) === norm(t) ? ' on' : ''), onclick: () => { tag = norm(tag) === norm(t) ? '' : t; draw(); } }, t)));
     }
-    let rows = all.filter((s) => (!tag || (tag === SIN ? !tieneAcordes(s) : (s.tags || []).some((t) => norm(t) === norm(tag)))) && (!q || calza([s.title, s.artist, ...(s.tags || [])].join(' '), q) || buscarEnLetra(s, q)));
+    let rows = all.filter((s) => pasa(s) && (!q || calza([s.title, s.artist, ...(s.tags || [])].join(' '), q) || buscarEnLetra(s, q)));
     const last = (s) => uso.get(s.id)?.ultima || '';
     rows.sort(sort === 'rest' ? (a, b) => last(a).localeCompare(last(b)) || a.title.localeCompare(b.title, 'es') : sort === 'recent' ? (a, b) => b.updatedAt - a.updatedAt : sort === 'key' ? (a, b) => (knowsKey(a) ? a.key : 'Z').localeCompare(knowsKey(b) ? b.key : 'Z') || a.title.localeCompare(b.title) : (a, b) => a.title.localeCompare(b.title, 'es'));
     // Al buscar: primero los que calzan en el título, al final los que solo calzan en la letra.

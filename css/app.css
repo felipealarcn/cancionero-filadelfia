@@ -484,7 +484,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 /* Pantallas anchas: la cabecera se alinea con la columna de contenido */
 .cn-top.home { padding-left: max(20px, calc(50% - 360px)); padding-right: max(12px, calc(50% - 368px)); }
 .cn-page { max-width: 760px; }
-@media (min-width: 700px) { .cn-songview .cn-info, .cn-songview .cn-chart-host { max-width: 860px; } .cn-map { padding-left: max(20px, calc(50% - 430px)); } .cn-bar { padding-left: max(8px, calc(50% - 440px)); padding-right: max(8px, calc(50% - 440px)); } }
+@media (min-width: 700px) { .cn-songview .cn-info, .cn-songview .cn-chart-host { max-width: 860px; } .cn-songview .cn-sigue { max-width: 860px; margin: 0 auto; padding: 0 16px; } .cn-map { padding-left: max(20px, calc(50% - 430px)); } .cn-bar { padding-left: max(8px, calc(50% - 440px)); padding-right: max(8px, calc(50% - 440px)); } }
 @media (orientation: landscape) and (max-height: 480px) { .cn-mapbtn { min-height: 40px; } .cn-sec { margin-top: 16px; } .cn-info { padding-top: 0; } }
 .cn-page.cn-stack { gap: 12px; } .cn-page.cn-stack > .cn-card + :is(.cn-card, .cn-rowbtn), .cn-page.cn-stack > .cn-rowbtn + .cn-card { margin-top: -12px; }
 .cn-card.sec { padding: 18px 0; } .cn-card.sec .cn-secname { padding-left: 0 !important; }

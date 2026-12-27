@@ -41,6 +41,12 @@ export function setlistText(app, l) {
 
 const shareText = (app, text, title) => compartir(app, { title, text }, 'Texto copiado');
 
+/** El próximo domingo libre, con la hora y el lugar del último culto dominical. */
+function dominical(store) {
+  const antes = store.setlists().filter((x) => x.date && x.name === 'Culto dominical' && (x.time || x.place)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  return { name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: antes?.time || '10:00', place: antes?.place || '' };
+}
+
 // ---------------- Lista de servicios
 export function setlistsView(app) {
   const { store } = app;
@@ -62,7 +68,7 @@ export function setlistsView(app) {
     if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...past.map(row));
   }
   function create() {
-    const l = store.newSetlist({ name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: '10:00' });
+    const l = store.newSetlist(dominical(store));
     store.anotar(l, 'creado', 'creó el servicio');
     app.servicioNuevo = l.id; app.nav(`/set/${l.id}`);
   }
@@ -81,7 +87,7 @@ export function addToSetlistSheet(app, songId) {
     // Solo los que vienen, el más cercano primero; a uno que ya pasó se le agrega desde el mismo servicio.
     const hoy = localISO(), ls = store.setlists().filter((l) => l.date >= hoy).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     ls.forEach((l) => body.append(h('button', { class: 'cn-rowbtn', onclick: () => { l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); anotarSumadas(store, l, [songId]); store.saveSetlist(l); app.toast(`Añadida a «${l.name}»`); s.close(); } }, icon('cal'), h('div', {}, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date), l.items.some((x) => x.songId === songId) ? 'ya la tiene' : ''].filter(Boolean).join(' · '))))));
-    body.append(h('button', { class: 'cn-rowbtn', onclick: () => { const l = store.newSetlist({ name: 'Culto dominical', date: domingoLibre(store.setlists().map((x) => x.date)), time: '10:00' }); l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.anotar(l, 'creado', 'creó el servicio'); store.saveSetlist(l); s.close(); app.nav(`/set/${l.id}`); } }, icon('plus'), h('b', {}, 'Crear servicio nuevo')));
+    body.append(h('button', { class: 'cn-rowbtn', onclick: () => { const l = store.newSetlist(dominical(store)); l.items.push({ id: uid(), songId, arrId: '', key: '', capo: null, note: '' }); store.anotar(l, 'creado', 'creó el servicio'); store.saveSetlist(l); s.close(); app.nav(`/set/${l.id}`); } }, icon('plus'), h('b', {}, 'Crear servicio nuevo')));
   };
   draw();
 }
@@ -94,6 +100,9 @@ function anotarSumadas(store, l, ids) {
 
 function pickSongsSheet(app, l, onDone) {
   const { store } = app; const chosen = new Set(); const uso = usoDeCanciones(store.setlists(), localISO());
+  let orden = 'az';
+  const ultima = (s) => uso.get(s.id)?.ultima || '';
+  const comparar = (a, b) => (orden === 'rato' ? ultima(a).localeCompare(ultima(b)) : orden === 'mas' ? (uso.get(b.id)?.veces || 0) - (uso.get(a.id)?.veces || 0) : 0) || a.title.localeCompare(b.title, 'es');
   const q = h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar', oninput: draw });
   const list = h('div', { class: 'cn-list pick' }), ya = new Set(l.items.map((x) => x.songId));
   const listo = h('button', { class: 'cn-btn primary', onclick: () => { [...chosen].forEach((id) => l.items.push({ id: uid(), songId: id, arrId: '', key: '', capo: null, note: '' })); anotarSumadas(store, l, [...chosen]); store.saveSetlist(l); sh.close(); onDone(); } });
@@ -102,14 +111,14 @@ function pickSongsSheet(app, l, onDone) {
     listo.textContent = !chosen.size ? 'Elige canciones' : chosen.size === 1 ? 'Agregar 1 canción' : `Agregar ${chosen.size} canciones`;
     list.innerHTML = '';
     const t = q.value.trim();
-    store.songs().filter((s) => !t || calza(`${s.title} ${s.artist}`, t)).sort((a, b) => a.title.localeCompare(b.title, 'es')).forEach((s) => {
+    store.songs().filter((s) => !t || calza(`${s.title} ${s.artist}`, t)).sort(comparar).forEach((s) => {
       const on = chosen.has(s.id);
       list.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': s.id, onclick: () => { on ? chosen.delete(s.id) : chosen.add(s.id); draw(); [...list.children].find((x) => x.dataset.id === s.id)?.focus({ preventScroll: true }); } },
         h('div', {}, h('b', {}, s.title || 'Sin título'), h('small', {}, [ya.has(s.id) ? 'Ya está en este servicio' : '', s.artist, knowsKey(s) ? formatKey(s.key, store.settings().notation) : '', uso.has(s.id) ? `cantada ${haceCuanto(uso.get(s.id).ultima, localISO())}` : 'sin usar aún'].filter(Boolean).join(' · '))), on ? icon('check') : null));
     });
     if (!list.children.length) list.append(h('p', { class: 'cn-muted' }, t ? `Nada con «${q.value.trim()}». Revisa cómo está escrito o agrégala en la pestaña Canciones.` : 'No hay canciones. Agrégalas en la pestaña Canciones.'));
   }
-  const sh = sheet(app.root, { title: 'Agregar canciones', wide: true, content: h('div', { class: 'cn-stack' }, q, list, h('div', { class: 'cn-pie' }, listo)) });
+  const sh = sheet(app.root, { title: 'Agregar canciones', wide: true, content: h('div', { class: 'cn-stack' }, q, segmented([['az', 'A–Z'], ['rato', 'Hace rato'], ['mas', 'Más cantadas']], orden, (v) => { orden = v; draw(); }), list, h('div', { class: 'cn-pie' }, listo)) });
   draw();
 }
 
