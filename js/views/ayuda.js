@@ -8,7 +8,8 @@ const PASOS = [
   ['Agrega una canción', 'El + de la portada. Pega la letra; si trae los acordes encima, se reconocen solos.'],
   ['Arma el culto', 'En «Servicios», el +. Elige las canciones, el tono, quién canta cada una y el equipo.'],
   ['Toca en vivo', 'Dentro del servicio, «Presentar». Con «En vivo» los demás teléfonos siguen al que dirige.'],
-  ['Recuerda', 'Cada canción dice hace cuánto se cantó y en qué tono la canta cada uno. En ••• está su historia completa, y en «Equipo» el resumen del ministerio.'],
+  ['Recuerda', 'Cada canción dice hace cuánto se cantó y en qué tono la canta cada uno. En ••• está su historia completa, y en «Equipo» el resumen: quién ha servido y quién no.'],
+  ['¿Se desarmó una canción?', 'En ••• de la canción, «Historia»: abajo está cómo estaba antes, y se puede recuperar.'],
   ['Entérate', 'La campana de la portada cuenta lo que hicieron los demás desde la última vez.'],
   ['La cuenta', 'Solo sirve para escribirse por WhatsApp entre quienes sirven. El resto funciona sin ella.'],
 ];

@@ -393,3 +393,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.0)
 - «Tú recuperaste…» (decía «Tú recuperó»); una prueba revisa que todo lo que se anota se pueda decir en segunda persona.
+
+## 27/12/2026 (versión 6.1)
+- La ayuda explica cómo recuperar una canción y el resumen.
