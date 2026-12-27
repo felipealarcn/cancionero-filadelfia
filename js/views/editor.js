@@ -66,9 +66,24 @@ export function editorView(app, id, startTab) {
         field('BPM', h('input', { type: 'number', inputmode: 'numeric', min: 30, max: 240, value: song.bpm || '', oninput: (e) => { song.bpm = +e.target.value || 0; dato('bpm'); } })),
         field('Compás', timeSel)),
       h('p', { class: 'cn-muted cn-pista' }, 'El tono en que están escritos los acordes.'),
-      field('Etiquetas', h('input', { value: (song.tags || []).join(', '), placeholder: 'adoración, himno, navidad…', autocomplete: 'off', oninput: (e) => { song.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); dato('tags'); } }), 'Separadas por coma'),
+      etiquetas(),
       field('Enlace de referencia', h('input', { type: 'url', value: song.link || '', placeholder: 'YouTube, Spotify…', oninput: (e) => { song.link = e.target.value; dato('link'); } })),
       field('Notas generales', h('textarea', { rows: 3, value: song.notes || '', placeholder: 'Detalles que todos deben saber', oninput: (e) => { song.notes = e.target.value; dato('notes'); } }))));
+  }
+
+  /** Las etiquetas, con las que ya se usan a un toque: así no quedan «Himno» e «himnos» por separado. */
+  function etiquetas() {
+    const llave = (t) => t.toLocaleLowerCase('es');
+    const input = h('input', { value: (song.tags || []).join(', '), placeholder: 'adoración, himno, navidad…', autocomplete: 'off', oninput: (e) => { song.tags = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); dato('tags'); pintar(); } });
+    const usadas = [...new Map(store.songs().flatMap((x) => x.tags || []).map((t) => [llave(t), t])).values()].sort((a, b) => a.localeCompare(b, 'es'));
+    const chips = h('div', { class: 'cn-chips wrap' });
+    function pintar() {
+      const ya = new Set((song.tags || []).map(llave));
+      chips.replaceChildren(...usadas.filter((t) => !ya.has(llave(t))).slice(0, 8).map((t) => h('button', { type: 'button', class: 'cn-pill', 'aria-label': `Agregar etiqueta ${t}`, onclick: () => { song.tags = [...(song.tags || []), t]; input.value = song.tags.join(', '); dato('tags'); pintar(); } }, `+ ${t}`)));
+      chips.hidden = !chips.children.length;
+    }
+    pintar();
+    return h('div', { class: 'cn-stack' }, field('Etiquetas', input, 'Separadas por coma'), chips);
   }
 
   // ---------- Letra

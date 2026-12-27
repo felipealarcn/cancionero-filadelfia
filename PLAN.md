@@ -411,3 +411,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.6)
 - «Recordar a quienes faltan»: mensaje para el grupo con los nombres que no han respondido y el enlace.
+
+## 27/12/2026 (versión 6.7)
+- En «Datos» de una canción, las etiquetas que ya se usan se agregan con un toque.
