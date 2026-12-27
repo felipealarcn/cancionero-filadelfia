@@ -114,6 +114,11 @@ export function miTurno(app, l, { alCambiar } = {}) {
   const { store } = app, yo = store.yo(), t = yo && store.turno(l, yo.id), caja = h('div', { class: 'cn-miturno' });
   const poner = (c, msg) => { store.ponerTurno(l, yo.id, c); app.sync?.schedule(300); if (msg) app.toast(msg); alCambiar?.(); };
   const anotar = (role) => poner({ role, status: 'yes' }, `Quedaste en ${role || 'el equipo'}`);
+  // Un culto que ya pasó no se confirma: solo se cuenta lo que fue (se corrige en el equipo del servicio).
+  if (l.date && l.date < localISO()) {
+    caja.append(h('span', {}, !t ? 'Ese culto ya pasó' : t.status === 'no' ? 'Avisaste que no podías' : t.role ? `Te tocó ${t.role}` : 'Estabas en el equipo'));
+    return caja;
+  }
   if (!yo) caja.append(h('span', {}, '¿Sirves en este culto?'), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/entrar') }, 'Decir quién soy'));
   else if (!t) caja.append(h('span', {}, 'No estás en este servicio'), h('div', { class: 'cn-row' },
     // Avisar antes de que lo convoquen: así quien arma el equipo ya lo sabe.

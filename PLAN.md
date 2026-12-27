@@ -462,3 +462,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 8.2)
 - Al pasar de «No puedo» a «Sí puedo» quedas con tu rol principal.
+
+## 27/12/2026 (versión 8.3)
+- Un culto que ya pasó no vuelve a preguntar «¿Puedes?».
