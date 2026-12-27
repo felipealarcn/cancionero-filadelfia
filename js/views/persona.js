@@ -1,7 +1,8 @@
 // Quién usa este teléfono, las fichas del equipo y los turnos de cada uno. Para esto no hace falta cuenta; la cuenta es para los números (ver cuenta.js).
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos } from '../ui.js';
 import { GRUPOS, ROLES, enLista, iniciales, parteDeRoles } from '../roles.js';
-import { turnosDe, porRol } from '../historial.js';
+import { turnosDe, porRol, loQueCanta } from '../historial.js';
+import { formatKey } from '../chords.js';
 import { cuentaBox, cuentaSheet } from './cuenta.js';
 import { localISO } from '../dates.js';
 import { icsDeServicio } from '../calendario.js';
@@ -138,6 +139,7 @@ export function personaView(app, id) {
       h('h3', { class: 'cn-h3' }, 'Lo que viene'),
       vienen.length ? h('div', { class: 'cn-list' }, vienen.map(soyYo ? mio : fila)) : h('p', { class: 'cn-muted' }, soyYo ? 'No tienes turnos por ahora.' : 'Sin turnos por ahora.'),
       abiertos.length ? [h('h3', { class: 'cn-h3' }, 'Puedes anotarte'), h('div', { class: 'cn-list' }, abiertos.map((l) => h('div', { class: 'cn-abierto' }, fila({ l, t: { role: [fmtDate(l.date).split(',')[0], l.time].filter(Boolean).join(' · '), status: '' } }), miTurno(app, l))))] : null,
+      ...canta(p),
       h('h3', { class: 'cn-h3' }, 'Historial'),
       hechos.length ? [h('p', { class: 'cn-cuenta' }, h('span', {}, soyYo ? 'Has servido' : 'Ha servido'), h('b', {}, String(este)), h('span', {}, este === 1 ? 'vez este año' : 'veces este año')),
         h('p', { class: 'cn-muted' }, porRol(hechos).map(([r, n]) => `${r} ${n}`).join(' · ')),
@@ -147,6 +149,13 @@ export function personaView(app, id) {
       soyYo && app.cuenta ? (cuentaUI ||= cuentaBox(app)) : null,
       soyYo ? h('div', { class: 'cn-list cn-finficha' }, h('button', { class: 'cn-rowbtn', onclick: async () => { if (!(await app.confirm({ title: 'No soy yo', text: 'Este teléfono dejará de estar a tu nombre. Tu ficha y tus turnos siguen en el equipo.', ok: 'Salir' }))) return; app.cuenta?.salir(); store.setSetting('yo', ''); app.nav('/yo'); app.recargar(); } }, h('b', {}, `No soy ${p.name.split(' ')[0]}`))) : null,
     ].flat().filter(Boolean));
+  }
+  /** Qué dirige cada voz y en qué tono: sale de los servicios. */
+  function canta(p) {
+    const c = loQueCanta(store.setlists(), p.id).filter((x) => store.song(x.songId)), n = store.settings().notation;
+    if (!c.length) return [];
+    return [h('h3', { class: 'cn-h3' }, p.id === store.settings().yo ? 'Lo que canto' : 'Lo que canta'), h('div', { class: 'cn-list' }, c.slice(0, 8).map((x) => h('button', { class: 'cn-rowbtn cn-canta', onclick: () => app.nav(`/song/${x.songId}`) },
+      h('div', {}, h('b', {}, store.song(x.songId).title || 'Sin título'), h('small', {}, x.veces === 1 ? '1 vez' : `${x.veces} veces`)), x.key ? h('span', { class: 'cn-keybadge' }, formatKey(x.key, n)) : null)))];
   }
   draw(); app.onCleanup(store.on(draw));
   const editar = iconBtn('edit', propia ? 'Editar mis datos' : 'Editar ficha', () => personSheet(app, quien()));

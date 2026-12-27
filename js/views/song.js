@@ -88,7 +88,9 @@ export function songView(app, id, ctx = {}) {
     // Al presentar solo queda lo que sirve para tocar; lo demás sigue en ••• y en la canción.
     if (song.arrangements.length > 1 || (arr.name && !ctx.setlist)) bits.push(h('button', { class: 'cn-tag', onclick: () => openVersions() }, icon('list', 14), arr.name || 'Versión'));
     if (capo) bits.push(h('span', { class: 'cn-tag' }, `Formas en ${formatKey(chart.shapesKey, s.notation)}`));
-    if (arr.lead) bits.push(h('span', { class: 'cn-tag' }, icon('mic', 14), arr.lead));
+    const canta = item?.lead && store.person(item.lead);
+    if (canta) bits.push(h('span', { class: 'cn-tag cn-cantatag' }, icon('mic', 14), `Canta ${canta.name.split(' ')[0]}`));
+    else if (arr.lead) bits.push(h('span', { class: 'cn-tag' }, icon('mic', 14), arr.lead));
     const bpm = arr.bpm || song.bpm;
     if (bpm) bits.push(h('span', { class: 'cn-tag' }, `♩ ${bpm}`));
     if (/^https?:\/\//i.test(song.link || '') && !idYouTube(song.link)) bits.push(h('a', { class: 'cn-tag', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 14), 'Escuchar'));

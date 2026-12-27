@@ -145,3 +145,8 @@ test('resumen de los últimos 90 días', () => {
   assert.equal(r.mas[0].veces, 3);
   assert.equal(r.nunca.length, 1);
 });
+
+import { loQueCanta } from '../js/historial.js';
+test('lo que canta cada persona y en qué tono la última vez', () => {
+  assert.deepEqual(loQueCanta(srv, 'p1', '2027-02-01'), [{ songId: 'a', key: 'F', veces: 2, ultima: '2027-01-17' }]);
+});

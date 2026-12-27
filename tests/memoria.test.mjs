@@ -67,3 +67,11 @@ test('lo reemplazado no reaparece al juntar con lo que ya estaba arriba', () => 
   assert.equal(juntarLog(mio.log, nube.log).length, 1);
   assert.equal(juntarLog(nube.log, mio.log).length, 1);
 });
+
+import { paraMi } from '../js/memoria.js';
+test('lo que otro hizo sobre mí va en segunda persona', () => {
+  assert.equal(paraMi('convocó a Ana Rojas (Bajo)', 'Ana Rojas'), 'te convocó (Bajo)');
+  assert.equal(paraMi('marcó que Ana Rojas va', 'Ana Rojas'), 'marcó que vas');
+  assert.equal(paraMi('puso a Ana a cantar «Santo»', 'Ana Rojas'), 'te puso a cantar «Santo»');
+  assert.equal(paraMi('convocó a Beto', 'Ana Rojas'), 'convocó a Beto');
+});

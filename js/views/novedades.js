@@ -1,11 +1,13 @@
 // «Qué ha pasado»: lo que cada uno hizo en las canciones y los servicios.
 import { h, icon, iconBtn } from '../ui.js';
-import { novedades, sinVer, cuando } from '../memoria.js';
+import { novedades, sinVer, cuando, paraMi } from '../memoria.js';
 import { avatar } from './persona.js';
 
 export const lista = (store) => novedades(store.songs(), store.setlists());
 /** Lo que hicieron otros desde la última vez que se abrió «Qué ha pasado». */
-export const nuevas = (store) => sinVer(lista(store), store.settings().vistoHasta || 0, store.settings().yo || '');
+/** Un teléfono recién instalado no amanece con meses de cosas «sin ver»: cuenta como mucho dos semanas. */
+const vistoDesde = (store) => Math.max(store.settings().vistoHasta || 0, Date.now() - 14 * 86400000);
+export const nuevas = (store) => sinVer(lista(store), vistoDesde(store), store.settings().yo || '');
 
 export const nombreDe = (store, p) => (p && p === store.settings().yo ? 'Tú' : store.person(p)?.name.split(' ')[0] || 'Alguien');
 /** «Tú confirmaste»: en primera persona las frases van conjugadas. */
@@ -13,7 +15,12 @@ const TU = [[/^confirmó que va/, 'confirmaste que vas'], [/^avisó que no puede
   [/^cambió/, 'cambiaste'], [/^puso/, 'pusiste'], [/^agregó/, 'agregaste'], [/^quitó/, 'quitaste'], [/^creó/, 'creaste'], [/^convocó/, 'convocaste'], [/^marcó/, 'marcaste'], [/^ordenó/, 'ordenaste'], [/^copió/, 'copiaste'], [/^volvió/, 'volviste'], [/^ya ensayó/, 'ya ensayaste']];
 export function frase(store, e) {
   const quien = nombreDe(store, e.p);
-  return [quien, quien === 'Tú' ? TU.reduce((t, [de, a]) => t.replace(de, a), e.q) : e.q];
+  return [quien, quien === 'Tú' ? TU.reduce((t, [de, a]) => t.replace(de, a), e.q) : paraMi(e.q, store.yo()?.name)];
+}
+/** Primero lo que habla de mí; si no hay, lo último. */
+export function destacada(store, lista) {
+  const yo = store.yo();
+  return lista.find((e) => yo && paraMi(e.q, yo.name) !== e.q) || lista[0];
 }
 
 /** Una anotación: quién, qué, dónde y cuándo. */
@@ -27,7 +34,7 @@ export function filaNovedad(app, e, { sinLugar = false, nueva = false } = {}) {
 
 export function novedadesView(app) {
   const { store } = app, page = h('div', { class: 'cn-page' });
-  const desde = store.settings().vistoHasta || 0; // lo que estaba sin ver al entrar sigue marcado mientras se mira
+  const desde = vistoDesde(store); // lo que estaba sin ver al entrar sigue marcado mientras se mira
   let soloMias = false;
   const dia = (t) => {
     const d = new Date(t), hoy = new Date(), ayer = new Date(Date.now() - 86400000);
@@ -49,6 +56,6 @@ export function novedadesView(app) {
     ].filter(Boolean));
   }
   const visto = () => { const n = lista(store)[0]?.a || 0; if (n > (store.settings().vistoHasta || 0)) store.setSetting('vistoHasta', n); };
-  draw(); app.onCleanup(store.on(draw)); app.onCleanup(visto);
+  draw(); app.onCleanup(store.on(draw)); app.onCleanup(visto); visto(); // verlo ya cuenta, aunque se cierre la app aquí
   return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (app.anterior !== undefined ? history.back() : app.nav('/'))), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Qué ha pasado'))), h('div', { class: 'cn-scroll' }, page));
 }

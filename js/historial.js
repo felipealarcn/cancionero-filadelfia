@@ -124,3 +124,16 @@ export function resumen(servicios, personas, canciones, dias = 90, hoy = localIS
   const nunca = canciones.filter((s) => !todas.has(s.id));
   return { cultos: cultos.length, gente, mas, dormidas, nunca };
 }
+
+/** Las canciones que ha cantado una persona, con el tono de la última vez: [{ songId, key, veces, ultima }]. */
+export function loQueCanta(servicios, pid, hoy = localISO()) {
+  const m = new Map();
+  for (const l of servicios.filter((x) => ISO.test(x.date || '') && x.date <= hoy).sort((a, b) => b.date.localeCompare(a.date))) {
+    for (const it of l.items || []) {
+      if (it.lead !== pid) continue;
+      const x = m.get(it.songId) || { songId: it.songId, key: it.key || '', veces: 0, ultima: l.date };
+      x.veces++; x.key ||= it.key || ''; m.set(it.songId, x);
+    }
+  }
+  return [...m.values()].sort((a, b) => b.veces - a.veces || b.ultima.localeCompare(a.ultima));
+}

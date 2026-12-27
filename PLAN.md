@@ -329,3 +329,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - **«Ya ensayé»** en «Para ensayar»; en el equipo del servicio se ve quién ensayó. Si agregan una canción, se vuelve a pedir.
 - **Cambiar contraseña** de la cuenta.
 - **Cómo se usa** en Ajustes.
+
+## 27/12/2026 (versión 4.3) · cada persona
+- La ficha dice **lo que canta** cada uno y en qué tono la última vez; al presentar se ve quién canta (también en el texto que se comparte y en la hoja impresa).
+- En cada servicio, **«Lo que ha pasado»**. Lo que otro hizo sobre ti se dice en segunda persona («te convocó») y va primero en la portada.
+- La campana cuenta como mucho las últimas dos semanas. Sin culto a la vista, la portada pregunta quién eres. Las partituras de tu instrumento van arriba.

@@ -19,7 +19,8 @@ export function scoresView(app) {
     tools.hidden = !all.length;
     chips.innerHTML = '';
     if (used.length > 1) ['', ...used].forEach((i) => chips.append(h('button', { class: 'cn-pill' + (inst === i ? ' on' : ''), onclick: () => { inst = i; draw(); } }, i || 'Todas')));
-    const rows = all.filter((s) => (!inst || s.instrument === inst) && (!q || calza(`${s.title} ${s.instrument}`, q))).sort((a, b) => a.title.localeCompare(b.title, 'es'));
+    const mios = store.yo()?.roles || [], esMia = (s) => (mios.includes(s.instrument) ? 0 : 1); // lo de mi instrumento, arriba
+    const rows = all.filter((s) => (!inst || s.instrument === inst) && (!q || calza(`${s.title} ${s.instrument}`, q))).sort((a, b) => esMia(a) - esMia(b) || a.title.localeCompare(b.title, 'es'));
     list.innerHTML = '';
     if (!all.length && primeraBajada(app)) list.append(bajando('Bajando las partituras…'));
     else if (!all.length) list.append(h('div', { class: 'cn-empty' }, icon('book', 40), h('h3', {}, 'Todavía no hay partituras'), h('p', {}, 'Sube un PDF o una foto y queda para todo el equipo.'), h('button', { class: 'cn-btn primary', onclick: add }, 'Agregar partitura')));

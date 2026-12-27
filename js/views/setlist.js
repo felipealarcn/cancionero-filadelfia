@@ -12,6 +12,7 @@ import { durTexto } from '../duracion.js';
 import { domingoLibre, localISO, proximaIgual } from '../dates.js';
 import { telWhatsApp } from '../telefono.js';
 import { cuentaSheet } from './cuenta.js';
+import { filaNovedad } from './novedades.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { buildChart, renderChart } from '../chart.js';
 
@@ -32,7 +33,7 @@ const enlaceServicio = (app, l, antes = '') => (app.sync ? `${antes}${direccion(
 export function setlistText(app, l) {
   const n = app.store.settings().notation;
   const lines = [`*${l.name || 'Servicio'}*`, [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')];
-  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) { const k = itemKeyText(s, it, n); lines.push(`${i + 1}. ${s.title || 'Sin título'}${k ? ` — ${k}` : ''}${it.note ? ` (${it.note})` : ''}`); if (isLink(s.link)) lines.push(`   ${s.link}`); } });
+  l.items.forEach((it, i) => { const s = app.store.song(it.songId); if (s) { const k = itemKeyText(s, it, n); const voz = app.store.person(it.lead)?.name.split(' ')[0]; lines.push(`${i + 1}. ${s.title || 'Sin título'}${k ? ` — ${k}` : ''}${voz ? ` · canta ${voz}` : ''}${it.note ? ` (${it.note})` : ''}`); if (isLink(s.link)) lines.push(`   ${s.link}`); } });
   if (l.notes) lines.push('', l.notes);
   const enlace = enlaceServicio(app, l); if (enlace) lines.push('', enlace);
   return lines.filter((x, i) => x || i > 1).join('\n');
@@ -167,6 +168,7 @@ export function setlistView(app, id) {
       setTimeout(() => app.toast(`Quedó un servicio vacío el ${fechaCorta(l.date)}`, { texto: 'Quitar', fn: () => { if (store.setlist(l.id) && ficha() === inicial) store.descartarSetlist(l.id); } }), 50);
     });
   }
+  let actividad = false;
   let abiertos = false, editando = false; // las flechas y la ✕ solo aparecen al editar la lista
   const titleEl = h('div', { class: 'cn-title' });
 
@@ -237,6 +239,9 @@ export function setlistView(app, id) {
     const faltan = l.date >= todayISO() && l.team.length ? rolesQueFaltan(store.setlists(), l) : [];
     if (faltan.length) team.append(h('p', { class: 'cn-faltan' }, h('b', {}, 'Todavía falta: '), faltan.join(', ')));
     page.append(team);
+    if (l.log?.length) page.append(h('details', { class: 'cn-card cn-datos cn-actividad', open: actividad, ontoggle: (e) => { actividad = e.target.open; } },
+      h('summary', {}, h('span', {}, h('b', {}, 'Lo que ha pasado'), h('small', {}, `${l.log.length === 1 ? '1 cambio' : `${l.log.length} cambios`} en este servicio`)), icon('down', 18)),
+      h('div', { class: 'cn-list' }, [...l.log].reverse().map((e) => filaNovedad(app, e, { sinLugar: true })))));
     traerNumeros();
     if (l.date >= todayISO() || store.turno(l, store.yo()?.id)) page.prepend(miTurno(app, l, { alCambiar: draw }));
     body.append(page);
@@ -344,7 +349,7 @@ export function printSet(app, l) {
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
     const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });
-    box.append(h('article', { class: 'cn-print-song' }, l.sola ? null : h('h2', {}, s.title || 'Sin título', h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
+    box.append(h('article', { class: 'cn-print-song' }, l.sola ? null : h('h2', {}, s.title || 'Sin título', h('small', {}, `${itemKeyText(s, it, n) ? ` · ${itemKeyText(s, it, n)}` : ''}${chart.capo ? ` · cejilla ${chart.capo}` : ''}${store.person(it.lead) ? ` · canta ${store.person(it.lead).name.split(' ')[0]}` : ''}`)), it.note ? h('p', { class: 'cn-muted' }, it.note) : null, renderChart(chart, { showChords: true })));
   });
   document.body.append(box); document.documentElement.classList.add('cn-printing');
   const done = () => { box.remove(); document.documentElement.classList.remove('cn-printing'); window.removeEventListener('afterprint', done); };
