@@ -75,3 +75,37 @@ test('lo que otro hizo sobre mí va en segunda persona', () => {
   assert.equal(paraMi('puso a Ana a cantar «Santo»', 'Ana Rojas'), 'te puso a cantar «Santo»');
   assert.equal(paraMi('convocó a Beto', 'Ana Rojas'), 'convocó a Beto');
 });
+
+// Dos teléfonos de verdad: cambios a la vez, por la misma base falsa, hasta que se ponen de acuerdo.
+test('dos teléfonos: quién canta, turnos, ensayo e historial quedan iguales en ambos', async () => {
+  const { syncOnce } = await import('../js/sync.js');
+  const rows = new Map(); let seq = 0;
+  const api = {
+    leer: async (desde) => structuredClone([...rows.values()].filter((r) => r.seq > desde).sort((a, b) => a.seq - b.seq)),
+    subir: async (items) => { for (const it of items) { const k = `${it.tipo}:${it.id}`; if (rows.has(k) && it.updated_at <= rows.get(k).updated_at) continue; rows.set(k, structuredClone({ ...it, seq: ++seq })); } },
+  };
+  const tel = async () => { const s = new Store(new MemoryAdapter()); await s.ready; return s; };
+  const a = await tel(), b = await tel();
+  const ana = a.savePerson({ name: 'Ana', roles: ['Soprano'] }), beto = a.savePerson({ name: 'Beto', roles: ['Bajo'] });
+  const c1 = a.saveSong(blankSong({ title: 'Una' })), c2 = a.saveSong(blankSong({ title: 'Dos' }));
+  const l = a.newSetlist({ name: 'Culto', date: '2027-01-03', items: [{ id: 'i1', songId: c1.id, key: '', note: '' }, { id: 'i2', songId: c2.id, key: '', note: '' }] });
+  await syncOnce(a, api); await syncOnce(b, api);
+  a.setSetting('yo', ana.id); b.setSetting('yo', beto.id);
+  // A la vez, sin verse: Ana dice que canta la primera y confirma; Beto pone quién canta la segunda y avisa que no puede.
+  const la = a.setlist(l.id), lb = b.setlist(l.id);
+  Object.assign(la.items[0], { lead: ana.id, leadAt: Date.now(), key: 'E', keyAt: Date.now() });
+  a.anotar(la, 'voz:i1', 'puso a Ana a cantar «Una»'); a.ponerTurno(la, ana.id, { role: 'Soprano', status: 'yes', listo: 'x|y' });
+  Object.assign(lb.items[1], { lead: beto.id, leadAt: Date.now() });
+  b.anotar(lb, 'voz:i2', 'puso a Beto a cantar «Dos»'); b.ponerTurno(lb, beto.id, { role: 'Bajo', status: 'no' });
+  for (let i = 0; i < 3; i++) { await syncOnce(a, api); await syncOnce(b, api); }
+  for (const s of [a, b]) {
+    const x = s.setlist(l.id);
+    assert.deepEqual(x.items.map((i) => [i.lead, i.key]), [[ana.id, 'E'], [beto.id, '']]);
+    assert.deepEqual(x.team.map((t) => [t.pid, t.status]).sort(), [[ana.id, 'yes'], [beto.id, 'no']].sort());
+    assert.equal(x.team.find((t) => t.pid === ana.id).listo, 'x|y');
+    assert.equal(x.log.filter((e) => e.k.startsWith('voz:')).length, 2);
+    assert.equal(x.log.filter((e) => e.k.startsWith('turno:')).length, 2);
+    assert.equal(s.pending().length, 0, 'nada quedó sin subir');
+  }
+  assert.deepEqual(a.setlist(l.id).log, b.setlist(l.id).log);
+});
