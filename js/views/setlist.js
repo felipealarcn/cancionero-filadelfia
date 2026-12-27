@@ -386,8 +386,10 @@ export function teamView(app) {
     const roles = [...new Set(todos.flatMap((p) => p.roles || []))].sort((a, b) => a.localeCompare(b, 'es')); if (!roles.includes(rol)) rol = '';
     const fila = (p) => {
       const prox = proximoDe(store.setlists(), p.id, todayISO());
+      // Sin turno por delante: hace cuánto no sirve, para repartir mejor.
+      const antes = prox ? '' : turnosDe(store.setlists(), p.id, todayISO()).hechos[0]?.l.date;
       return h('button', { class: 'cn-rowbtn', onclick: () => app.nav(p.id === store.settings().yo ? '/yo' : `/persona/${p.id}`) }, avatar(p), h('div', {}, h('b', {}, p.name), h('small', {}, enLista(p.roles) || 'Sin rol')),
-        !p.updatedAt ? h('span', { class: 'cn-estado' }, 'Solo aquí') : prox ? h('span', { class: `cn-estado ${prox.status}` }, h('span', {}, fechaCorta(prox.l.date).replace(/ de (\w{3})\w*/, ' $1')), h('small', {}, ESTADO[prox.status] || '')) : null);
+        !p.updatedAt ? h('span', { class: 'cn-estado' }, 'Solo aquí') : prox ? h('span', { class: `cn-estado ${prox.status}` }, h('span', {}, fechaCorta(prox.l.date).replace(/ de (\w{3})\w*/, ' $1')), h('small', {}, ESTADO[prox.status] || '')) : antes ? h('span', { class: 'cn-estado' }, h('small', {}, `Sirvió ${haceCuanto(antes, todayISO())}`)) : null);
     };
     page.replaceChildren(...[piden.length ? h('div', { class: 'cn-miturno' }, h('span', {}, piden.length === 1 ? `${piden[0].nombre} pide entrar` : `${piden.length} personas piden entrar`), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/yo') }, 'Ver')) : null,
       roles.length > 1 ? h('div', { class: 'cn-chips cn-filtro' }, ['', ...roles].map((r) => h('button', { class: 'cn-pill' + (r === rol ? ' on' : ''), 'aria-pressed': String(r === rol), onclick: () => { rol = r; draw(); } }, r || 'Todos'))) : null,

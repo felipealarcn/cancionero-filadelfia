@@ -346,3 +346,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 27/12/2026 (versión 4.6) · cuentas y quién es cada uno
 - No se crean dos fichas de la misma persona sin preguntar. Entrar con una cuenta dice qué pasó y explica qué hacer si se olvidó la contraseña.
 - La portada avisa a quien ya está aceptado que hay cuentas esperando.
+
+## 27/12/2026 (versión 4.7) · repartir y estudiar
+- Equipo: quien no tiene turno muestra hace cuánto sirvió.
+- Partituras: primero las del próximo culto, en el orden en que se cantan.

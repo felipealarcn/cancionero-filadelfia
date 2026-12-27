@@ -1,6 +1,7 @@
 import { h, icon, iconBtn, sheet, field, norm, calza, despierta, borrar } from '../ui.js';
 import { uid } from '../chordpro.js';
 import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, descargarTodas } from '../partituras.js';
+import { localISO } from '../dates.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, primeraBajada } from './library.js';
 
 export function scoresView(app) {
@@ -25,8 +26,17 @@ export function scoresView(app) {
     if (!all.length && primeraBajada(app)) list.append(bajando('Bajando las partituras…'));
     else if (!all.length) list.append(h('div', { class: 'cn-empty' }, icon('book', 40), h('h3', {}, 'Todavía no hay partituras'), h('p', {}, 'Sube un PDF o una foto y queda para todo el equipo.'), h('button', { class: 'cn-btn primary', onclick: add }, 'Agregar partitura')));
     else if (!rows.length) list.append(h('div', { class: 'cn-empty' }, h('p', {}, 'Nada coincide con tu búsqueda.')));
-    rows.forEach((s) => list.append(h('a', { class: 'cn-songrow', href: `#/score/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/score/${s.id}`); } },
-      icon('book', 22), h('div', { class: 'cn-songinfo' }, h('b', {}, s.title), h('small', {}, [s.instrument, store.song(s.songId)?.title].filter(Boolean).join(' · '))), icon('chevR', 18))));
+    const fila = (s) => h('a', { class: 'cn-songrow', href: `#/score/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/score/${s.id}`); } },
+      icon('book', 22), h('div', { class: 'cn-songinfo' }, h('b', {}, s.title), h('small', {}, [s.instrument, store.song(s.songId)?.title].filter(Boolean).join(' · '))), icon('chevR', 18));
+    // Lo que se va a tocar en el próximo culto, arriba y en el orden en que va.
+    const hoy = localISO(), prox = q || inst ? null : store.setlists().filter((l) => l.date >= hoy).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))[0];
+    const orden = new Map((prox?.items || []).map((x, i) => [x.songId, i]));
+    const delCulto = rows.filter((s) => orden.has(s.songId)).sort((a, b) => orden.get(a.songId) - orden.get(b.songId) || esMia(a) - esMia(b));
+    if (delCulto.length) {
+      list.append(h('h4', { class: 'cn-h4' }, `Para ${prox.name || 'el próximo culto'}`), ...delCulto.map(fila));
+      const resto = rows.filter((s) => !orden.has(s.songId));
+      if (resto.length) list.append(h('h4', { class: 'cn-h4' }, 'Las demás'), ...resto.map(fila));
+    } else list.append(...rows.map(fila));
   }
 
   const view = h('div', { class: 'cn-view' },
