@@ -314,7 +314,7 @@ export function setlistView(app, id) {
           const antes = { ...t() }; s.close(); store.quitarTurno(l, p.id); draw();
           app.toast(`Quitaste a ${p.name}`, { texto: 'Deshacer', fn: () => {
             const v = store.setlist(l.id); if (!v || !store.person(p.id) || store.turno(v, p.id)) return;
-            store.ponerTurno(v, p.id, { role: antes.role, status: antes.status }); if (body.isConnected) draw();
+            store.ponerTurno(v, p.id, { role: antes.role, status: antes.status, ...(antes.listo && { listo: antes.listo }) }); if (body.isConnected) draw();
           } });
         } }, icon('x'), h('span', {}, 'Quitar de este servicio')))) });
   }

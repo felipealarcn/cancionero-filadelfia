@@ -420,3 +420,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.9)
 - «Qué ha pasado» tiene el filtro «Sobre mí».
+
+## 27/12/2026 (versión 7.0)
+- Deshacer «Quitar de este servicio» devuelve también la marca de ensayo.
