@@ -2,7 +2,8 @@ import { direccion } from '../mudanza.js';
 import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, calza, cuantos, borrar } from '../ui.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
 import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../store.js';
-import { personSheet, miTurno, avatar, ESTADO } from './persona.js';
+import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
+import { ensayo } from '../calendario.js';
 import { enLista } from '../roles.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior, tonosPorVoz, rolesQueFaltan, turnosDe } from '../historial.js';
@@ -229,7 +230,7 @@ export function setlistView(app, id) {
       const p = store.person(t.pid); if (!p) return;
       const st = t.status || 'pending';
       team.append(h('button', { class: 'cn-rowbtn cn-miembro', onclick: () => turnoSheet(p) }, avatar(p),
-        h('div', {}, h('b', {}, p.name), h('small', {}, t.role || enLista(p.roles))), h('span', { class: `cn-estado ${st}` }, ESTADO[st])));
+        h('div', {}, h('b', {}, p.name), h('small', {}, [t.role || enLista(p.roles), ensayo(l, t) ? '✓ ensayó' : ''].filter(Boolean).join(' · '))), h('span', { class: `cn-estado ${st}` }, ESTADO[st])));
     });
     if (l.team.length) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
       h('small', { class: 'cn-muted' }, 'Cada uno puede confirmar desde su teléfono.')));
@@ -320,6 +321,7 @@ export function setlistView(app, id) {
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
       row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: l.name, url }, 'Enlace copiado'); }),
       row('print', 'Imprimir o guardar PDF', () => printSet(app, l)),
+      l.date >= todayISO() ? row('cal', 'Agregar a mi calendario', () => alCalendario(app, l)) : null,
       row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team.forEach((t) => { t.status = 'pending'; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); c.log = []; store.anotar(c, 'creado', 'copió el servicio'); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name || 'Servicio'}» para todo el equipo.`, ok: 'Eliminar', danger: true })) borrar(app, 'setlist', l.id, l.name || 'Servicio', '/sets'); }, true)) });
     function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }

@@ -33,3 +33,9 @@ test('un 401 que se repite no da vueltas sin fin', async () => {
   const v = red((r) => (r.includes('refresh') ? ses(2) : [401, null])); await assert.rejects(c.mia()); assert.equal(v.length, 3);
 });
 test('sesión guardada dañada no rompe la app', () => { const g = caja(); g.setItem('cancionero.cuenta', '{malo'); assert.equal(crearCuenta({ cfg, guardado: g }).sesion(), null); });
+test('cambiar la contraseña usa la sesión y avisa si no vale', async () => {
+  const c = crearCuenta({ cfg, guardado: caja() }); red(() => ses(1)); await c.entrar('a@b.cl', 'x');
+  let v = red(() => [200, {}]); await c.cambiarClave('otraclave9'); assert.deepEqual(v, ['/auth/v1/user']);
+  red(() => [422, {}]); await assert.rejects(c.cambiarClave('12345678'), { codigo: 'clave' });
+  red(() => [403, {}]); await assert.rejects(c.cambiarClave('12345678'), { codigo: 'sesion' });
+});

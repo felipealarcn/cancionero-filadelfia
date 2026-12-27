@@ -4,6 +4,7 @@ import { importFiles, textoImportado } from './import.js';
 import { sampleSongs } from '../seed.js';
 import { localISO } from '../dates.js';
 import { decodeShare } from '../store.js';
+import { ayudaSheet } from './ayuda.js';
 
 export function settingsView(app) {
   const { store } = app;
@@ -12,6 +13,7 @@ export function settingsView(app) {
   const sect = (t, ...c) => h('section', { class: 'cn-card cn-ajuste' }, h('h3', {}, t), ...c);
   return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (app.anterior ? history.back() : app.nav('/yo'))), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Ajustes'))),
     h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page' },
+      h('button', { class: 'cn-btn cn-ayudabtn', onclick: () => ayudaSheet(app) }, '¿Cómo se usa la app?'),
       sect('Cómo se ve', h('div', { class: 'cn-stack' },
         h('div', {}, h('b', {}, 'Leer los acordes en'), segmented([['abc', 'C D E'], ['latin', 'Do Re Mi']], s().notation, (v) => store.setSetting('notation', v))),
         h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); }), h('p', { class: 'cn-muted', style: 'margin:2px 0 0;font-size:14px;flex-basis:100%' }, 'El oscuro cansa menos la vista en el escenario.')),
@@ -27,7 +29,7 @@ export function settingsView(app) {
         store.songs().length ? null : h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
         h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: app.sync ? 'Vaciar este teléfono' : 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${cuantos(store.pending().length, 'cambio', 'cambios')} sin subir y se perderían. Conéctate a internet antes. ` : '') + 'Las canciones y los servicios del equipo vuelven a bajar solos. Los números que anotaste y tus notas personales están solo aquí: descarga antes un respaldo. También se cierra tu cuenta en este teléfono.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: app.sync ? 'Vaciar' : 'Borrar todo', danger: true })) { store.clearAll(); app.cuenta?.salir(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, app.sync ? 'Vaciar este teléfono' : 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' }),
-        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 4.1.')))));
+        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 4.2.')))));
 }
 
 function syncBox(app) {

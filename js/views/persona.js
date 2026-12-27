@@ -4,6 +4,9 @@ import { GRUPOS, ROLES, enLista, iniciales, parteDeRoles } from '../roles.js';
 import { turnosDe, porRol } from '../historial.js';
 import { cuentaBox, cuentaSheet } from './cuenta.js';
 import { localISO } from '../dates.js';
+import { icsDeServicio } from '../calendario.js';
+import { download } from '../ui.js';
+import { direccion } from '../mudanza.js';
 import { brandHeader, fechaGrande, esperando } from './library.js';
 
 export const ESTADO = { pending: 'Por confirmar', yes: 'Va', no: 'No puede' };
@@ -24,6 +27,13 @@ export function elegirRoles(roles, onChange) {
     if (foco) [...caja.querySelectorAll('[data-r]')].find((x) => x.dataset.r === foco)?.focus({ preventScroll: true });
   }
   pintar(); return caja;
+}
+
+/** Baja el servicio como evento para el calendario del teléfono. */
+export function alCalendario(app, l) {
+  const yo = app.store.yo(), t = yo && app.store.turno(l, yo.id);
+  download(`${(l.name || 'servicio').replace(/[^\p{L}\p{N}]+/gu, '-')}-${l.date}.ics`,
+    icsDeServicio(l, { rol: t?.role, canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' }), 'text/calendar');
 }
 
 /** Desde ahora este teléfono es de esa persona. */
@@ -93,13 +103,18 @@ export function miTurno(app, l, { alCambiar } = {}) {
   const poner = (c, msg) => { store.ponerTurno(l, yo.id, c); app.sync?.schedule(300); if (msg) app.toast(msg); alCambiar?.(); };
   const anotar = (role) => poner({ role, status: 'yes' }, `Quedaste en ${role || 'el equipo'}`);
   if (!yo) caja.append(h('span', {}, '¿Sirves en este culto?'), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/entrar') }, 'Decir quién soy'));
-  else if (!t) caja.append(h('span', {}, 'No estás en este servicio'), h('button', { class: 'cn-btn sm', onclick: () => {
-    if ((yo.roles || []).length < 2) { anotar(yo.roles?.[0] || ''); return; }
-    const s = sheet(app.root, { title: '¿En qué vas a servir?', content: h('div', { class: 'cn-list' }, yo.roles.map((r) => h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); anotar(r); } }, h('b', {}, r)))) });
-  } }, 'Anotarme'));
+  else if (!t) caja.append(h('span', {}, 'No estás en este servicio'), h('div', { class: 'cn-row' },
+    // Avisar antes de que lo convoquen: así quien arma el equipo ya lo sabe.
+    h('button', { class: 'cn-btn sm', onclick: () => poner({ role: '', status: 'no' }, 'Avisado: ese día no puedes') }, 'No puedo'),
+    h('button', { class: 'cn-btn sm', onclick: () => {
+      if ((yo.roles || []).length < 2) { anotar(yo.roles?.[0] || ''); return; }
+      const s = sheet(app.root, { title: '¿En qué vas a servir?', content: h('div', { class: 'cn-list' }, yo.roles.map((r) => h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); anotar(r); } }, h('b', {}, r)))) });
+    } }, 'Anotarme')));
   else if (t.status === 'pending') caja.append(h('span', {}, t.role ? `Te toca ${t.role}. ¿Puedes?` : 'Estás en el equipo. ¿Puedes?'), h('div', { class: 'cn-row' },
     h('button', { class: 'cn-btn sm', onclick: () => poner({ status: 'no' }, 'Avisado: no puedes') }, 'No puedo'), h('button', { class: 'cn-btn sm primary', onclick: () => poner({ status: 'yes' }, 'Confirmado') }, 'Sí, voy')));
-  else caja.append(h('span', {}, t.status === 'yes' ? `Vas${t.role ? ` en ${t.role}` : ''}` : 'Avisaste que no puedes'), h('button', { class: 'cn-btn sm', onclick: () => poner({ status: t.status === 'yes' ? 'no' : 'yes' }, t.status === 'yes' ? 'Avisado: no puedes' : 'Confirmado') }, t.status === 'yes' ? 'Ya no puedo' : 'Sí puedo'));
+  else caja.append(h('span', {}, t.status === 'yes' ? `Vas${t.role ? ` en ${t.role}` : ''}` : 'Avisaste que no puedes'), h('div', { class: 'cn-row' },
+    t.status === 'yes' && l.date >= localISO() ? h('button', { class: 'cn-btn sm', 'aria-label': 'Agregar a mi calendario', onclick: () => alCalendario(app, l) }, icon('cal', 16), 'Calendario') : null,
+    h('button', { class: 'cn-btn sm', onclick: () => poner({ status: t.status === 'yes' ? 'no' : 'yes' }, t.status === 'yes' ? 'Avisado: no puedes' : 'Confirmado') }, t.status === 'yes' ? 'Ya no puedo' : 'Sí puedo')));
   return caja;
 }
 

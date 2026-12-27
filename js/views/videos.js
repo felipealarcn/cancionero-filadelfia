@@ -1,6 +1,7 @@
 // Videos para ensayar: los de cada canción y la pantalla «Para ensayar» de un servicio, con reproductor.
 import { h, icon, iconBtn, sheet, field, fmtDate, compartir } from '../ui.js';
 import { resolveArr, knowsKey } from '../store.js';
+import { ensayo, firmaEnsayo } from '../calendario.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { PARTES, parte, idYouTube, videosDe, videoPara, agregarVideo, quitarVideo, urlLista, urlBuscar, tituloDe } from '../videos.js';
 
@@ -116,7 +117,8 @@ export function ensayarView(app, setlistId) {
   if (!store.setlist(setlistId)) return vacio(app);
 
   let parteId = parte(store.settings().miParte).id;
-  let filas = [], firmaPastillas = '', firmaLista = '';
+  let filas = [], firmaPastillas = '', firmaLista = '', firmaEnsayado = '';
+  const ensayado = h('div', { class: 'cn-stack' });
 
   const nombre = h('div', { class: 'cn-sub' });
   const pastillas = h('div', { class: 'cn-vid-partes', role: 'group', 'aria-label': '¿Qué parte haces?' });
@@ -124,7 +126,7 @@ export function ensayarView(app, setlistId) {
   const red = h('p', { class: 'cn-vid-red', role: 'status' }, 'Sin conexión: los videos necesitan internet.');
   const acciones = h('div', { class: 'cn-vid-acciones' });
   const lista = h('div', { class: 'cn-vid-lista' });
-  const page = h('div', { class: 'cn-page cn-stack' }, h('div', {}, h('h4', { class: 'cn-h4 cn-vid-h4' }, '¿Qué parte haces?'), pastillas), red, player, acciones, lista);
+  const page = h('div', { class: 'cn-page cn-stack' }, h('div', {}, h('h4', { class: 'cn-h4 cn-vid-h4' }, '¿Qué parte haces?'), pastillas), red, player, acciones, lista, ensayado);
   const scroller = h('div', { class: 'cn-scroll' }, page);
   const view = h('div', { class: 'cn-view' },
     h('header', { class: 'cn-top' }, iconBtn('back', 'Volver al servicio', () => app.nav(`/set/${setlistId}`)),
@@ -196,9 +198,24 @@ export function ensayarView(app, setlistId) {
         v ? h('button', { class: 'cn-btn sm', onclick: () => videosSheet(app, song, { parteId: p.id }) }, icon('list', 16), 'Ver videos') : null));
   }
 
+  /** «Ya ensayé»: queda en mi turno, y quien arma el culto ve quién llega preparado. */
+  function pintarEnsayo(l) {
+    const yo = store.yo(), t = yo && store.turno(l, yo.id), listos = (l.team || []).filter((x) => ensayo(l, x)).map((x) => store.person(x.pid)?.name.split(' ')[0]).filter(Boolean);
+    const firma = JSON.stringify([!!t, t && ensayo(l, t), listos, l.items.length]);
+    if (firma === firmaEnsayado) return; firmaEnsayado = firma;
+    ensayado.replaceChildren(...[
+      t && t.status !== 'no' && l.items.length ? h('button', { class: 'cn-btn' + (ensayo(l, t) ? ' cn-listo' : ''), 'aria-pressed': String(ensayo(l, t)), onclick: () => {
+        const ya = ensayo(store.setlist(setlistId), store.turno(store.setlist(setlistId), yo.id)), v = store.setlist(setlistId);
+        if (!ya) store.anotar(v, `listo:${yo.id}`, 'ya ensayó'); else v.log = (v.log || []).filter((e) => !(e.k === `listo:${yo.id}`));
+        store.ponerTurno(v, yo.id, { listo: ya ? '' : firmaEnsayo(v) }); app.sync?.schedule(300); draw();
+      } }, icon('check', 18), ensayo(l, t) ? 'Ya ensayé' : 'Marcar que ya ensayé') : null,
+      listos.length ? h('p', { class: 'cn-muted' }, `Ya ensayaron: ${listos.join(', ')}`) : null].filter(Boolean));
+  }
+
   function draw() {
     const l = store.setlist(setlistId);
     if (!l) { view.replaceChildren(...vacio(app).childNodes); return; }
+    pintarEnsayo(l);
     nombre.textContent = l.name || 'Servicio';
     red.hidden = navigator.onLine;
     const notation = store.settings().notation;

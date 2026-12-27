@@ -805,3 +805,7 @@ button.cn-novedad { cursor: pointer; }
 .cn-barra { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
 .cn-barra > i { display: block; height: 100%; border-radius: 3px; background: var(--terra); }
 .cn-resumenbtn { margin-top: 18px; width: 100%; }
+/* Ensayo y ayuda */
+.cn-btn.cn-listo { background: var(--brand-soft); border-color: transparent; color: var(--chord); }
+.cn-ayudabtn { width: 100%; margin-bottom: 12px; }
+.cn-ayuda { margin: 0; padding-left: 22px; } .cn-ayuda li { margin-bottom: 14px; } .cn-ayuda p { margin: 2px 0 0; color: var(--muted); }

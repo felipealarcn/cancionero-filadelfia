@@ -58,6 +58,17 @@ export function cuentaSheet(app, { entrar = false, alEntrar } = {}) {
   const s = sheet(app.root, { title: 'Tu cuenta', content: caja });
 }
 
+function claveSheet(app) {
+  let clave = '';
+  const input = h('input', { type: 'password', autocomplete: 'new-password', autocapitalize: 'none', maxlength: 72, oninput: (e) => { clave = e.target.value; } });
+  const btn = h('button', { type: 'submit', class: 'cn-btn primary' }, 'Guardar contraseña');
+  const s = sheet(app.root, { title: 'Cambiar contraseña', content: h('form', { class: 'cn-stack', novalidate: true, onsubmit: (e) => {
+    e.preventDefault();
+    if (clave.length < 8) { app.toast('La contraseña necesita al menos 8 letras o números'); return; }
+    esperar(app, btn, 'Guardando…', async () => { await app.cuenta.cambiarClave(clave); s.close(); app.toast('Contraseña cambiada'); });
+  } }, field('Contraseña nueva', input, 'Al menos 8. Guárdala bien: la app no puede mandarte otra por correo.'), toggle('Ver la contraseña', false, (v) => { input.type = v ? 'text' : 'password'; }), btn) });
+}
+
 /** Lo de la cuenta en la pestaña «Yo». */
 export function cuentaBox(app) {
   const { cuenta, store } = app, caja = h('div', { class: 'cn-stack cn-micuenta' }), titulo = h('h3', { class: 'cn-h3' }, 'Tu cuenta');
@@ -77,6 +88,7 @@ export function cuentaBox(app) {
       !m || m.persona !== store.settings().yo ? texto('Guarda tu número para terminar.') : !m.aprobada ? h('div', { class: 'cn-miturno' }, h('span', {}, 'Falta que alguien del equipo te acepte')) : null,
       field('Tu WhatsApp', input, 'Solo lo usan las cuentas aceptadas, desde un servicio en que te toca.'), guardar,
       piden.length ? [h('b', { class: 'cn-piden' }, 'Piden entrar'), ...piden.map((x) => h('div', { class: 'cn-miturno' }, h('span', {}, x.nombre), h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', onclick: responder(x, false) }, 'Quitar'), h('button', { class: 'cn-btn sm primary', onclick: responder(x, true) }, 'Aceptar'))))] : null,
+      h('button', { class: 'cn-btn cn-texto', onclick: () => claveSheet(app) }, 'Cambiar contraseña'),
       h('button', { class: 'cn-btn cn-texto', onclick: () => { cuenta.salir(); sin(); } }, 'Salir de la cuenta'),
       h('button', { class: 'cn-btn cn-texto', onclick: async (e) => {
         if (!(await app.confirm({ title: 'Eliminar mi cuenta', text: 'Se borran tu correo, tu contraseña y tu número. Tu ficha y tus turnos siguen en el equipo.', ok: 'Eliminar', danger: true }))) return;

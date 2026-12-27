@@ -322,3 +322,10 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - **Resumen del ministerio** (desde Equipo): quién ha servido, lo más cantado, lo que hace rato no se canta.
 - En un servicio: qué rol suele haber y todavía falta; al convocar, cuándo sirvió cada uno.
 - Sin cambios en Supabase: todo viaja dentro de canciones y servicios. Los teléfonos con 4.0.2 siguen funcionando.
+
+## 27/12/2026 (versión 4.2) · turnos, ensayo y cuenta
+- **«No puedo» por adelantado** en cualquier servicio que viene, sin que lo hayan convocado.
+- **Al calendario:** con el turno confirmado, baja el evento con aviso el día antes (`js/calendario.js`).
+- **«Ya ensayé»** en «Para ensayar»; en el equipo del servicio se ve quién ensayó. Si agregan una canción, se vuelve a pedir.
+- **Cambiar contraseña** de la cuenta.
+- **Cómo se usa** en Ajustes.

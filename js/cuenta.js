@@ -45,6 +45,13 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
       if (!r.ok) throw falla(r.d?.codigo in TEXTOS ? r.d.codigo : 'red');
       await entrar(correo, clave);
     },
+    async cambiarClave(clave) {
+      if (!s) throw falla('sesion');
+      if (s.vence - ahora() < 60000) await renovar();
+      if (!s) throw falla('sesion');
+      const r = await pedir(cfg.url + '/auth/v1/user', { method: 'PUT', headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: `Bearer ${s.token}` }, body: JSON.stringify({ password: clave }) }, 15000, async (x) => ({ ok: x.ok, status: x.status }));
+      if (!r.ok) throw falla(r.status === 422 ? 'clave' : r.status === 429 ? 'espera' : r.status < 500 ? 'sesion' : 'red'); // Supabase puede pedir haber entrado hace poco
+    },
     salir() { const t = s?.token; guardar(null); if (t) post('/auth/v1/logout?scope=local', {}, t).catch(() => {}); },
     mia: () => rpc('mi_cuenta'),
     guardar: (persona, numero) => rpc('guardar_cuenta', { p_persona: persona, p_numero: numero }),

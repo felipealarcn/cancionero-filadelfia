@@ -1,0 +1,14 @@
+// «Cómo se usa»: lo justo, por tareas. Se abre desde Ajustes.
+import { h, sheet } from '../ui.js';
+
+const PASOS = [
+  ['Di quién eres', 'En la pestaña «Yo». La app recuerda tus turnos, tu parte y lo que has servido. No pide contraseña.'],
+  ['Confirma tu turno', 'En la portada o en «Yo»: «Sí, voy» o «No puedo». También puedes avisar con tiempo que un domingo no estarás.'],
+  ['Ensaya', 'Abre el servicio y toca «Para ensayar»: están los videos de tu parte. Al terminar marca «Ya ensayé».'],
+  ['Agrega una canción', 'El + de la portada. Pega la letra; si trae los acordes encima, se reconocen solos.'],
+  ['Arma el culto', 'En «Servicios», el +. Elige las canciones, el tono, quién canta cada una y el equipo.'],
+  ['Toca en vivo', 'Dentro del servicio, «Presentar». Con «En vivo» los demás teléfonos siguen al que dirige.'],
+  ['Entérate', 'La campana de la portada cuenta lo que hicieron los demás desde la última vez.'],
+  ['La cuenta', 'Solo sirve para escribirse por WhatsApp entre quienes sirven. El resto funciona sin ella.'],
+];
+export const ayudaSheet = (app) => sheet(app.root, { title: 'Cómo se usa', wide: true, content: h('ol', { class: 'cn-ayuda' }, PASOS.map(([t, d]) => h('li', {}, h('b', {}, t), h('p', {}, d)))) });
