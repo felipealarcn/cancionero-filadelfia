@@ -444,3 +444,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 7.6)
 - En horizontal el atajo de la portada se oculta para no tapar el buscador.
+
+## 27/12/2026 (versión 7.7)
+- Cada ficha dice desde cuándo sirve la persona (la primera vez anotada).

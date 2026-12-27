@@ -157,6 +157,7 @@ export function personaView(app, id) {
       h('h3', { class: 'cn-h3' }, 'Historial'),
       hechos.length ? [h('p', { class: 'cn-cuenta' }, h('span', {}, soyYo ? 'Has servido' : 'Ha servido'), h('b', {}, String(este)), h('span', {}, este === 1 ? 'vez este año' : 'veces este año')),
         h('p', { class: 'cn-muted' }, porRol(hechos).map(([r, n]) => `${r} ${n}`).join(' · ')),
+        h('p', { class: 'cn-muted' }, `La primera vez anotada: ${new Date(hechos[hechos.length - 1].l.date + 'T12:00:00').toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })}.`),
         h('div', { class: 'cn-list' }, (todos ? hechos : hechos.slice(0, 5)).map(fila)),
         hechos.length > 5 && !todos ? h('button', { class: 'cn-btn cn-texto', onclick: () => { todos = true; draw(); } }, `Ver los ${hechos.length}`) : null]
         : h('p', { class: 'cn-muted' }, `Aquí queda cada culto en que ${soyYo ? 'sirvas' : 'sirva'}.`),
