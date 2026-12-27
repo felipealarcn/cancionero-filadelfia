@@ -417,3 +417,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.8)
 - Al elegir quién canta, si el servicio no tiene tono puesto, se pone el que usó esa persona la última vez y se avisa.
+
+## 27/12/2026 (versión 6.9)
+- «Qué ha pasado» tiene el filtro «Sobre mí».

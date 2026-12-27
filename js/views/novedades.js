@@ -36,7 +36,7 @@ export function filaNovedad(app, e, { sinLugar = false, nueva = false } = {}) {
 export function novedadesView(app) {
   const { store } = app, page = h('div', { class: 'cn-page' });
   const desde = vistoDesde(store); // lo que estaba sin ver al entrar sigue marcado mientras se mira
-  let soloMias = false;
+  let filtro = '';
   const dia = (t) => {
     const d = new Date(t), hoy = new Date(), ayer = new Date(Date.now() - 86400000);
     if (d.toDateString() === hoy.toDateString()) return 'Hoy';
@@ -44,7 +44,11 @@ export function novedadesView(app) {
     return d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
   };
   function draw() {
-    const yo = store.settings().yo, todas = lista(store).filter((e) => !soloMias || e.p === yo);
+    const yo = store.settings().yo, nombre = store.yo()?.name, registro = lista(store);
+    const sobreMi = (e) => !!nombre && e.p !== yo && paraMi(e.q, nombre) !== e.q;
+    const hayMias = registro.some(sobreMi);
+    if (filtro === 'mi' && !hayMias) filtro = '';
+    const todas = registro.filter((e) => (filtro === 'hice' ? e.p === yo : filtro === 'mi' ? sobreMi(e) : true));
     const filas = [];
     let antes = '';
     for (const e of todas) {
@@ -52,8 +56,8 @@ export function novedadesView(app) {
       filas.push(filaNovedad(app, e, { nueva: e.a > desde && e.p !== yo }));
     }
     page.replaceChildren(...[
-      yo ? h('div', { class: 'cn-chips cn-filtro' }, [[false, 'Todo'], [true, 'Lo que hice']].map(([v, l]) => h('button', { class: 'cn-pill' + (soloMias === v ? ' on' : ''), 'aria-pressed': String(soloMias === v), onclick: () => { soloMias = v; draw(); } }, l))) : null,
-      filas.length ? h('div', { class: 'cn-list' }, filas) : h('div', { class: 'cn-empty' }, icon('bell', 40), h('h3', {}, soloMias ? 'Aún no has hecho cambios' : 'Todavía no hay nada'), h('p', {}, 'Aquí queda quién confirmó, quién cambió un tono, qué canciones se agregaron y más.')),
+      yo ? h('div', { class: 'cn-chips cn-filtro' }, [['', 'Todo'], hayMias ? ['mi', 'Sobre mí'] : null, ['hice', 'Lo que hice']].filter(Boolean).map(([v, l]) => h('button', { class: 'cn-pill' + (filtro === v ? ' on' : ''), 'aria-pressed': String(filtro === v), onclick: () => { filtro = v; draw(); } }, l))) : null,
+      filas.length ? h('div', { class: 'cn-list' }, filas) : h('div', { class: 'cn-empty' }, icon('bell', 40), h('h3', {}, filtro === 'hice' ? 'Aún no has hecho cambios' : 'Todavía no hay nada'), h('p', {}, 'Aquí queda quién confirmó, quién cambió un tono, qué canciones se agregaron y más.')),
     ].filter(Boolean));
   }
   const visto = () => { const n = lista(store)[0]?.a || 0; if (n > (store.settings().vistoHasta || 0)) store.setSetting('vistoHasta', n); };
