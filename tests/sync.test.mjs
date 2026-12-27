@@ -27,14 +27,14 @@ test('lo creado en un teléfono llega al otro, sin números ni ejemplos', async 
   const api = fakeApi(), a = await phone(), b = await phone();
   const song = a.saveSong(blankSong({ title: 'Una' }));
   a.saveSong(blankSong({ title: 'Demo', tags: ['ejemplo'] }));
-  a.savePerson({ name: 'Ana', phone: '123' });
+  a.savePerson({ name: 'Ana', phone: '+00 TEL-SECRETO' });
   a.newSetlist({ name: 'Culto', items: [{ songId: song.id }], team: [{ pid: 'x' }] });
   await syncOnce(a, api);
   await syncOnce(b, api);
   assert.deepEqual(b.songs().map((s) => s.title), ['Una']);
   assert.deepEqual(b.setlists()[0].team, []);
   assert.deepEqual(b.people().map((p) => [p.name, p.phone]), [['Ana', undefined]]);
-  assert.ok(!JSON.stringify([...api.rows.values()]).includes('123'));
+  assert.ok(!JSON.stringify([...api.rows.values()]).includes('TEL-SECRETO'));
   assert.equal(a.pending().length, 0);
   assert.equal(b.pending().length, 0);
 });
