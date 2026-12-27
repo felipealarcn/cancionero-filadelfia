@@ -3,7 +3,7 @@ import { h, sheet } from '../ui.js';
 
 const PASOS = [
   ['Di quién eres', 'En la pestaña «Yo». La app recuerda tus turnos, tu parte, lo que cantas y lo que has servido. No pide contraseña.'],
-  ['Confirma tu turno', 'En la portada o en «Yo»: «Sí, voy» o «No puedo». También puedes avisar con tiempo que un domingo no estarás.'],
+  ['Confirma tu turno', 'En la portada o en «Yo»: «Sí, voy» o «No puedo». Para avisar con tiempo, abre ese servicio y toca «No puedo», aunque todavía no te hayan convocado.'],
   ['Ensaya', 'Abre el servicio y toca «Para ensayar»: están los videos de tu parte. Al terminar marca «Ya ensayé».'],
   ['Agrega una canción', 'El + de la portada. Pega la letra; si trae los acordes encima, se reconocen solos.'],
   ['Arma el culto', 'En «Servicios», el +. Elige las canciones, el tono, quién canta cada una y el equipo.'],

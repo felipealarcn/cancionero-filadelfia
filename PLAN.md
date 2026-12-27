@@ -402,3 +402,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.3)
 - «Para ensayar» marca las canciones que te toca cantar.
+
+## 27/12/2026 (versión 6.4)
+- La ayuda dice dónde avisar con tiempo que no puedes.
