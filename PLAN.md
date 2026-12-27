@@ -408,3 +408,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 6.5)
 - Versiones anteriores: cambios seguidos (10 minutos) cuentan como una sola edición, así no se pierde la original mientras otro escribe.
+
+## 27/12/2026 (versión 6.6)
+- «Recordar a quienes faltan»: mensaje para el grupo con los nombres que no han respondido y el enlace.

@@ -256,7 +256,9 @@ export function setlistView(app, id) {
       team.append(h('button', { class: 'cn-rowbtn cn-miembro', onclick: () => turnoSheet(p) }, avatar(p),
         h('div', {}, h('b', {}, p.name), h('small', {}, [t.role || enLista(p.roles), ensayo(l, t) ? '✓ ensayó' : ''].filter(Boolean).join(' · '))), h('span', { class: `cn-estado ${st}` }, ESTADO[st])));
     });
+    const sinResponder = l.date >= todayISO() ? l.team.filter((t) => (t.status || 'pending') === 'pending' && store.person(t.pid)).map((t) => corto(store.person(t.pid), store.people())) : [];
     if (l.team.length) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
+      sinResponder.length && sinResponder.length < l.team.length ? h('button', { class: 'cn-btn', onclick: () => shareText(app, recordatorio(sinResponder), 'Recordatorio') }, icon('bell', 18), 'Recordar a quienes faltan') : null,
       h('small', { class: 'cn-muted' }, 'Cada uno puede confirmar desde su teléfono.')));
     const faltan = l.date >= todayISO() && l.team.length ? rolesQueFaltan(store.setlists(), l) : [];
     if (faltan.length) team.append(h('p', { class: 'cn-faltan' }, h('b', {}, 'Todavía falta: '), faltan.join(', ')));
@@ -313,6 +315,13 @@ export function setlistView(app, id) {
     const hi = p ? `Hola ${p.name.split(' ')[0]}, ` : 'Hola equipo, ';
     const role = t?.role || p?.roles?.[0];
     return `${hi}${p ? 'te' : 'los'} convoco para *${l.name}* ${when}${role ? ` como ${role}` : ''}.\n\nCanciones:\n${l.items.map((it, i) => { const s = store.song(it.songId); return s ? `${i + 1}. ${s.title || 'Sin título'}${itemKeyText(s, it, n()) ? ` (${itemKeyText(s, it, n())})` : ''}` : ''; }).filter(Boolean).join('\n')}\n\n${enlaceServicio(app, l) ? `Confirma aquí (también están los tonos y videos):\n${enlaceServicio(app, l)}` : '¿Puedes? Responde «Sí» o «No» a este mensaje.'}`;
+  }
+  /** Para el grupo: solo quienes todavía no responden, por su nombre. */
+  function recordatorio(faltan) {
+    const enlace = enlaceServicio(app, l);
+    return [`*${l.name || 'Servicio'}* · ${[fmtDate(l.date), l.time].filter(Boolean).join(' · ')}`, '',
+      `Falta que ${faltan.length === 1 ? 'confirme' : 'confirmen'}: ${faltan.join(', ')}.`,
+      enlace ? `Se responde aquí:\n${enlace}` : 'Respondan «Sí» o «No» a este mensaje.'].join('\n');
   }
   function wa(p, t) {
     const phone = telWhatsApp(p.phone) || numeros[p.id] || ''; // sin número, WhatsApp pregunta a quién mandarlo
