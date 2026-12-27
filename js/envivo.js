@@ -64,10 +64,11 @@ const esEstado = (m) => !!m && typeof m.de === 'string' && Number.isFinite(m.des
 export class EnVivo {
   constructor({ canal = canalRealtime, ahora = () => Date.now(), yo = Math.random().toString(36).slice(2) } = {}) {
     this.canal = canal; this.ahora = ahora; this.yo = yo;
+    this.nombre = () => ''; // cómo me llamo, para que quienes siguen sepan a quién
     this.oyentes = new Set();
     this._limpio();
   }
-  _limpio() { this.rol = ''; this.setId = ''; this.estado = null; this.conexion = ''; this.visto = 0; this.desde = 0; this.lider = ''; this.perdido = false; }
+  _limpio() { this.rol = ''; this.setId = ''; this.estado = null; this.conexion = ''; this.visto = 0; this.desde = 0; this.lider = ''; this.perdido = false; this.dirige = ''; }
   on(fn) { this.oyentes.add(fn); return () => this.oyentes.delete(fn); }
   _avisar(tipo) { [...this.oyentes].forEach((f) => f(tipo, this)); }
 
@@ -95,7 +96,7 @@ export class EnVivo {
     this.estado = { ...this.estado, ...cambio };
     this._emitir();
   }
-  _emitir() { if (this.rol === 'dirige' && this.estado) this._c?.enviar({ de: this.yo, desde: this.desde, ...this.estado }); }
+  _emitir() { if (this.rol === 'dirige' && this.estado) this._c?.enviar({ de: this.yo, desde: this.desde, ...this.estado, quien: this.nombre() || undefined }); }
   _pulso() {
     if (this.rol === 'dirige') this._emitir();
     else if (this.visto && !this.perdido && this.ahora() - this.visto > PERDIDO) { this.perdido = true; this._c?.reiniciar?.(); this._avisar('perdido'); }
@@ -108,11 +109,12 @@ export class EnVivo {
       if (m.fin || m.desde < this.desde || (m.desde === this.desde && m.de < this.yo)) return;
       // Recién tomé el mando y el otro teléfono tiene el reloj adelantado: el mando es mío igual.
       if (!this._subio && this.ahora() - this._tomado < REPETIR + 1000) { this._subio = true; this.desde = m.desde + 1; this._emitir(); return; }
-      this.rol = 'sigue'; this._avisar('relevo');
+      this.rol = 'sigue'; this.dirige = typeof m.quien === 'string' ? m.quien.slice(0, 40) : ''; this._avisar('relevo');
     }
     // Un mando anterior que todavía repite no debe tironear a los que siguen.
     if (m.de !== this.lider && m.desde < this.desde) return;
     if (m.fin) { if (m.de === this.lider) { this.visto = 0; this.perdido = false; this.lider = ''; this.estado = null; this._avisar('fin'); } return; }
+    this.dirige = typeof m.quien === 'string' ? m.quien.slice(0, 40) : '';
     this.lider = m.de; this.desde = m.desde; this.visto = this.ahora(); this.perdido = false;
     const nuevo = { item: m.item, key: m.key, sec: Number.isInteger(m.sec) ? m.sec : null };
     const igual = this.estado && ['item', 'key', 'sec'].every((k) => this.estado[k] === nuevo[k]);

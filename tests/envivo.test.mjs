@@ -68,3 +68,13 @@ test('tomar el mando funciona aunque este reloj vaya atrasado', async (t) => {
   assert.equal(b.rol, 'dirige'); assert.equal(a.rol, 'sigue');
   b._pulso(); assert.equal(a.estado.item, 'z');
 });
+
+test('quien sigue sabe a quién, y un teléfono anterior sin nombre no estorba', () => {
+  const s = new EnVivo({ canal: () => ({ enviar() {}, cerrar() {} }), yo: 'b' });
+  s.seguir('x');
+  s._recibir({ de: 'a', desde: 1, item: 'i', key: 'G', quien: 'Anto' });
+  assert.equal(s.dirige, 'Anto');
+  s._recibir({ de: 'a', desde: 1, item: 'i', key: 'G' });
+  assert.equal(s.dirige, '');
+  s.salir();
+});

@@ -19,6 +19,7 @@ import { textoImportado } from './views/import.js';
 import { ensayarView } from './views/videos.js';
 import { entrarView, personaView, avatar } from './views/persona.js';
 import { crearCuenta } from './cuenta.js';
+import { corto } from './roles.js';
 import { novedadesView } from './views/novedades.js';
 import { resumenView } from './views/resumen.js';
 
@@ -53,6 +54,7 @@ export function mountCancionero(container, opts = {}) {
     TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-current': on(p) ? 'page' : null }, p === '/yo' && yo ? avatar(yo, 'mini') : icon(ic, 22), h('span', {}, l))));
   }
 
+  app.live.nombre = () => { const p = store.yo(); return p ? corto(p, store.people()) : ''; };
   // Con un almacenamiento propio (app anfitriona) no se usa la base de la app.
   const cloud = opts.cloud !== undefined ? opts.cloud : opts.storage ? null : remoto();
   app.cloud = cloud;
@@ -74,7 +76,7 @@ export function mountCancionero(container, opts = {}) {
 
   // En vivo: el que sigue va a la canción del que dirige mientras esté dentro de ese servicio.
   app.live.on((tipo, v) => {
-    if (tipo === 'relevo') app.toast('Otra persona tomó la dirección: ahora la sigues');
+    if (tipo === 'relevo') app.toast(`${v.dirige || 'Otra persona'} tomó la dirección: ahora sigues`);
     if (tipo === 'fin') app.toast('Terminó el modo en vivo');
     if (tipo !== 'estado' || v.rol !== 'sigue' || !currentPath().startsWith(`/set/${v.setId}`)) return;
     const i = store.setlist(v.setId)?.items.findIndex((x) => x.id === v.estado.item) ?? -1;

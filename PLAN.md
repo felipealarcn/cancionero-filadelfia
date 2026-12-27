@@ -370,3 +370,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 5.3) · quién es cada persona
 - Si dos comparten el nombre de pila se muestran con la inicial del apellido («Ana R.»), y el historial guarda el nombre completo para no decirle «te puso a cantar» a la persona equivocada.
+
+## 27/12/2026 (versión 5.4) · en vivo y dedos
+- «Sigues a Anto»: en vivo se ve quién dirige.
+- Botones de las partes de la canción más anchos.

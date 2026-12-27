@@ -6,7 +6,7 @@ export function liveLabel(live) {
   if (live.conexion !== 'conectado') return { text: 'Conectando…', on: true, warn: true };
   if (live.rol === 'dirige') return { text: 'Dirigiendo', on: true };
   if (live.perdido) return { text: 'Sin señal', on: true, warn: true };
-  return { text: live.estado ? 'Siguiendo' : 'Esperando', on: true };
+  return { text: !live.estado ? 'Esperando' : live.dirige ? `Sigues a ${live.dirige}` : 'Siguiendo', on: true };
 }
 
 /** estadoActual(): {item, key, sec} de lo que se ve ahora; sin él se parte por la primera canción. */
