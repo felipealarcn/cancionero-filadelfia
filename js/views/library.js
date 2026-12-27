@@ -1,6 +1,6 @@
 import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
-import { h, icon, iconBtn, norm, calza, fmtDate } from '../ui.js';
+import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
 import { formatKey } from '../chords.js';
 import { sampleSongs } from '../seed.js';
 import { localISO } from '../dates.js';
@@ -43,6 +43,14 @@ export function libraryView(app) {
   const nextBox = h('div', { class: 'cn-nextwrap' });
   const novBox = h('div', { class: 'cn-nextwrap' });
   const pidenBox = h('div', { class: 'cn-nextwrap' });
+  // Sin señal: que se sepa que lo anotado todavía no lo ven los demás.
+  const redBox = h('div', { class: 'cn-nextwrap' });
+  const pintarRed = ({ state }) => {
+    const n = state === 'error' ? store.pending().length : 0;
+    redBox.replaceChildren();
+    if (n) redBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.sync.now() }, icon('link', 18), h('span', {}, h('b', {}, `${cuantos(n, 'cambio', 'cambios')} sin subir`), h('small', {}, 'Sin conexión. Se suben solos; toca para probar ahora')), icon('chevR', 18)));
+  };
+  if (app.sync) { pintarRed(app.sync.status); app.onCleanup(app.sync.on(pintarRed)); }
   // Quien ya está aceptado se entera de que alguien espera, sin tener que entrar a «Yo». Se pregunta una vez por apertura.
   function avisarPiden() {
     if (!app.cuenta?.sesion()) return;
@@ -139,7 +147,7 @@ export function libraryView(app) {
   const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, 'Ministerio de Alabanza'));
   const top = h('header', { class: 'cn-top marca' }, barra, campana, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
   const titulo = h('h1', { class: 'cn-portada' }, 'Ministerio de Alabanza');
-  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, pidenBox, novBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
+  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, redBox, pidenBox, novBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.classList.toggle('buscando', !!q);
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
   const view = h('div', { class: 'cn-view' }, top, scroller);

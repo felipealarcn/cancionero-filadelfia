@@ -423,3 +423,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 7.0)
 - Deshacer «Quitar de este servicio» devuelve también la marca de ensayo.
+
+## 27/12/2026 (versión 7.1)
+- Sin señal, la portada avisa cuántos cambios faltan por subir.
