@@ -266,7 +266,7 @@ export function setlistView(app, id) {
         h('div', {}, h('b', {}, p.name), h('small', {}, [t.role || enLista(p.roles), ensayo(l, t) ? '✓ ensayó' : ''].filter(Boolean).join(' · '))), h('span', { class: `cn-estado ${st}` }, ESTADO[st])));
     });
     const sinResponder = l.date >= todayISO() ? l.team.filter((t) => (t.status || 'pending') === 'pending' && store.person(t.pid)).map((t) => corto(store.person(t.pid), store.people())) : [];
-    if (l.team.length) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
+    if (l.team.length && l.date >= todayISO()) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
       sinResponder.length && sinResponder.length < l.team.length ? h('button', { class: 'cn-btn', onclick: () => shareText(app, recordatorio(sinResponder), 'Recordatorio') }, icon('bell', 18), 'Recordar a quienes faltan') : null,
       h('small', { class: 'cn-muted' }, 'Cada uno puede confirmar desde su teléfono.')));
     const faltan = l.date >= todayISO() && l.team.length ? rolesQueFaltan(store.setlists(), l) : [];

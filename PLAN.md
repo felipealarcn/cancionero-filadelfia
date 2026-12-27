@@ -465,3 +465,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 8.3)
 - Un culto que ya pasó no vuelve a preguntar «¿Puedes?».
+
+## 27/12/2026 (versión 8.4)
+- En cultos pasados ya no se ofrece convocar.
