@@ -441,3 +441,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 · documentación
 - README al día con los módulos y campos nuevos.
+
+## 27/12/2026 (versión 7.6)
+- En horizontal el atajo de la portada se oculta para no tapar el buscador.
