@@ -78,8 +78,10 @@ export function proximoDe(servicios, pid, hoy) {
   return l ? { l, status: l.team.find((t) => t.pid === pid).status || 'pending' } : null;
 }
 
+/** Quien solo avisó que no podía, sin haber sido convocado, no es parte del equipo que se repite. */
+export const convocado = (t) => !(t.status === 'no' && !t.role);
 /** El servicio con equipo más reciente antes de este, para repetir a los mismos. */
-export const equipoAnterior = (servicios, l) => servicios.filter((x) => x.id !== l.id && x.team?.length && x.date && (!l.date || x.date <= l.date)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0] || null;
+export const equipoAnterior = (servicios, l) => servicios.filter((x) => x.id !== l.id && x.team?.some(convocado) && x.date && (!l.date || x.date <= l.date)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0] || null;
 
 /** Los turnos de una persona: los que vienen (el más cercano primero) y los que ya sirvió (el último primero). */
 export function turnosDe(servicios, pid, hoy = localISO()) {

@@ -453,3 +453,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 7.9)
 - La ayuda explica qué pasa sin señal y el uso de pedal.
+
+## 27/12/2026 (versión 8.0)
+- Quien avisó «No puedo» sin estar convocado ya no aparece convocado al duplicar el servicio ni en «Los del …».
