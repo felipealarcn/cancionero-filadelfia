@@ -350,3 +350,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 27/12/2026 (versión 4.7) · repartir y estudiar
 - Equipo: quien no tiene turno muestra hace cuánto sirvió.
 - Partituras: primero las del próximo culto, en el orden en que se cantan.
+
+## 27/12/2026 (versión 4.8) · la memoria a la vista
+- Cada canción dice hace cuánto se cantó y en qué tono la canta cada voz; tocarlo abre su historia.
+- El resumen del ministerio se comparte como texto.

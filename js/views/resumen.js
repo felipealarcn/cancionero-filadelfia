@@ -1,5 +1,5 @@
 // «Resumen del ministerio»: quién ha servido y qué se ha cantado. Sale de los servicios; no guarda nada.
-import { h, iconBtn, segmented, cuantos } from '../ui.js';
+import { h, iconBtn, segmented, cuantos, compartir } from '../ui.js';
 import { resumen, haceCuanto } from '../historial.js';
 import { avatar } from './persona.js';
 
@@ -8,6 +8,10 @@ export function resumenView(app) {
   let dias = 90;
   const barra = (n, max) => h('i', { class: 'cn-barra', 'aria-hidden': 'true' }, h('i', { style: { width: `${max ? (n / max) * 100 : 0}%` } }));
   const cancion = (s, texto) => h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/song/${s.id}`) }, h('div', {}, h('b', {}, s.title || 'Sin título'), h('small', {}, texto)));
+  /** Para mandarlo al grupo: solo nombres, veces y canciones. */
+  const texto = (r) => [`*Ministerio de Alabanza* · ${dias === 30 ? 'último mes' : dias === 90 ? 'últimos 3 meses' : 'último año'}`, cuantos(r.cultos, 'culto', 'cultos'),
+    ...(r.gente.some((x) => x.veces) ? ['', '*Quién ha servido*', ...r.gente.filter((x) => x.veces).map(({ p, veces }) => `${p.name}: ${veces}`)] : []),
+    ...(r.mas.length ? ['', '*Lo más cantado*', ...r.mas.slice(0, 5).map(({ s, veces }) => `${s.title || 'Sin título'} (${veces})`)] : [])].join('\n');
   function draw() {
     const r = resumen(store.setlists(), store.people(), store.songs(), dias), max = r.gente[0]?.veces || 0, tope = r.mas[0]?.veces || 0;
     const h3 = (t, nota) => [h('h3', { class: 'cn-h3' }, t), nota ? h('p', { class: 'cn-muted' }, nota) : null];
@@ -18,6 +22,7 @@ export function resumenView(app) {
       r.mas.length ? [h3('Lo más cantado'), h('div', { class: 'cn-list' }, r.mas.slice(0, 8).map(({ s, veces }) => h('button', { class: 'cn-rowbtn cn-barrafila', onclick: () => app.nav(`/song/${s.id}`) }, h('div', {}, h('b', {}, s.title || 'Sin título'), barra(veces, tope)), h('span', { class: 'cn-num' }, String(veces)))))] : null,
       r.dormidas.length ? [h3('Hace rato que no se canta'), h('div', { class: 'cn-list' }, r.dormidas.slice(0, 8).map(({ s, ultima }) => cancion(s, `La última ${haceCuanto(ultima)}`)))] : null,
       r.nunca.length && r.cultos ? [h3('Nunca en un servicio', `${cuantos(r.nunca.length, 'canción', 'canciones')} del cancionero.`), h('div', { class: 'cn-list' }, r.nunca.slice(0, 5).map((s) => cancion(s, s.artist || '')))] : null,
+      r.cultos ? h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => compartir(app, { title: 'Resumen del ministerio', text: texto(r) }, 'Resumen copiado') }, 'Compartir el resumen') : null,
       !r.cultos ? h('p', { class: 'cn-muted' }, 'Cuando pasen los primeros cultos con su lista y equipo, aquí aparece quién ha servido y qué se ha cantado.') : null,
     ].flat(2).filter(Boolean));
   }

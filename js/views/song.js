@@ -12,7 +12,7 @@ import { addScoreSheet } from './scores.js';
 import { descargarTodas } from '../partituras.js';
 import { chordSheet } from './acorde.js';
 import { liveSheet, liveLabel } from './envivo.js';
-import { tieneAcordes } from '../historial.js';
+import { tieneAcordes, vecesCantada, tonosPorVoz, haceCuanto } from '../historial.js';
 import { durTexto, leerDur } from '../duracion.js';
 import { videosDe, idYouTube } from '../videos.js';
 import { videosSheet } from './videos.js';
@@ -96,6 +96,14 @@ export function songView(app, id, ctx = {}) {
     if (/^https?:\/\//i.test(song.link || '') && !idYouTube(song.link)) bits.push(h('a', { class: 'cn-tag', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 14), 'Escuchar'));
     const nv = videosDe(song).length;
     if (nv || !ctx.setlist) bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Videos · ${nv}` : 'Agregar video'));
+    // La memoria de la canción a la vista: hace cuánto se cantó y en qué tono la canta cada voz.
+    if (!ctx.setlist) {
+      const veces = vecesCantada(store.setlists(), song.id);
+      if (veces.length) {
+        const voces = tonosPorVoz(store.setlists(), song.id).filter((v) => store.person(v.pid)).slice(0, 2).map((v) => `${store.person(v.pid).name.split(' ')[0]} en ${formatKey(v.key, s.notation)}`);
+        bits.push(h('button', { class: 'cn-tag cn-memoria', onclick: () => historiaSheet(app, song) }, icon('cal', 14), [`Cantada ${haceCuanto(veces[0].l.date)}`, ...voces].join(' · ')));
+      }
+    }
     info.append(...bits);
     if (!tieneAcordes(song) && song.sections.length) info.append(h('div', { class: 'cn-notebox cn-sinacordes cn-row between wrap' }, h('p', {}, 'Todavía no tiene acordes.'),
       h('button', { class: 'cn-btn sm', onclick: () => app.nav(`/song/${id}/edit/acordes`) }, icon('edit', 16), 'Poner acordes')));
