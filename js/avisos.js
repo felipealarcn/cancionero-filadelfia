@@ -15,16 +15,28 @@ export async function activos() {
   const reg = await navigator.serviceWorker.getRegistration();
   return !!(await reg?.pushManager.getSubscription());
 }
-/** Pide permiso y apunta este teléfono a nombre de una persona. Devuelve false si no se pudo. */
+/**
+ * Pide permiso y apunta este teléfono a nombre de una persona.
+ * Devuelve true, o por qué no: 'bloqueado', 'sinrespuesta', 'servidor', 'telefono' (con el nombre del error) o 'registro'.
+ */
 export async function activar(persona) {
-  if (await Notification.requestPermission() !== 'granted') return false;
+  const permiso = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (permiso !== 'granted') return permiso === 'denied' ? 'bloqueado' : 'sinrespuesta';
   const reg = await navigator.serviceWorker.ready;
   const k = await pedir(funcion, { headers: { apikey: NUBE.key } }, 20000, json);
-  if (!k.ok || !k.d?.publica) return false;
-  const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: aBytes(k.d.publica) }));
+  if (!k.ok || !k.d?.publica) return 'servidor';
+  let sub;
+  try { sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: aBytes(k.d.publica) })); } catch (e) { return `telefono ${e?.name || ''}`.trim(); }
   const j = sub.toJSON();
   const r = await rpc('push_suscribir', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_persona: persona });
-  return r.ok && r.d === true;
+  return r.ok && r.d === true ? true : 'registro';
+}
+/** Un aviso solo para este teléfono, mandado desde el servidor como los de verdad. {enviados} o {codigo}. */
+export async function probar() {
+  const reg = await navigator.serviceWorker.getRegistration(), sub = await reg?.pushManager.getSubscription();
+  if (!sub) return { codigo: 'falta' };
+  const r = await pedir(funcion, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: NUBE.key }, body: JSON.stringify({ tipo: 'prueba', endpoint: sub.endpoint }) }, 30000, json);
+  return r.ok ? r.d : { codigo: r.d?.codigo || 'error' };
 }
 export async function desactivar() {
   if (!soportados()) return;

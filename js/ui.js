@@ -65,7 +65,7 @@ export function toast(root, msg, accion) {
   const t = h('div', { class: 'cn-toast' + (accion ? ' accion' : ''), role: 'status' }, msg, accion ? h('button', { onclick: () => { t.remove(); accion.fn(); } }, accion.texto) : null);
   root.append(t);
   requestAnimationFrame(() => t.classList.add('in'));
-  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, accion ? 7000 : 2600);
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, accion ? 7000 : Math.min(8000, Math.max(2600, String(msg).length * 75)));
 }
 
 /** Borra, vuelve a la lista y deja unos segundos para arrepentirse. */

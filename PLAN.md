@@ -628,3 +628,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 13.8)
 - Ayuda sobre el calendario.
+
+## 28/12/2026 (versión 13.9)
+- Al activar los avisos llega uno de prueba, y hay un botón para mandarlo cuando se quiera.
+- Si no se activan, una ventana explica por qué y qué hacer. El globo de mensajes dura según el texto y ya no se aprieta.

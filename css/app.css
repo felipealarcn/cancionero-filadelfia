@@ -926,3 +926,8 @@ button.cn-novedad { cursor: pointer; }
 @media (orientation: landscape) and (max-height: 500px) { .cn-app { --barra: 58px; } .cn-app .cn-tabbar { bottom: 6px; padding: 2px; } .cn-app .cn-tabbar a { min-height: 42px; } }
 
 .cn-app a.cn-rowbtn { color: var(--text); text-decoration: none; }
+
+/* El globo de avisos: ancho completo cuando el texto es largo, sin apretarse en el centro. */
+.cn-app .cn-toast:not(.accion) { width: max-content; max-width: min(480px, calc(100% - 32px)); border-radius: 18px; text-align: center; line-height: 1.4; }
+.cn-pasos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+.cn-avisos { display: flex; flex-direction: column; } .cn-avisos [hidden] { display: none; }

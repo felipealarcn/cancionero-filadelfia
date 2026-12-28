@@ -37,6 +37,28 @@ Deno.serve(async (req: Request) => {
     if (req.method === 'GET') return di(200, { publica: (await llaves()).publica });
     if (req.method !== 'POST') return di(405, { codigo: 'no' });
 
+    const d = await req.json();
+    // La prueba es solo para el mismo teléfono que la pide: hay que conocer su dirección secreta y el texto es fijo.
+    if (d?.tipo === 'prueba') {
+      const endpoint = String(d.endpoint ?? '');
+      if (!endpoint || endpoint.length > 1000) return di(400, { codigo: 'datos' });
+      const [s] = await rest(`cancionero_push?select=endpoint,p256dh,auth&endpoint=eq.${encodeURIComponent(endpoint)}`);
+      if (!s) return di(404, { codigo: 'falta' });
+      const huella = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)))].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+      const [antes] = await rest(`cancionero_avisos?select=enviado&servicio=eq.p-${huella}&tipo=eq.prueba`);
+      if (antes && Date.now() - Date.parse(antes.enviado) < 30000) return di(429, { codigo: 'espera' });
+      await rest('cancionero_avisos?on_conflict=servicio,tipo', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ servicio: `p-${huella}`, tipo: 'prueba', enviado: new Date().toISOString() }) });
+      const k = await llaves();
+      webpush.setVapidDetails('https://iglesia-filadelfia.github.io/cancionero-filadelfia/', k.publica, k.privada.k);
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ titulo: 'Aviso de prueba', texto: 'Listo: los avisos te llegan a este teléfono.', ruta: '#/yo' }), { TTL: 300 });
+      } catch (e: any) {
+        console.error(`prueba ${e?.statusCode} ${e?.body ?? e?.message ?? ''}`);
+        return di(502, { codigo: 'rechazado' });
+      }
+      return di(200, { enviados: 1 });
+    }
+
     // Quién lo pide: tiene que ser un líder con su sesión.
     const u = await fetch(`${base}/auth/v1/user`, { headers: { apikey: clave, Authorization: req.headers.get('authorization') ?? '' } });
     if (!u.ok) return di(401, { codigo: 'sesion' });
@@ -44,7 +66,6 @@ Deno.serve(async (req: Request) => {
     const [c] = await rest(`cancionero_cuentas?select=aprobada,lider,area&usuario=eq.${encodeURIComponent(usuario)}`);
     if (!c?.aprobada || !(c.lider || c.area)) return di(403, { codigo: 'no' });
 
-    const d = await req.json();
     const tipo = ['servicio', 'sonido', 'programa'].includes(d?.tipo) ? String(d.tipo) : '';
     const id = String(d?.servicio ?? '');
     if (!tipo || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return di(400, { codigo: 'datos' });
