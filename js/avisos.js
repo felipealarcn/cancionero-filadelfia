@@ -27,6 +27,7 @@ export async function activar(persona) {
   return r.ok && r.d === true;
 }
 export async function desactivar() {
+  if (!soportados()) return;
   const reg = await navigator.serviceWorker.getRegistration(), sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
   await rpc('push_quitar', { p_endpoint: sub.endpoint }).catch(() => {});

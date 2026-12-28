@@ -1,4 +1,5 @@
 // Quién usa este teléfono, las fichas del equipo y los turnos de cada uno. Para esto no hace falta cuenta; la cuenta es para los números (ver cuenta.js).
+import { desactivar } from '../avisos.js';
 import { verPendiente } from './library.js';
 import { filaAvisos } from './avisos.js';
 import { AREAS, cargoDe } from '../cuenta.js';
@@ -193,7 +194,7 @@ export function personaView(app, id) {
         hechos.length > 5 && !todos ? h('button', { class: 'cn-btn cn-texto', onclick: () => { todos = true; draw(); } }, `Ver los ${hechos.length}`) : null]
         : h('p', { class: 'cn-muted' }, `Aquí queda cada culto en que ${soyYo ? 'sirvas' : 'sirva'}.`),
       soyYo && app.cuenta ? (cuentaUI ||= cuentaBox(app, sellar)) : null,
-      soyYo ? h('div', { class: 'cn-list cn-finficha' }, h('button', { class: 'cn-rowbtn', onclick: async () => { if (!(await app.confirm({ title: 'No soy yo', text: 'Este teléfono dejará de estar a tu nombre. Tu ficha y tus turnos siguen en el equipo.', ok: 'Salir' }))) return; app.cuenta?.salir(); store.setSetting('yo', ''); app.nav('/yo'); app.recargar(); } }, h('b', {}, `No soy ${p.name.split(' ')[0]}`))) : null,
+      soyYo ? h('div', { class: 'cn-list cn-finficha' }, h('button', { class: 'cn-rowbtn', onclick: async () => { if (!(await app.confirm({ title: 'No soy yo', text: 'Este teléfono dejará de estar a tu nombre. Tu ficha y tus turnos siguen en el equipo.', ok: 'Salir' }))) return; desactivar().catch(() => {}); app.cuenta?.salir(); store.setSetting('yo', ''); app.nav('/yo'); app.recargar(); } }, h('b', {}, `No soy ${p.name.split(' ')[0]}`))) : null,
     ].flat().filter(Boolean));
   }
   /** Qué dirige cada voz y en qué tono: sale de los servicios. */

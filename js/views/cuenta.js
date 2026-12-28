@@ -1,4 +1,5 @@
 // Crear la cuenta, entrar, el número propio y aceptar a los demás.
+import { desactivar } from '../avisos.js';
 import { h, icon, sheet, field, toggle } from '../ui.js';
 import { telWhatsApp } from '../telefono.js';
 import { textoDeError, AREAS, cargoDe } from '../cuenta.js';
@@ -82,7 +83,7 @@ export function cuentaBox(app, alSaber = () => {}) {
         cargoDe(m) ? fila('users', 'Cuentas del equipo', m.lider ? 'Aceptar, nombrar líderes y borrar' : 'Aceptar cuentas nuevas', () => equipoSheet(app, m.lider)) : null,
         fila('gear', 'Cambiar contraseña', '', () => claveSheet(app))),
       h('div', { class: 'cn-grupo' },
-        fila('back', 'Cerrar sesión', '', () => { cuenta.salir(); app.piden = null; sin(); }),
+        fila('back', 'Cerrar sesión', '', () => { desactivar().catch(() => {}); cuenta.salir(); app.piden = null; sin(); }),
         fila('trash', 'Eliminar mi cuenta', m?.lider ? 'Eres el líder: nadie más podría aceptar cuentas' : '', async () => {
           if (!(await app.confirm({ title: 'Eliminar mi cuenta', text: `Se borran tu correo, tu contraseña y tu número. Tu ficha y tus turnos siguen en el equipo.${m?.lider ? ' Eres el líder: el equipo quedará sin nadie que acepte cuentas.' : ''}`, ok: 'Eliminar', danger: true }))) return;
           try { await cuenta.borrar(); app.toast('Cuenta eliminada'); sin(); } catch (e) { app.toast(textoDeError(e)); }

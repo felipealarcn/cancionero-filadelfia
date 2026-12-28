@@ -48,6 +48,7 @@ export function botonAvisar(app, servicio, tipo) {
       b.disabled = true;
       try {
         await app.sync?.now();
+        if (app.store.pending().some((x) => x.id === servicio)) { app.toast(MENSAJES.falta); b.disabled = false; return; }
         const r = await avisar(await app.cuenta.token(), servicio, tipo);
         app.toast(r.codigo ? MENSAJES[r.codigo] || 'No se pudo avisar' : r.enviados ? `Aviso enviado a ${r.enviados === 1 ? '1 teléfono' : `${r.enviados} teléfonos`}` : 'Nadie de la lista ha activado los avisos todavía');
       } catch { app.toast('No se pudo avisar. Revisa la señal'); }

@@ -554,3 +554,9 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - En el equipo de un servicio se ve quién marcó que no puede ese día.
 - Los «Pendientes» abren Canciones con el filtro puesto.
 - La hoja para grabar una guía queda por delante de la de la canción.
+
+## 28/12/2026 (versión 11.8)
+- Al cerrar sesión o vaciar el teléfono se apagan sus avisos.
+- «Duplicar servicio» no copia la distribución del sonido.
+- No se avisa si el servicio todavía no termina de subir.
+- Los avisos de la portada van al ancho de la tarjeta.
