@@ -110,7 +110,8 @@ export function crearView(app) {
         campo('clave', 'Contraseña', { type: ver ? 'text' : 'password', 'data-clave': '', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', autocomplete: 'new-password', maxlength: 72 }, 'Al menos 8. La app no puede mandarte otra por correo.'),
         toggle('Ver la contraseña', ver, (v) => { ver = v; page.querySelector('[data-clave]').type = v ? 'text' : 'password'; }),
         campo('numero', 'Tu WhatsApp', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '9 1234 5678' }, 'Solo lo usan las cuentas aceptadas del equipo.'),
-        btn, h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); final(false); } }, 'Guardar mi perfil sin cuenta')));
+        btn, h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); app.reemplazar('/ingresar'); } }, 'Ya tengo cuenta: entrar'),
+        h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); final(false); } }, 'Guardar mi perfil sin cuenta')));
     }
   }
   pintar();
