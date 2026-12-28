@@ -569,3 +569,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 12.1)
 - Las guías de voz se graban en AAC (MP4) cuando el teléfono puede, para que suenen en todos.
+
+## 28/12/2026 (versión 12.2)
+- Tildes: si otro teléfono cambia la canción con la hoja abierta, corregir ya no pisa ese cambio.
