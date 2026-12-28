@@ -52,7 +52,9 @@ export function agregarAudioSheet(app, song, { parteId = 'soprano', alCambiar = 
     catch { app.toast('Falta el permiso del micrófono. También puedes subir una grabación'); return; }
     if (cerrada) { soltar(); return; }
     app.metro?.stop?.(); app.pad?.stop?.();
-    const trozos = []; grabadora = new MediaRecorder(flujo, { audioBitsPerSecond: 64000 });
+    // En AAC cuando se pueda: es lo que reproducen todos los teléfonos (un WebM de Android no suena en algunos iPhone).
+    const aac = 'audio/mp4;codecs=mp4a.40.2';
+    const trozos = []; grabadora = new MediaRecorder(flujo, { audioBitsPerSecond: 64000, ...(MediaRecorder.isTypeSupported?.(aac) && { mimeType: aac }) });
     grabadora.ondataavailable = (e) => { if (e.data.size) trozos.push(e.data); };
     grabadora.onstop = () => { soltar(); boton.replaceChildren(icon('mic', 18), 'Grabar de nuevo'); if (!cerrada) poner(new Blob(trozos, { type: grabadora.mimeType })); };
     grabadora.start();
