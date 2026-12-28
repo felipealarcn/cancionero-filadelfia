@@ -11,7 +11,7 @@ export const llaveDatos = (e) => (e === CASA ? 'cancionero.v1' : `cancionero.v1.
 /** Los espacios de la cuenta, como los devolvió la base: [{espacio, nombre, aprobada, activo}]. */
 export const lista = () => { try { const l = JSON.parse(leer(LISTA)); return Array.isArray(l) ? l.filter((x) => idValido(x?.espacio)) : []; } catch { return []; } };
 export const guardarLista = (l) => poner(LISTA, l?.length ? JSON.stringify(l) : null);
-export const nombreDe = (e) => lista().find((x) => x.espacio === e)?.nombre || (e === CASA ? 'Filadelfia' : e.charAt(0).toUpperCase() + e.slice(1).replace(/-/g, ' '));
+export const nombreDe = (e) => lista().find((x) => x.espacio === e)?.nombre || abiertosGuardados().find((x) => x.id === e)?.nombre || (e === CASA ? 'Filadelfia' : e.charAt(0).toUpperCase() + e.slice(1).replace(/-/g, ' '));
 /** La base dijo que este teléfono no puede ver el espacio (se recuerda aunque no haya señal). */
 export const sinAcceso = (e) => leer(CERRADO + e) === '1';
 export const marcarAcceso = (e, puede) => poner(CERRADO + e, puede ? null : '1');

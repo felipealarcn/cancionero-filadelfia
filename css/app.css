@@ -977,10 +977,5 @@ button.cn-novedad { cursor: pointer; }
 .cn-elige input { width: 20px; height: 20px; flex: none; }
 .cn-elige small { display: block; }
 
-.cn-gruposel { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; margin: 6px 0 14px; }
-.cn-gruposel > b { text-align: center; }
-.cn-gruposel button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 18px; border-radius: 18px; border: 2px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; }
-.cn-gruposel button.on { border-color: var(--brand); background: var(--soft); }
-.cn-gruposel button b, .cn-gruposel button small { display: block; }
-.cn-gruposel button small { color: var(--muted); font-size: 14px; }
-.cn-gruposel button svg { flex: none; }
+.cn-otrogrupo { display: inline-flex; align-items: center; justify-content: center; gap: 4px; align-self: center; margin-top: 4px; }
+.cn-hola.otro .cn-btn.primary { background: var(--terra); border-color: var(--terra); color: #fff; }

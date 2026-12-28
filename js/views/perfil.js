@@ -52,19 +52,24 @@ export function bienvenidaView(app) {
     if (ruta === '/') yaSaludado(elegido);
     irA(app, elegido, ruta);
   }
+  /** Cada grupo se presenta a su manera: el de la iglesia como siempre, los otros como actividad aparte. */
+  function presentacion() {
+    const x = grupos().find((g) => g.id === elegido);
+    if (elegido === CASA) return { titulo: 'Ministerio de Alabanza', sub: 'Iglesia Bautista Filadelfia · La Florida', puntos: [['cal', 'Tus cultos', 'Cuándo sirves, qué cantas y quién va.'], ['music', 'Lo mismo para todos', 'Tonos, letras y partituras iguales en cada teléfono.'], ['users', 'Tu equipo', 'Cada uno con su nombre y su foto.']] };
+    return { titulo: x?.nombre || nombreDe(elegido), sub: 'Equipo de alabanza · Jóvenes de distintas iglesias', puntos: [['cal', 'Cada momento', 'Cuándo te toca, qué se canta y quién va.'], ['music', 'Todos en el mismo tono', 'Las canciones de esta actividad, iguales en cada teléfono.'], ['users', 'Un solo equipo', 'Aunque vengamos de iglesias distintas.']] };
+  }
   function pintar() {
-    const l = grupos();
-    page.replaceChildren(...[
-      logo(), h('h1', {}, 'Ministerio de Alabanza'), h('p', { class: 'cn-muted' }, 'Iglesia Bautista Filadelfia · La Florida'),
-      l.length > 1
-        ? h('div', { class: 'cn-gruposel', role: 'group', 'aria-label': 'Elige tu grupo' }, h('b', {}, '¿A qué grupo entras?'),
-          l.map((x) => h('button', { type: 'button', class: x.id === elegido ? 'on' : '', 'aria-pressed': String(x.id === elegido), onclick: () => { elegido = x.id; pintar(); } },
-            h('span', {}, h('b', {}, x.nombre), h('small', {}, x.id === CASA ? 'El ministerio de la iglesia' : 'Grupo aparte, con sus canciones y su equipo')), x.id === elegido ? icon('check', 20) : null)))
-        : h('ul', {}, punto('cal', 'Tus cultos', 'Cuándo sirves, qué cantas y quién va.'), punto('music', 'Lo mismo para todos', 'Tonos, letras y partituras iguales en cada teléfono.'), punto('users', 'Tu equipo', 'Cada uno con su nombre y su foto.')),
+    const { titulo, sub, puntos } = presentacion();
+    const otros = grupos().filter((g) => g.id !== elegido);
+    page.classList.toggle('otro', elegido !== CASA);
+    page.replaceChildren(
+      logo(), h('h1', {}, titulo), h('p', { class: 'cn-muted' }, sub), h('ul', {}, puntos.map((p) => punto(...p))),
       h('div', { class: 'cn-stack' },
         h('button', { class: 'cn-btn primary', onclick: () => ir('/crear') }, 'Crear mi cuenta'),
-        cuenta ? h('button', { class: 'cn-btn', onclick: () => ir('/ingresar') }, 'Ya tengo cuenta') : null,
-        publico() ? h('button', { class: 'cn-btn cn-texto', onclick: () => ir('/') }, 'Mirar sin cuenta') : null)].filter(Boolean));
+        ...[cuenta ? h('button', { class: 'cn-btn', onclick: () => ir('/ingresar') }, 'Ya tengo cuenta') : null,
+          publico() ? h('button', { class: 'cn-btn cn-texto', onclick: () => ir('/') }, 'Mirar sin cuenta') : null,
+          ...otros.map((g) => h('button', { class: 'cn-btn cn-texto cn-otrogrupo', onclick: () => { elegido = g.id; pintar(); page.parentElement?.scrollTo(0, 0); } },
+            g.id === CASA ? 'Volver al ministerio de Filadelfia' : `Ir al ${g.nombre}`, icon('chevR', 16)))].filter(Boolean)));
   }
   pintar();
   cuenta?.abiertos?.().then((l) => { abiertos = l; guardarAbiertos(l); if (page.isConnected) pintar(); }, () => {});

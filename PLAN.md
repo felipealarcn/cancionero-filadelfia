@@ -652,3 +652,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 15.1)
 - El grupo (Filadelfia o Campamento) se elige en la primera pantalla, antes de crear la cuenta o entrar. Con cuenta, se pide entrar a otro desde «Yo».
+
+## 28/12/2026 (versión 15.2)
+- La primera pantalla vuelve a ser la de antes; abajo un enlace cambia a «Campamento de Niños», con su propio título y textos (jóvenes de distintas iglesias), y otro para volver.
