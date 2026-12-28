@@ -1,4 +1,4 @@
-// Avisos al teléfono (Web Push). Solo dos: se abrió un servicio, o está la distribución del sonido.
+// Avisos al teléfono (Web Push). Solo cosas del programa: se abrió un servicio, está el sonido, o lo que te toca en el culto.
 // Los manda un líder; el texto lo arma esta función con lo que hay en la base: nadie puede escribir un mensaje propio.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
     if (!c?.aprobada || !(c.lider || c.area)) return di(403, { codigo: 'no' });
 
     const d = await req.json();
-    const tipo = d?.tipo === 'sonido' ? 'sonido' : d?.tipo === 'servicio' ? 'servicio' : '';
+    const tipo = ['servicio', 'sonido', 'programa'].includes(d?.tipo) ? String(d.tipo) : '';
     const id = String(d?.servicio ?? '');
     if (!tipo || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return di(400, { codigo: 'datos' });
     const [fila] = await rest(`cancionero_items?select=data&tipo=eq.setlist&id=eq.${id}&deleted=eq.false`);
@@ -63,14 +63,20 @@ Deno.serve(async (req: Request) => {
     for (const x of Array.isArray(l.sonido) ? l.sonido : []) {
       if (x.pid) canales.set(x.pid, [`Tu canal: ${String(x.canal || '?').slice(0, 6)}`, String(x.que || '').slice(0, 40), LUGAR[x.lugar] ?? ''].filter(Boolean).join(' · '));
     }
+    const partes = new Map<string, string[]>();
+    for (const x of Array.isArray(l.programa) ? l.programa : []) {
+      if (x?.pid) partes.set(x.pid, [...(partes.get(x.pid) ?? []), String(x.que || '').slice(0, 60)]);
+    }
     const subs = await rest('cancionero_push?select=endpoint,p256dh,auth,persona&limit=600');
     let enviados = 0;
-    await Promise.all(subs.filter((s: any) => tipo === 'servicio' || canales.has(s.persona)).map(async (s: any) => {
+    await Promise.all(subs.filter((s: any) => tipo === 'servicio' || (tipo === 'sonido' ? canales : partes).has(s.persona)).map(async (s: any) => {
       const aviso = tipo === 'servicio'
         ? { titulo: `Se abrió: ${nombre}`, texto: `${fecha(l.date)}. Si puedes servir, anótate.` }
-        : { titulo: `Sonido del ${fecha(l.date)}`, texto: canales.get(s.persona) };
+        : tipo === 'sonido'
+          ? { titulo: `Sonido del ${fecha(l.date)}`, texto: canales.get(s.persona) }
+          : { titulo: `Culto del ${fecha(l.date)}`, texto: `Te toca: ${partes.get(s.persona)!.join(', ')}` };
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...aviso, ruta: tipo === 'sonido' ? `#/set/${id}/sonido` : `#/set/${id}` }), { TTL: 259200 });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...aviso, ruta: tipo === 'servicio' ? `#/set/${id}` : `#/set/${id}/${tipo}` }), { TTL: 259200 });
         enviados++;
       } catch (e: any) {
         if (e?.statusCode === 404 || e?.statusCode === 410) await rest(`cancionero_push?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE' });

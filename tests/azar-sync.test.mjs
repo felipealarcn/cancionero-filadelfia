@@ -43,6 +43,7 @@ function corrida(semilla, pasos = 60) {
   // Lo nuevo: distribución del sonido, guías de voz, tildes que se dejan así y disponibilidad.
   const audios = new Set(), sinAudio = new Set(), dejadas = new Set();
   ops.push(
+    (s) => { const l = uno(s.setlists()); if (!l) return; l.programa = [...(l.programa || []).slice(0, 4), { id: `m${++num}`, que: 'Oración', tras: n(3), pid: 'ana' }]; l.programaAt = Math.max(Date.now(), (l.programaAt || 0) + 1); s.saveSetlist(l); },
     (s) => { const l = uno(s.setlists()); if (!l) return; l.sonido = [...(l.sonido || []).slice(0, 4), { id: `x${++num}`, pid: 'ana', canal: String(num) }]; l.sonidoAt = Math.max(Date.now(), (l.sonidoAt || 0) + 1); s.saveSetlist(l); },
     (s) => { const c = s.song('s'); if (!c) return; const path = `a${++num}.m4a`; agregarAudio(c, { parte: 'soprano', path }); audios.add(path); s.saveSong(c); },
     (s) => { const c = s.song('s'), a = uno(audiosDe(c)); if (!a) return; quitarAudio(c, a.id); sinAudio.add(a.path); s.saveSong(c); },

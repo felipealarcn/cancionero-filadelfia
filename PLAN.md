@@ -594,3 +594,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 12.9)
 - Sincronización: si un teléfono borra algo y otro lo edita en el mismo instante, todos quedan iguales (antes el que borró quedaba distinto para siempre). Encontrado en la ronda 86.965 de la prueba al azar.
+
+## 28/12/2026 (versión 13.0)
+- Programa del culto dentro de cada servicio: momentos (bienvenida, lectura, ofrenda, prédica…) entre las canciones, con quién hace cada cosa. Se puede partir del orden habitual o copiar el anterior, compartir e imprimir.
+- Aviso al teléfono «lo que te toca» (función `avisar` actualizada).

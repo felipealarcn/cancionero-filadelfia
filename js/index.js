@@ -19,6 +19,7 @@ import { EnVivo, canalRealtime } from './envivo.js';
 import { textoImportado } from './views/import.js';
 import { ensayarView } from './views/videos.js';
 import { sonidoView } from './views/sonido.js';
+import { programaView } from './views/programa.js';
 import { entrarView, personaView, avatar } from './views/persona.js';
 import { bienvenidaView, crearView, ingresarView, perfilView } from './views/perfil.js';
 import { crearCuenta } from './cuenta.js';
@@ -133,6 +134,7 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'set' && seg[2] === 'play') { const l = store.setlist(seg[1]); view = l && l.items[+seg[3]] && store.song(l.items[+seg[3]].songId) ? songView(app, l.items[+seg[3]].songId, { setlist: l, index: +seg[3] }) : setlistView(app, seg[1]); }
     else if (seg[0] === 'set' && seg[2] === 'ensayar') view = ensayarView(app, seg[1]);
     else if (seg[0] === 'set' && seg[2] === 'sonido') view = sonidoView(app, seg[1]);
+    else if (seg[0] === 'set' && seg[2] === 'programa') view = programaView(app, seg[1]);
     else if (seg[0] === 'set') view = setlistView(app, seg[1]);
     else if (seg[0] === 'team') view = teamView(app);
     else if (seg[0] === 'disponibilidad') view = disponibilidadView(app);

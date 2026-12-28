@@ -6,6 +6,7 @@ import { delCulto, sinPartitura } from '../partituras.js';
 import { addScoreSheet } from './scores.js';
 import { botonAvisar } from './avisos.js';
 import { archivo } from '../freeshow.js';
+import { momentos, orden, quien, mios as miParte, copiarDe } from '../programa.js';
 import { nombreLugar } from '../sonido.js';
 import { puede, porDisponibilidad } from '../disponibilidad.js';
 import { AREAS } from '../cuenta.js';
@@ -276,6 +277,9 @@ export function setlistView(app, id) {
     }
     if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/ensayar`) }, icon('play'), h('div', {}, h('b', {}, 'Para ensayar'), h('small', { class: 'cn-wraptext' }, 'Los videos de estas canciones para voces, guitarra, bajo, batería y teclado')), icon('chevR', 18)));
 
+    const toca = miParte(l, store.settings().yo), armado = momentos(l).length;
+    page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/programa`) }, icon('texto'), h('div', {}, h('b', {}, 'Programa del culto'), h('small', { class: 'cn-wraptext' }, toca.length ? `Te toca: ${toca.map((m) => m.que).join(', ')}` : armado ? momentos(l).map((m) => m.que).join(' · ') : 'Bienvenida, lectura, ofrenda, prédica… y quién hace cada cosa')), icon('chevR', 18)));
+
     const mio = (l.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
     page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/sonido`) }, icon('live'), h('div', {}, h('b', {}, 'Púlpito y sonido'), h('small', { class: 'cn-wraptext' }, mio ? `Te toca el canal ${mio.canal || '?'} · ${nombreLugar(mio.lugar).toLowerCase()}` : l.sonido?.length ? `${l.sonido.length} conexiones armadas` : 'Dónde va cada uno y en qué canal se conecta')), icon('chevR', 18)));
 
@@ -407,7 +411,7 @@ export function setlistView(app, id) {
       row('print', 'Imprimir o guardar PDF', () => printSet(app, l)),
       l.items.length ? row('play', 'Archivo para las pantallas (FreeShow)', () => paraPantallas()) : null,
       l.date >= todayISO() ? row('cal', 'Agregar a mi calendario', () => alCalendario(app, l)) : null,
-      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; delete c.sonido; delete c.sonidoAt; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team = c.team.filter(convocado); c.team.forEach((t) => { t.status = 'pending'; delete t.listo; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); c.log = []; store.anotar(c, 'creado', 'copió el servicio'); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
+      row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; delete c.sonido; delete c.sonidoAt; if (c.programa) { c.programa = copiarDe(c); c.programaAt = Date.now(); } c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team = c.team.filter(convocado); c.team.forEach((t) => { t.status = 'pending'; delete t.listo; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); c.log = []; store.anotar(c, 'creado', 'copió el servicio'); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name || 'Servicio'}» para todo el equipo.`, ok: 'Eliminar', danger: true })) borrar(app, 'setlist', l.id, l.name || 'Servicio', '/sets'); }, true)) });
     function row(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   };
@@ -426,6 +430,7 @@ export function printSet(app, l) {
   const { store } = app; const n = store.settings().notation;
   document.querySelectorAll('.cn-print').forEach((x) => x.remove());
   const box = h('div', { class: 'cn-print' }, h('div', { class: 'cn-print-head' }, h('img', { src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, height: 34, alt: 'Ministerio de Alabanza' }), h('div', {}, h('h1', {}, l.name), h('p', {}, l.sola ? l.sub : [fmtDate(l.date), l.time, l.place].filter(Boolean).join(' · ')))));
+  if (!l.sola && momentos(l).length) box.append(h('ol', { class: 'cn-print-prog' }, orden(l).map((x) => h('li', {}, x.it ? `♪ ${store.song(x.it.songId)?.title || 'Sin título'}` : [x.m.que, quien(x.m, (pid) => store.person(pid)?.name), x.m.detalle].filter(Boolean).join(' · ')))));
   l.items.forEach((it) => {
     const s = store.song(it.songId); if (!s) return; const arr = resolveArr(s, it.arrId);
     const chart = buildChart(s, arr, { key: itemKey(s, it), capo: it.capo ?? arr.capo, notation: n, repeats: store.settings().repeats });

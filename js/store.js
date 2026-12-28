@@ -162,7 +162,8 @@ export function combinar(tipo, gana, otra) {
     }
     const log = juntarLog(gana.log, otra.log);
     const son = (otra.sonidoAt || 0) > (gana.sonidoAt || 0) ? otra : gana;
-    return { ...juntarDatos(tipo, gana, otra), ...juntarTurnos(gana, otra), ...(son.sonidoAt ? { sonido: son.sonido || [], sonidoAt: son.sonidoAt } : {}), ...(log.length ? { log } : {}), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
+    const prog = (otra.programaAt || 0) > (gana.programaAt || 0) ? otra : gana;
+    return { ...juntarDatos(tipo, gana, otra), ...juntarTurnos(gana, otra), ...(prog.programaAt ? { programa: prog.programa || [], programaAt: prog.programaAt } : {}), ...(son.sonidoAt ? { sonido: son.sonido || [], sonidoAt: son.sonidoAt } : {}), ...(log.length ? { log } : {}), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
   }
   return gana;
 }
@@ -172,7 +173,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log', 'antes', 'tildesNo', 'sonido', 'audios'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log', 'antes', 'tildesNo', 'sonido', 'programa', 'audios'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {
@@ -460,7 +461,7 @@ export class Store {
     const l = this.setlist(id);
     if (!l) return { kind: 'cancionero', v: DB_VERSION, songs: [], setlists: [], people: [] };
     const ids = new Set(l.items.map((i) => i.songId));
-    return { kind: 'cancionero', v: DB_VERSION, songs: this.db.songs.filter((s) => ids.has(s.id)).map((s) => ({ ...s, log: undefined })), setlists: [{ ...l, team: [], teamQuitados: undefined, sonido: undefined, sonidoAt: undefined, log: undefined }], people: [] };
+    return { kind: 'cancionero', v: DB_VERSION, songs: this.db.songs.filter((s) => ids.has(s.id)).map((s) => ({ ...s, log: undefined })), setlists: [{ ...l, team: [], teamQuitados: undefined, sonido: undefined, sonidoAt: undefined, programa: undefined, programaAt: undefined, log: undefined }], people: [] };
   }
   /** mode: 'merge' (conserva lo más nuevo) o 'replace'. Devuelve conteos. */
   importBundle(b, mode = 'merge') {

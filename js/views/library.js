@@ -2,6 +2,7 @@ import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
 import { delCulto } from '../partituras.js';
 import { nombreLugar } from '../sonido.js';
+import { mios as miParte } from '../programa.js';
 import { sugerencias } from '../tildes.js';
 import { avatar } from './persona.js';
 import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
@@ -114,6 +115,9 @@ export function libraryView(app) {
     const canal = (next.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
     if (canal) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/set/${next.id}/sonido`) }, icon('live', 18),
       h('span', {}, h('b', {}, `Tu canal: ${canal.canal || '?'}`), h('small', {}, [canal.que, nombreLugar(canal.lugar).toLowerCase()].filter(Boolean).join(' · '))), icon('chevR', 18)));
+    const toca = miParte(next, store.settings().yo);
+    if (toca.length) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/set/${next.id}/programa`) }, icon('texto', 18),
+      h('span', {}, h('b', {}, `Te toca: ${toca.map((m) => m.que).join(', ')}`), h('small', {}, 'En el programa del culto')), icon('chevR', 18)));
     // Me pueden haber convocado a otro más adelante: que no quede escondido.
     const yo = store.settings().yo, sinResponder = yo ? store.setlists().filter((l) => l.date >= t && l.id !== next.id && store.turno(l, yo)?.status === 'pending').length : 0;
     if (sinResponder) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/yo') }, icon('cal', 18), h('span', {}, h('b', {}, sinResponder === 1 ? 'Te falta responder 1 turno' : `Te faltan responder ${sinResponder} turnos`)), icon('chevR', 18)));

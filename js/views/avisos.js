@@ -4,11 +4,11 @@ import { cargoDe } from '../cuenta.js';
 import { soportados, faltaInstalar, activos, activar, desactivar, avisar } from '../avisos.js';
 
 export function filaAvisos(app) {
-  const sub = h('small', { class: 'cn-wraptext' }, 'Cuando se abra un servicio y cuando esté el sonido');
+  const sub = h('small', { class: 'cn-wraptext' }, 'Servicios nuevos, sonido y lo que te toca en el culto');
   const titulo = h('b', {}, 'Avisos en este teléfono');
   let prendidos = false;
   const fila = h('button', { class: 'cn-rowbtn', onclick: tocar }, icon('bell'), h('div', {}, titulo, sub));
-  const pintar = () => { titulo.textContent = prendidos ? 'Avisos activados' : 'Activar avisos en este teléfono'; sub.textContent = prendidos ? 'Toca para apagarlos' : 'Cuando se abra un servicio y cuando esté el sonido'; };
+  const pintar = () => { titulo.textContent = prendidos ? 'Avisos activados' : 'Activar avisos en este teléfono'; sub.textContent = prendidos ? 'Toca para apagarlos' : 'Servicios nuevos, sonido y lo que te toca en el culto'; };
   async function tocar() {
     if (!soportados()) { app.toast(faltaInstalar() ? 'Primero pon la app en tu pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde ahí' : 'Este navegador no permite avisos'); return; }
     if (fila.disabled) return; fila.disabled = true;
@@ -43,7 +43,7 @@ export function botonAvisar(app, servicio, tipo) {
   app.cargo.p.then((cargo) => {
     if (!cargo) return;
     const b = h('button', { class: 'cn-btn primary', onclick: async () => {
-      const s = tipo === 'sonido' ? { title: 'Avisar el sonido', text: 'Le llega a cada persona de la lista, con su canal y dónde se pone. Revisa que esté todo bien antes.' } : { title: 'Avisar que se abrió', text: 'Le llega a todos los que activaron los avisos, para que se anoten.' };
+      const s = tipo === 'programa' ? { title: 'Avisar lo que toca', text: 'Le llega a cada persona que tiene algo en el programa, con lo que le toca. Revisa que esté todo bien antes.' } : tipo === 'sonido' ? { title: 'Avisar el sonido', text: 'Le llega a cada persona de la lista, con su canal y dónde se pone. Revisa que esté todo bien antes.' } : { title: 'Avisar que se abrió', text: 'Le llega a todos los que activaron los avisos, para que se anoten.' };
       if (!(await app.confirm({ ...s, ok: 'Avisar' }))) return;
       b.disabled = true;
       try {
@@ -53,7 +53,7 @@ export function botonAvisar(app, servicio, tipo) {
         app.toast(r.codigo ? MENSAJES[r.codigo] || 'No se pudo avisar' : r.enviados ? `Aviso enviado a ${r.enviados === 1 ? '1 teléfono' : `${r.enviados} teléfonos`}` : 'Nadie de la lista ha activado los avisos todavía');
       } catch { app.toast('No se pudo avisar. Revisa la señal'); }
       b.disabled = false;
-    } }, icon('bell', 18), tipo === 'sonido' ? 'Avisar al equipo' : 'Avisar que se abrió');
+    } }, icon('bell', 18), tipo === 'sonido' ? 'Avisar al equipo' : tipo === 'programa' ? 'Avisar a quienes les toca' : 'Avisar que se abrió');
     hueco.append(b);
   });
   return hueco;
