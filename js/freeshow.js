@@ -2,7 +2,9 @@
 // Reglas de la iglesia: 2 líneas por diapositiva, letra grande y centrada, título en 2 líneas y asterisco al final de cada canción.
 import { lyricsOnly } from './chordpro.js';
 
-export const LARGO = 22; // más que esto no cabe cómodo en una línea a 170 px
+export const LARGO = 23; // más que esto se parte en dos líneas
+/** 170 px, y un poco menos solo si la línea es tan larga que no cabría a lo ancho (así no salta una palabra sola). */
+export const letraPx = (lineas) => Math.min(170, Math.floor((170 * 20) / Math.max(...lineas.map((x) => x.length))));
 
 /** Parte una línea larga en trozos parejos, de preferencia después de una coma. */
 export function partirLinea(linea, max = LARGO) {
@@ -47,7 +49,7 @@ export function proyecto(nombre, canciones, ahora = Date.now(), base = `alabanza
     const sumar = (d) => { const k = `${sid}-${orden.length}`; slides[k] = d; orden.push({ id: k }); };
     const titulo = (song.title || 'Sin título').toUpperCase();
     sumar(diapo('Título', [caja(partirLinea(titulo, Math.max(12, Math.ceil(titulo.length / 2) + 2)), 130, 'letter-spacing: 3px;')]));
-    for (const d of diapositivas(song, arr)) sumar(diapo(d.grupo, [caja(d.lineas, 170)]));
+    for (const d of diapositivas(song, arr)) sumar(diapo(d.grupo, [caja(d.lineas, letraPx(d.lineas))]));
     shows[sid] = {
       name: song.title || 'Sin título', category: 'presentation', settings: { activeLayout: 'default' },
       timestamps: { created: ahora, modified: ahora, used: null }, quickAccess: {}, meta: { title: song.title || '', artist: song.artist || '' },

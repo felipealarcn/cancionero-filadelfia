@@ -276,7 +276,6 @@ export function setlistView(app, id) {
     }
     if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/ensayar`) }, icon('play'), h('div', {}, h('b', {}, 'Para ensayar'), h('small', { class: 'cn-wraptext' }, 'Los videos de estas canciones para voces, guitarra, bajo, batería y teclado')), icon('chevR', 18)));
 
-    if (l.date >= todayISO() && app.cuenta?.sesion()) page.append(botonAvisar(app, l.id, 'servicio'));
     const mio = (l.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
     page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/sonido`) }, icon('live'), h('div', {}, h('b', {}, 'Púlpito y sonido'), h('small', { class: 'cn-wraptext' }, mio ? `Te toca el canal ${mio.canal || '?'} · ${nombreLugar(mio.lugar).toLowerCase()}` : l.sonido?.length ? `${l.sonido.length} conexiones armadas` : 'Dónde va cada uno y en qué canal se conecta')), icon('chevR', 18)));
 
@@ -295,6 +294,7 @@ export function setlistView(app, id) {
       h('small', { class: 'cn-muted' }, 'Cada uno puede confirmar desde su teléfono.')));
     const faltan = l.date >= todayISO() && l.team.length ? rolesQueFaltan(store.setlists(), l) : [];
     if (faltan.length) team.append(h('p', { class: 'cn-faltan' }, h('b', {}, 'Todavía falta: '), faltan.join(', ')));
+    if (l.date >= todayISO() && app.cuenta?.sesion()) team.append(botonAvisar(app, l.id, 'servicio'));
     page.append(team);
     const hechos = anotaciones(l);
     if (hechos.length) page.append(h('details', { class: 'cn-card cn-datos cn-actividad', open: actividad, ontoggle: (e) => { actividad = e.target.open; } },

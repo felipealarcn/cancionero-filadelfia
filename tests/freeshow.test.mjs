@@ -4,7 +4,7 @@ import { writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { partirLinea, diapositivas, proyecto, archivo, LARGO } from '../js/freeshow.js';
+import { letraPx, partirLinea, diapositivas, proyecto, archivo, LARGO } from '../js/freeshow.js';
 
 const song = { title: 'Ángeles cantando están', sections: [{ id: 'v', name: 'Verso', text: '[G]Ángeles cantando están tan dulcísima canción\n[C]las montañas su eco dan' }, { id: 'c', name: 'Coro', text: '[D]Gloria\n[G D]\n{c: suave}' }] };
 const arr = { order: [{ s: 'v' }, { s: 'c' }] };
@@ -29,3 +29,4 @@ test('el proyecto lleva las canciones en orden y el zip se abre', () => {
   assert.equal(data.project.name, 'Culto');
   execFileSync('unzip', ['-t', f]);
 });
+test('la letra solo se achica en las líneas largas', () => { assert.equal(letraPx(['Noche de paz']), 170); assert.equal(letraPx(['Ángeles cantando están']), 154); });

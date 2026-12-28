@@ -896,3 +896,4 @@ button.cn-novedad { cursor: pointer; }
 /* Guías de voz */
 .cn-audio { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .cn-audio audio { width: 100%; height: 40px; } .cn-audio small { color: var(--muted); }
 .cn-audio-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; } .cn-audio-fila > b { grid-column: 1 / -1; }
+.cn-hueco:empty { display: none; }
