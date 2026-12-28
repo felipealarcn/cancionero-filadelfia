@@ -22,3 +22,8 @@ test('ensayé vale mientras no agreguen canciones', () => {
   assert.equal(ensayo({ items: [...l.items, { songId: 'c' }] }, t), false);
   assert.equal(ensayo(l, {}), false);
 });
+
+test('el evento del calendario dice también lo que toca en el programa', () => {
+  const t = icsDeServicio({ id: 'x', date: '2027-01-03' }, { rol: 'Bajo', partes: ['Oración', 'Ofrenda'] }).replace(/\r\n /g, '');
+  assert.match(t, /En el programa: Oración\\, Ofrenda/);
+});

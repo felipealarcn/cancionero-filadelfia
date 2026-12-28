@@ -611,3 +611,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 13.3)
 - Al elegir quién hace un momento se ve cuándo lo hizo por última vez y si no puede ese día.
 - El día del culto, en el inicio, «Ver el programa de hoy».
+
+## 28/12/2026 (versión 13.4)
+- El evento que se guarda en el calendario dice también lo que te toca en el programa.

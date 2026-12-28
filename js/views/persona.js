@@ -43,7 +43,7 @@ export function elegirRoles(roles, onChange) {
 export function alCalendario(app, l) {
   const yo = app.store.yo(), t = yo && app.store.turno(l, yo.id);
   download(`${(l.name || 'servicio').replace(/[^\p{L}\p{N}]+/gu, '-')}-${l.date}.ics`,
-    icsDeServicio(l, { rol: t?.role, canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' }), 'text/calendar');
+    icsDeServicio(l, { rol: t?.role, partes: miParte(l, yo?.id).map((m) => m.que), canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' }), 'text/calendar');
 }
 
 /** La ficha que ya tiene ese nombre, para no crear dos de la misma persona. */

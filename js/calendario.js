@@ -9,7 +9,7 @@ const partir = (l) => {
   return [...out, actual].join('\r\n');
 };
 
-export function icsDeServicio(l, { rol = '', canciones = [], enlace = '', ahora = new Date() } = {}) {
+export function icsDeServicio(l, { rol = '', partes = [], canciones = [], enlace = '', ahora = new Date() } = {}) {
   const [y, m, d] = l.date.split('-').map(Number), hora = /^(\d{1,2}):(\d{2})/.exec(l.time || '');
   let cuando;
   if (hora) {
@@ -20,7 +20,7 @@ export function icsDeServicio(l, { rol = '', canciones = [], enlace = '', ahora 
     cuando = [`DTSTART;VALUE=DATE:${y}${dos(m)}${dos(d)}`, `DTEND;VALUE=DATE:${fin.getFullYear()}${dos(fin.getMonth() + 1)}${dos(fin.getDate())}`];
   }
   const titulo = [l.name || 'Servicio', rol].filter(Boolean).join(' · ');
-  const nota = [rol && `Te toca: ${rol}`, canciones.length && `Canciones:\n${canciones.map((c, i) => `${i + 1}. ${c}`).join('\n')}`, l.notes, enlace].filter(Boolean).join('\n\n');
+  const nota = [rol && `Te toca: ${rol}`, partes.length && `En el programa: ${partes.join(', ')}`, canciones.length && `Canciones:\n${canciones.map((c, i) => `${i + 1}. ${c}`).join('\n')}`, l.notes, enlace].filter(Boolean).join('\n\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Filadelfia//Alabanza//ES', 'BEGIN:VEVENT', `UID:${l.id}@alabanza-filadelfia`,
     `DTSTAMP:${ahora.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')}`, ...cuando, `SUMMARY:${esc(titulo)}`, l.place && `LOCATION:${esc(l.place)}`, nota && `DESCRIPTION:${esc(nota)}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(titulo)}`, 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).map(partir).join('\r\n') + '\r\n';
