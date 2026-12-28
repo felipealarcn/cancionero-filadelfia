@@ -18,6 +18,7 @@ import { videosDe, idYouTube } from '../videos.js';
 import { videosSheet } from './videos.js';
 import { historiaSheet } from './historia.js';
 import { corto } from '../roles.js';
+import { localISO } from '../dates.js';
 import { anotaciones, cuando } from '../memoria.js';
 import { nombreDe, frase } from './novedades.js';
 import { avatar } from './persona.js';
@@ -36,16 +37,18 @@ export function songView(app, id, ctx = {}) {
   const deTodos = () => item?.key || prox()?.item.key || arr.key || song.key;
   const mismo = (a, b) => keyInfo(a)?.semi === keyInfo(b)?.semi;
   let key = deTodos();
+  // Un culto que ya pasó es historia: probar otro tono ahí no la reescribe.
+  const pasado = !!item && !!ctx.setlist.date && ctx.setlist.date < localISO();
   // La cejilla es de cada guitarrista: en un servicio se recuerda solo en este teléfono.
   let capo = (item && S.cejillas?.[item.id]) ?? item?.capo ?? arr.capo ?? 0;
   const setCapo = (n) => { capo = Math.min(11, Math.max(0, n)); if (item) store.setSetting('cejillas', { ...S.cejillas, [item.id]: capo }); draw(); };
   let antes = null, antesHasta = 0; // a qué volver con «Deshacer» aunque se toquen varios tonos seguidos
   const setKey = (k) => {
     if (mismo(k, key)) { key = k; draw(); return; }
-    if (app.sync && !store.settings().yo && !follows()) { app.toast('Antes dinos quién eres: así queda quién cambió el tono'); app.nav('/entrar'); return; }
+    if (app.sync && !store.settings().yo && !follows() && !pasado) { app.toast('Antes dinos quién eres: así queda quién cambió el tono'); app.nav('/entrar'); return; }
     const desde = Date.now() < antesHasta ? antes : deTodos();
     key = k;
-    if (!follows()) {
+    if (!follows() && !pasado) {
       const sabia = knowsKey(song);
       antes = desde; antesHasta = Date.now() + 7000;
       guardarTono();
@@ -257,7 +260,7 @@ export function songView(app, id, ctx = {}) {
         grid, capoRow,
         h('div', {}, h('b', {}, `Escala de ${formatKey(key, s.notation)}`), h('p', { class: 'cn-muted' }, scaleNotes(key, s.notation).join(' · ')), scale),
         quienPuso() ? h('p', { class: 'cn-muted' }, quienPuso()) : null,
-        h('p', { class: 'cn-muted' }, follows() ? 'Estás siguiendo a quien dirige: este cambio es solo para ti.' : 'El tono se guarda para todo el equipo. La cejilla es solo tuya.'));
+        h('p', { class: 'cn-muted' }, follows() ? 'Estás siguiendo a quien dirige: este cambio es solo para ti.' : pasado ? 'Ese culto ya pasó: el cambio es solo para mirarlo aquí.' : 'El tono se guarda para todo el equipo. La cejilla es solo tuya.'));
     };
     render();
     sheet(root, { title: 'Tono y escala', content: body });
