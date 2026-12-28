@@ -11,7 +11,7 @@ const sinCanal = (r) => /proyecci|sonido|transmisi|c[aá]mara/i.test(r || '');
 
 /** Una primera propuesta a partir del equipo convocado: las voces adelante, los instrumentos atrás. */
 export function desdeEquipo(l, persona, convocado = () => true) {
-  const van = (l.team || []).filter(convocado).filter((t) => persona(t.pid) && !sinCanal(t.role));
+  const van = (l.team || []).filter(convocado).filter((t) => t.status !== 'no' && persona(t.pid) && !sinCanal(t.role));
   van.sort((a, b) => esVoz(b.role) - esVoz(a.role));
   const usados = { v: 0, i: 0 }, delante = ['dc', 'di', 'dd'], atras = ['ac', 'ai', 'ad'];
   return van.map((t, i) => {
@@ -23,6 +23,14 @@ export function desdeEquipo(l, persona, convocado = () => true) {
 /** El último servicio anterior (o cercano) que ya tiene su distribución. */
 export const anterior = (setlists, l) => setlists.filter((x) => x.id !== l.id && x.sonido?.length && x.date <= (l.date || '9999')).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 export const copiarDe = (otro) => otro.sonido.map((x) => ({ ...x, id: uid() }));
+
+/** Quienes tienen canal pero no van: avisaron que no en este servicio, o marcaron que no pueden ese día. */
+export function noVan(l, persona) {
+  return [...new Set((l.sonido || []).map((x) => x.pid).filter(Boolean))].filter((pid) => {
+    const t = (l.team || []).find((y) => y.pid === pid);
+    return t?.status === 'no' || (t?.status !== 'yes' && persona(pid)?.disp?.[l.date] === 'no');
+  });
+}
 
 const num = (c) => (/^\d+/.test(c || '') ? parseInt(c, 10) : 999);
 export const porCanal = (lista) => [...(lista || [])].sort((a, b) => num(a.canal) - num(b.canal) || String(a.canal).localeCompare(String(b.canal)));

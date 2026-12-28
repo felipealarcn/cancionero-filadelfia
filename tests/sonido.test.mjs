@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { desdeEquipo, porCanal, repetidos, anterior, texto } from '../js/sonido.js';
+import { desdeEquipo, porCanal, repetidos, anterior, texto, noVan } from '../js/sonido.js';
 import { combinar } from '../js/store.js';
 
 const l = { id: 'a', name: 'Culto', date: '2027-01-10', team: [{ pid: 'g', role: 'Guitarra' }, { pid: 's', role: 'Soprano' }, { pid: 'p', role: 'Proyección' }] };
@@ -22,4 +22,11 @@ test('entre dos teléfonos gana la distribución que se cambió al último', () 
   const r = combinar('setlist', { ...base, sonido: [{ canal: '1' }], sonidoAt: 1 }, { ...base, sonido: [{ canal: '9' }], sonidoAt: 2 });
   assert.equal(r.sonido[0].canal, '9'); assert.equal(r.sonidoAt, 2);
   assert.match(texto({ name: 'C', sonido: [{ canal: '1', que: 'Micrófono y cable', lugar: 'dc' }] }, () => 'Ana'), /Canal 1: Ana · Micrófono y cable · adelante al centro/);
+});
+
+test('quien avisó que no va no recibe canal, y se señala si ya lo tenía', () => {
+  const l = { date: '2027-01-03', team: [{ pid: 'a', role: 'Soprano', status: 'yes' }, { pid: 'b', role: 'Guitarra', status: 'no' }] };
+  const persona = (id) => ({ id, disp: id === 'c' ? { '2027-01-03': 'no' } : {} });
+  assert.deepEqual(desdeEquipo(l, persona).map((x) => x.pid), ['a']);
+  assert.deepEqual(noVan({ ...l, sonido: [{ pid: 'a' }, { pid: 'b' }, { pid: 'c' }] }, persona), ['b', 'c']);
 });

@@ -1,7 +1,7 @@
 // «Púlpito y sonido» de un servicio: el dibujo de dónde va cada uno y la lista por canal de la mesa.
 import { h, icon, iconBtn, sheet, field, compartir } from '../ui.js';
 import { uid } from '../chordpro.js';
-import { LUGARES, CONEXIONES, nombreLugar, desdeEquipo, anterior, copiarDe, porCanal, repetidos, texto } from '../sonido.js';
+import { LUGARES, CONEXIONES, nombreLugar, desdeEquipo, anterior, copiarDe, porCanal, repetidos, noVan, texto } from '../sonido.js';
 import { convocado } from '../historial.js';
 import { porNombre } from './persona.js';
 import { corto } from '../roles.js';
@@ -42,13 +42,14 @@ export function sonidoView(app, id) {
     const s = l(); if (!s) return;
     const lista = s.sonido || [], previo = anterior(store.setlists(), s), rep = repetidos(lista), yo = store.settings().yo;
     const mios = porCanal(lista).filter((x) => x.pid && x.pid === yo);
-    const vacio = !lista.length;
+    const vacio = !lista.length, faltan = noVan(s, (p) => store.person(p)).map((pid) => store.person(pid) && corto(store.person(pid), store.people())).filter(Boolean);
     page.replaceChildren(...[
       h('p', { class: 'cn-muted' }, vacio ? 'Todavía no está armado. Aquí queda dónde va cada uno y en qué canal de la mesa se conecta.' : 'Visto desde las bancas. Toca a alguien para cambiarlo.'),
       mios.length ? h('div', { class: 'cn-tuyo' }, ...mios.map((x) => h('div', {}, h('b', {}, `Tu canal: ${x.canal || '?'}`), h('small', {}, [x.que, x.detalle, nombreLugar(x.lugar).toLowerCase()].filter(Boolean).join(' · '))))) : null,
       vacio ? null : h('div', { class: 'cn-pulpito' }, LUGARES.map(([v, t]) => h('div', { class: 'cn-lugar' }, h('small', {}, t), porCanal(lista).filter((x) => x.lugar === v).map((x) => h('button', { class: 'cn-puesto' + (x.pid && x.pid === yo ? ' yo' : ''), onclick: () => editar(x) }, h('b', {}, x.canal || '?'), h('span', {}, quien(x) || x.detalle)))))),
       vacio ? null : h('small', { class: 'cn-bancas' }, 'Bancas'),
       rep.length ? h('p', { class: 'cn-faltan' }, `Ojo: el canal ${rep.join(' y el ')} está repetido.`) : null,
+      faltan.length ? h('p', { class: 'cn-faltan' }, `Ojo: ${faltan.join(', ')} ${faltan.length === 1 ? 'no va' : 'no van'} ese día.`) : null,
       vacio ? null : h('div', { class: 'cn-list' }, porCanal(lista).map((x) => h('button', { class: 'cn-rowbtn', onclick: () => editar(x) }, h('b', { class: 'cn-canal' }, x.canal || '?'), h('div', {}, h('b', {}, quien(x) || x.detalle || 'Sin nombre'), h('small', { class: 'cn-wraptext' }, [x.detalle, x.que, nombreLugar(x.lugar).toLowerCase()].filter(Boolean).join(' · '))), icon('chevR', 18)))),
       vacio && (s.team || []).length ? h('button', { class: 'cn-btn primary', onclick: () => guardar(desdeEquipo(s, (p) => store.person(p), convocado), 'armó la distribución del sonido') }, 'Armar con el equipo de este servicio') : null,
       vacio && previo ? h('button', { class: 'cn-btn', onclick: () => guardar(copiarDe(previo), 'copió la distribución del sonido') }, `Copiar la del ${fechaCorta(previo.date)}`) : null,
