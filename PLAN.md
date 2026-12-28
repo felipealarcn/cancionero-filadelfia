@@ -661,3 +661,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 15.4)
 - Portada del campamento: «Un solo equipo» (le dio cringe a Felipe) pasa a «El equipo · Quiénes sirven, con su nombre y su foto».
+
+## 28/12/2026 (versión 16.0)
+- Fuera de Filadelfia (campamento): sin «¿Qué domingos puedes?», todos en todos los servicios (sin confirmar ni quitar), un solo cargo «Líder de …» y el administrador no figura como líder.

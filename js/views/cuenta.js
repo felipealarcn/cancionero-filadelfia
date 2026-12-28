@@ -44,23 +44,23 @@ function numeroSheet(app, m, alGuardar) {
 /** Las cuentas del equipo. Solo el líder del ministerio nombra líderes y borra cuentas. */
 function equipoSheet(app, principal) {
   let jefe = false; // el administrador puede además nombrar líder de todo el espacio
-  const cargos = app.espacio === CASA ? AREAS : { ...AREAS, ministerio: `Líder de ${nombreDe(app.espacio)}` };
+  const casa = app.espacio === CASA, cargos = casa ? AREAS : { ministerio: `Líder de ${nombreDe(app.espacio)}` };
   const lista = h('div', { class: 'cn-list' }, h('p', { class: 'cn-muted' }, 'Cargando…'));
   const nombrar = (x) => h('select', { 'aria-label': `Cargo de ${x.nombre}`, onchange: async (e) => {
     const area = e.target.value;
     try { app.toast(await app.cuenta.nombrar(x.cuenta, area) ? (area ? `${x.nombre}: ${cargos[area]}` : `${x.nombre} quedó sin cargo`) : 'No se pudo'); app.lideres = null; }
     catch (err) { app.toast(textoDeError(err)); }
     traer();
-  } }, h('option', { value: '' }, 'Sin cargo'), [...(jefe ? ['ministerio'] : []), 'multimedia', 'musicos', 'voces'].map((a) => h('option', { value: a, selected: (x.lider ? 'ministerio' : x.area) === a }, cargos[a])));
+  } }, h('option', { value: '' }, 'Sin cargo'), [...(jefe ? ['ministerio'] : []), ...(casa ? ['multimedia', 'musicos', 'voces'] : [])].map((a) => h('option', { value: a, selected: (x.lider ? 'ministerio' : x.area) === a }, cargos[a])));
   async function traer() {
     try {
       const l = await app.cuenta.equipo();
       jefe = !!(await app.cuenta.soyAdmin?.().catch(() => false));
       const yo = (await app.cuenta.mia().catch(() => null))?.persona;
-      lista.replaceChildren(...[principal ? h('p', { class: 'cn-muted' }, 'Elige quién lidera multimedia (proyección y sonido), músicos y voces. Primero cada uno crea su cuenta y la aceptas.') : null,
+      lista.replaceChildren(...[principal ? h('p', { class: 'cn-muted' }, casa ? 'Elige quién lidera multimedia (proyección y sonido), músicos y voces. Primero cada uno crea su cuenta y la aceptas.' : `Elige quién lidera ${nombreDe(app.espacio)}. Primero cada uno crea su cuenta y la aceptas.`) : null,
         ...l.map((x) => h('div', { class: 'cn-cargo' },
           h('div', {}, h('b', {}, x.nombre), (x.lider && !jefe) || (x.area && !principal) ? h('small', { class: 'cn-muted' }, cargos[x.lider ? 'ministerio' : x.area]) : null),
-          (principal && !x.lider) || (jefe && x.persona !== yo) ? h('div', { class: 'cn-row' }, nombrar(x), h('button', { class: 'cn-btn sm danger', onclick: async (e) => {
+          (principal && !x.lider) || (jefe && x.persona !== yo) ? h('div', { class: 'cn-row' }, casa || jefe ? nombrar(x) : null, h('button', { class: 'cn-btn sm danger', onclick: async (e) => {
             if (!(await app.confirm({ title: `Borrar la cuenta de ${x.nombre}`, text: 'Se borran su correo, su contraseña y su número. Su ficha y sus turnos siguen. Puede crear la cuenta otra vez.', ok: 'Borrar', danger: true }))) return;
             esperar(app, e.target, '…', async () => { app.toast(await app.cuenta.quitar(x.cuenta) ? 'Cuenta borrada' : 'No se pudo borrar'); traer(); });
           } }, 'Borrar')) : null))].filter(Boolean));
@@ -89,7 +89,7 @@ export function cuentaBox(app, alSaber = () => {}) {
       h('div', { class: 'cn-grupo' },
         fila('user', 'Correo', cuenta.sesion()?.correo, null),
         fila('users', 'WhatsApp', m?.numero && m.persona === store.settings().yo ? bonito(m.numero) : 'Falta: tócalo para agregarlo', () => numeroSheet(app, m, () => traer())),
-        cargoDe(m) ? fila('users', 'Cuentas del equipo', m.lider ? 'Aceptar, nombrar líderes y borrar' : 'Aceptar cuentas nuevas', () => equipoSheet(app, m.lider)) : null,
+        cargoDe(m) || admin ? fila('users', 'Cuentas del equipo', m?.lider || admin ? 'Aceptar, nombrar líderes y borrar' : 'Aceptar cuentas nuevas', () => equipoSheet(app, !!m?.lider || admin)) : null,
         fila('gear', 'Cambiar contraseña', '', () => claveSheet(app))),
       h('div', { class: 'cn-grupo' },
         fila('back', 'Cerrar sesión', '', () => { desactivar().catch(() => {}); cuenta.salir(); app.alSalir?.(); sin(); }),
@@ -109,7 +109,7 @@ export function cuentaBox(app, alSaber = () => {}) {
       const m = await cuenta.mia(); admin = !!(await cuenta.soyAdmin?.().catch(() => false));
       const tengo = new Set([...misEspacios().map((x) => x.espacio), app.espacio]);
       otros = m ? ((await cuenta.abiertos?.().catch(() => [])) || []).filter((x) => !tengo.has(x.id)) : [];
-      pintar(m, cargoDe(m) ? await cuenta.porAceptar() : []);
+      pintar(m, cargoDe(m) || admin ? await cuenta.porAceptar() : []);
     }
     catch (e) {
       if (!cuenta.sesion()) { sin(); return; }

@@ -44,6 +44,7 @@ export function mountCancionero(container, opts = {}) {
     try { localStorage.setItem(llaveDatos(espacio), JSON.stringify({ v: 1, songs: [], settings: { ...ajustes, bienvenida: true }, sync: { cursor: 0, sent: {}, v: 3 } })); } catch {}
   }
   const store = new Store(opts.storage || new LocalStorageAdapter(opts.storageKey || llaveDatos(espacio)));
+  store.todos = espacio !== CASA;
   const root = h('div', { class: 'cn-app' });
   const main = h('div', { class: 'cn-main' });
   const tabs = h('nav', { class: 'cn-tabbar', 'aria-label': 'Secciones' });

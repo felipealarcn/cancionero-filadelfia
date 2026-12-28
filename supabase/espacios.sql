@@ -249,8 +249,10 @@ create or replace function public.numeros_servicio(p_servicio text) returns json
   select coalesce(jsonb_object_agg(c.persona, c.numero), '{}'::jsonb)
   from public.cancionero_cuentas c
   where c.aprobada and exists (
-    select 1 from public.cancionero_items i, jsonb_array_elements(case when jsonb_typeof(i.data->'team') = 'array' then i.data->'team' else '[]'::jsonb end) t
-    where i.tipo = 'setlist' and i.id = p_servicio and i.espacio = c.espacio and public.cancionero_aceptada(i.espacio) and not i.deleted and t->>'pid' = c.persona
+    select 1 from public.cancionero_items i
+    where i.tipo = 'setlist' and i.id = p_servicio and i.espacio = c.espacio and public.cancionero_aceptada(i.espacio) and not i.deleted
+      -- fuera de Filadelfia todos están en todos los servicios; en Filadelfia, los convocados
+      and (i.espacio <> 'filadelfia' or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(i.data->'team') = 'array' then i.data->'team' else '[]'::jsonb end) t where t->>'pid' = c.persona))
       and i.data->>'date' >= to_char(now() at time zone 'America/Santiago' - interval '1 day', 'YYYY-MM-DD'));
 $$;
 create or replace function public.push_suscribir(p_endpoint text, p_p256dh text, p_auth text, p_persona text) returns boolean language plpgsql security definer set search_path = '' as $$
@@ -291,7 +293,7 @@ begin
     v_id := gen_random_uuid()::text;
     insert into public.cancionero_items (tipo, id, data, updated_at, deleted, seq, espacio)
       values ('person', v_id, (v.data - 'disp') || jsonb_build_object('id', v_id), (extract(epoch from now()) * 1000)::bigint, false, nextval('public.cancionero_seq'), p_espacio);
-    insert into public.cancionero_cuentas (usuario, persona, numero, aprobada, lider, espacio) values (v.usuario, v_id, v.numero, true, true, p_espacio);
+    insert into public.cancionero_cuentas (usuario, persona, numero, aprobada, lider, espacio) values (v.usuario, v_id, v.numero, true, false, p_espacio); -- el administrador entra, sin ser líder
   end loop;
 end $$;
 -- Crea el espacio o cambia cómo está. Filadelfia no se cierra ni tiene fechas; solo ella puede quedar a la vista sin cuenta.

@@ -4,7 +4,8 @@ import { mios as miParte } from '../programa.js';
 import { desactivar } from '../avisos.js';
 import { verPendiente } from './library.js';
 import { filaAvisos } from './avisos.js';
-import { AREAS, cargoDe } from '../cuenta.js';
+import { nombreCargo, cargoDe } from '../cuenta.js';
+import { CASA, nombreDe } from '../espacio.js';
 import { ancla } from '../espacio.js';
 import { sugerencias } from '../tildes.js';
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
@@ -135,7 +136,11 @@ export function miTurno(app, l, { alCambiar } = {}) {
     caja.append(h('span', {}, !t ? 'Ese culto ya pasó' : t.status === 'no' ? 'Avisaste que no podías' : t.role ? `Te tocó ${t.role}` : 'Estabas en el equipo'));
     return caja;
   }
-  if (!yo) caja.append(h('span', {}, '¿Sirves en este culto?'), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/entrar') }, 'Decir quién soy'));
+  // En una actividad no hay que confirmar: se está en todo.
+  if (app.espacio !== CASA && t) caja.append(h('span', {}, t.role ? `Sirves en ${t.role}` : 'Estás en el equipo'), h('div', { class: 'cn-row' },
+    h('button', { class: 'cn-btn sm', 'aria-label': 'Agregar a mi calendario', onclick: () => alCalendario(app, l) }, icon('cal', 16), 'Calendario')));
+  else if (app.espacio !== CASA) caja.append(h('span', {}, yo ? 'Apareces en el equipo apenas se guarde tu ficha' : '¿Sirves aquí?'), ...(yo ? [] : [h('button', { class: 'cn-btn sm', onclick: () => app.nav('/entrar') }, 'Decir quién soy')]));
+  else if (!yo) caja.append(h('span', {}, '¿Sirves en este culto?'), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/entrar') }, 'Decir quién soy'));
   else if (!t) caja.append(h('span', {}, 'No estás en este servicio'), h('div', { class: 'cn-row' },
     // Avisar antes de que lo convoquen: así quien arma el equipo ya lo sabe.
     h('button', { class: 'cn-btn sm', onclick: () => poner({ role: '', status: 'no' }, 'Avisado: ese día no puedes') }, 'No puedo'),
@@ -164,7 +169,9 @@ export function personaView(app, id) {
   const page = h('div', { class: 'cn-page' });
   // El estado de la cuenta, junto al nombre.
   const sello = h('span', { class: 'cn-sello' });
-  const sellar = (m) => { sello.textContent = !app.cuenta?.sesion() ? 'Sin cuenta' : !m ? 'Falta tu número' : cargoDe(m) ? AREAS[cargoDe(m)] : m.aprobada ? 'Cuenta activa' : 'Esperando que el líder la acepte'; sello.dataset.ok = m?.aprobada ? '1' : ''; pintarPendientes(cargoDe(m)); };
+  let admin = false;
+  app.cuenta?.sesion() && app.cuenta.soyAdmin?.().then((x) => { if (x) { admin = true; if (sello.textContent === 'Cuenta activa') sello.textContent = 'Administrador'; } }, () => {});
+  const sellar = (m) => { sello.textContent = !app.cuenta?.sesion() ? 'Sin cuenta' : !m ? 'Falta tu número' : cargoDe(m) ? nombreCargo(cargoDe(m), app.espacio, nombreDe(app.espacio)) : admin ? 'Administrador' : m.aprobada ? 'Cuenta activa' : 'Esperando que el líder la acepte'; sello.dataset.ok = m?.aprobada ? '1' : ''; pintarPendientes(cargoDe(m)); };
   // Lo que un líder tiene por hacer. Se calcula solo: desaparece cuando está hecho.
   const pendientes_ = h('div', {});
   const pintarPendientes = (cargo) => {
@@ -193,7 +200,7 @@ export function personaView(app, id) {
       !p.updatedAt ? h('div', { class: 'cn-miturno' }, h('span', {}, 'Solo está en este teléfono'), h('button', { class: 'cn-btn sm', onclick: () => { store.savePerson(p); app.toast('Ahora está en todos los teléfonos'); } }, 'Compartir')) : null,
       soyYo ? pendientes_ : null,
       soyYo && app.sync ? (avisosUI ||= filaAvisos(app)) : null,
-      soyYo ? h('button', { class: 'cn-rowbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal'), h('div', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', { class: 'cn-wraptext' }, 'Márcalos para que armen los equipos contigo')), icon('chevR', 18)) : null,
+      soyYo && app.espacio === CASA ? h('button', { class: 'cn-rowbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal'), h('div', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', { class: 'cn-wraptext' }, 'Márcalos para que armen los equipos contigo')), icon('chevR', 18)) : null,
       h('h3', { class: 'cn-h3' }, 'Lo que viene'),
       vienen.length ? h('div', { class: 'cn-list' }, vienen.map(soyYo ? mio : fila)) : h('p', { class: 'cn-muted' }, soyYo ? 'No tienes turnos por ahora.' : 'Sin turnos por ahora.'),
       abiertos.length ? [h('h3', { class: 'cn-h3' }, 'Puedes anotarte'), h('div', { class: 'cn-list' }, abiertos.map((l) => h('div', { class: 'cn-abierto' }, fila({ l, t: { role: [fmtDate(l.date).split(',')[0], l.time].filter(Boolean).join(' · '), status: '' } }), miTurno(app, l))))] : null,

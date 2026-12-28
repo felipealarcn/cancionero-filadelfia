@@ -263,7 +263,17 @@ export class Store {
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   /** fn(claves): avisa qué llegó de la base ('song:id', 'setlist:id'…), antes de redibujar. */
   onRemote(fn) { this.remotos.add(fn); return () => this.remotos.delete(fn); }
-  emit() { avisar(this.listeners); }
+  emit() { this.completar(); avisar(this.listeners); }
+  /** En una actividad como el campamento nadie se va: todos están en todos los servicios. Lo que se cambie a mano manda. */
+  completar() {
+    if (!this.todos) return;
+    const gente = this.db.people.filter((p) => p.updatedAt);
+    for (const l of this.db.setlists) for (const p of gente) {
+      const t = this.turno(l, p.id), role = p.roles?.[0] || '';
+      if (!t) (l.team ||= []).push({ pid: p.id, role, status: 'yes', fijo: true });
+      else if (t.fijo && !t.at) t.role = role;
+    }
+  }
   _persist() {
     clearTimeout(this._t);
     this._t = setTimeout(() => this.flush(), 250);
@@ -588,7 +598,7 @@ export class Store {
       this.db.sync.sent[k] = r.updated_at;
     }
     this.flush();
-    if (claves.size) { avisar(this.remotos, claves); this.emit(); }
+    if (claves.size) { this.completar(); avisar(this.remotos, claves); this.emit(); }
     return claves.size > 0;
   }
 }

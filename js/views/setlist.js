@@ -10,8 +10,8 @@ import { momentos, orden, quien, mios as miParte, copiarDe, texto as textoProgra
 import { nombreLugar, texto as textoSonido } from '../sonido.js';
 import { puede, porDisponibilidad } from '../disponibilidad.js';
 import { tiraDomingos } from './disponibilidad.js';
-import { AREAS } from '../cuenta.js';
-import { ancla } from '../espacio.js';
+import { nombreCargo } from '../cuenta.js';
+import { CASA, ancla, nombreDe as nombreEspacio } from '../espacio.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
 import { ensayo } from '../calendario.js';
 import { enLista, corto } from '../roles.js';
@@ -90,9 +90,9 @@ export function setlistsView(app) {
       const team = (l.team || []).filter(convocado), yes = team.filter((x) => x.status === 'yes').length;
       // Lo mío a la vista, sin tener que abrir el culto.
       const mio = yo ? store.turno(l, yo) : null, pasado = l.date < t;
-      const yoVoy = !mio ? '' : mio.status === 'no' ? (pasado ? '' : 'No puedes') : mio.status === 'yes' ? `${pasado ? 'Serviste' : 'Vas'}${mio.role ? ` en ${mio.role}` : ''}` : pasado ? '' : `${mio.role ? `Te toca ${mio.role}` : 'Estás convocado'} · falta responder`;
+      const yoVoy = !mio || (app.espacio !== CASA && mio.status === 'yes' && !mio.role) ? '' : mio.status === 'no' ? (pasado ? '' : 'No puedes') : mio.status === 'yes' ? `${pasado ? 'Serviste' : 'Vas'}${mio.role ? ` en ${mio.role}` : ''}` : pasado ? '' : `${mio.role ? `Te toca ${mio.role}` : 'Estás convocado'} · falta responder`;
       return h('a', { class: 'cn-songrow', href: `#/set/${l.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/set/${l.id}`); } },
-        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, l.items.length ? cuantos(l.items.length, 'canción', 'canciones') : 'sin canciones'].filter(Boolean).join(' · ')), team.length ? h('small', {}, l.date < todayISO() ? `${yes === 1 ? 'Sirvió' : 'Sirvieron'} ${yes}` : `Van ${yes} de ${team.length}`) : null, yoVoy ? h('small', { class: 'cn-mio' + (mio.status === 'pending' ? ' falta' : '') }, yoVoy) : null), icon('chevR', 18));
+        fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, l.items.length ? cuantos(l.items.length, 'canción', 'canciones') : 'sin canciones'].filter(Boolean).join(' · ')), team.length && app.espacio === CASA ? h('small', {}, l.date < todayISO() ? `${yes === 1 ? 'Sirvió' : 'Sirvieron'} ${yes}` : `Van ${yes} de ${team.length}`) : null, yoVoy ? h('small', { class: 'cn-mio' + (mio.status === 'pending' ? ' falta' : '') }, yoVoy) : null), icon('chevR', 18));
     };
     if (up.length) list.append(h('h4', { class: 'cn-h4' }, 'Próximos'), ...up.map(row));
     if (past.length) list.append(h('h4', { class: 'cn-h4' }, 'Anteriores'), ...(todos || busca ? past : past.slice(0, 8)).map(row));
@@ -296,22 +296,23 @@ export function setlistView(app, id) {
     const mio = (l.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
     page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/sonido`) }, icon('live'), h('div', {}, h('b', {}, 'Púlpito y sonido'), h('small', { class: 'cn-wraptext' }, mio ? `Te toca el canal ${mio.canal || '?'} · ${nombreLugar(mio.lugar).toLowerCase()}` : l.sonido?.length ? `${l.sonido.length} conexiones armadas` : 'Dónde va cada uno y en qué canal se conecta')), icon('chevR', 18)));
 
-    const team = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Equipo'), h('button', { class: 'cn-btn sm', onclick: () => addMember() }, icon('plus', 16), 'Agregar')));
+    const team = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Equipo'), app.espacio === CASA ? h('button', { class: 'cn-btn sm', onclick: () => addMember() }, icon('plus', 16), 'Agregar') : null));
+    if (app.espacio !== CASA) team.append(h('p', { class: 'cn-muted' }, 'Todos están en todos los servicios.'));
     l.team ||= [];
-    if (!l.team.length) team.append(h('p', { class: 'cn-muted' }, 'Agrega a los músicos de este servicio y marca quién confirmó.'));
+    if (!l.team.length && app.espacio === CASA) team.append(h('p', { class: 'cn-muted' }, 'Agrega a los músicos de este servicio y marca quién confirmó.'));
     l.team.forEach((t) => {
       const p = store.person(t.pid); if (!p) return;
       const st = t.status || 'pending';
       team.append(h('button', { class: 'cn-rowbtn cn-miembro', onclick: () => turnoSheet(p) }, avatar(p),
-        h('div', {}, h('b', {}, p.name), h('small', {}, [t.role || enLista(p.roles), l.date >= todayISO() && st !== 'no' && puede(p, l.date) === 'no' ? 'marcó que no puede ese día' : '', ensayo(l, t) ? '✓ ensayó' : ''].filter(Boolean).join(' · '))), h('span', { class: `cn-estado ${st}` }, ESTADO[st])));
+        h('div', {}, h('b', {}, p.name), h('small', {}, [t.role || enLista(p.roles), l.date >= todayISO() && st !== 'no' && puede(p, l.date) === 'no' ? 'marcó que no puede ese día' : '', ensayo(l, t) ? '✓ ensayó' : ''].filter(Boolean).join(' · '))), app.espacio === CASA ? h('span', { class: `cn-estado ${st}` }, ESTADO[st]) : null));
     });
     const sinResponder = l.date >= todayISO() ? l.team.filter((t) => (t.status || 'pending') === 'pending' && store.person(t.pid)).map((t) => corto(store.person(t.pid), store.people())) : [];
-    if (l.team.length && l.date >= todayISO()) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
+    if (app.espacio === CASA && l.team.length && l.date >= todayISO()) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),
       sinResponder.length && sinResponder.length < l.team.length ? h('button', { class: 'cn-btn', onclick: () => shareText(app, recordatorio(sinResponder), 'Recordatorio') }, icon('bell', 18), 'Recordar a quienes faltan') : null,
       h('small', { class: 'cn-muted' }, 'Cada uno puede confirmar desde su teléfono.')));
-    const faltan = l.date >= todayISO() && l.team.length ? rolesQueFaltan(store.setlists(), l) : [];
+    const faltan = app.espacio === CASA && l.date >= todayISO() && l.team.length ? rolesQueFaltan(store.setlists(), l) : [];
     if (faltan.length) team.append(h('p', { class: 'cn-faltan' }, h('b', {}, 'Todavía falta: '), faltan.join(', ')));
-    if (l.date >= todayISO() && app.cuenta?.sesion()) team.append(botonAvisar(app, l.id, 'servicio'));
+    if (app.espacio === CASA && l.date >= todayISO() && app.cuenta?.sesion()) team.append(botonAvisar(app, l.id, 'servicio'));
     page.append(team);
     const hechos = anotaciones(l);
     if (hechos.length) page.append(h('details', { class: 'cn-card cn-datos cn-actividad', open: actividad, ontoggle: (e) => { actividad = e.target.open; } },
@@ -346,13 +347,13 @@ export function setlistView(app, id) {
     const poner = (c) => { store.ponerTurno(l, p.id, c); draw(); };
     const roles = [...new Set([t().role, ...(p.roles || [])].filter(Boolean))];
     const s = sheet(app.root, { title: p.name, content: h('div', { class: 'cn-stack' },
-      segmented(Object.entries(ESTADO), t().status || 'pending', (v) => poner({ status: v })),
+      app.espacio === CASA ? segmented(Object.entries(ESTADO), t().status || 'pending', (v) => poner({ status: v })) : null,
       roles.length > 1 ? field('En este servicio', h('select', { onchange: (e) => poner({ role: e.target.value }) }, roles.map((r) => h('option', { value: r, selected: r === t().role }, r)))) : null,
       h('div', { class: 'cn-list' },
         h('button', { class: 'cn-rowbtn', onclick: () => wa(p, t()) }, icon('wa'), h('span', {}, 'Convocar por WhatsApp')),
         app.cuenta && !app.cuenta.sesion() ? h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); app.nav('/ingresar'); } }, icon('user'), h('div', {}, h('b', {}, 'Entrar a mi cuenta'), h('small', { class: 'cn-wraptext' }, 'Así se abre directo su chat'))) : null,
         h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); app.nav(`/persona/${p.id}`); } }, icon('user'), h('span', {}, 'Ver su ficha y sus turnos')),
-        h('button', { class: 'cn-rowbtn danger', onclick: () => {
+        app.espacio !== CASA ? null : h('button', { class: 'cn-rowbtn danger', onclick: () => {
           const antes = { ...t() }; s.close(); store.quitarTurno(l, p.id); draw();
           app.toast(`Quitaste a ${p.name}`, { texto: 'Deshacer', fn: () => {
             const v = store.setlist(l.id); if (!v || !store.person(p.id) || store.turno(v, p.id)) return;
@@ -463,7 +464,7 @@ export function printSet(app, l) {
 export function teamView(app) {
   const { store } = app, page = h('div', { class: 'cn-page' }); let rol = '', piden = [];
   app.lideres ||= app.cuenta?.lideres().catch(() => { app.lideres = null; return []; });
-  let cargos = new Map(); app.lideres?.then((l) => { cargos = new Map(l.map((x) => [x.persona, AREAS[x.area]])); if (cargos.size && page.isConnected) draw(); });
+  let cargos = new Map(); app.lideres?.then((l) => { cargos = new Map(l.map((x) => [x.persona, nombreCargo(x.area, app.espacio, nombreEspacio(app.espacio))])); if (cargos.size && page.isConnected) draw(); });
   // Quien ya tiene su cuenta aceptada se entera aquí de que alguien espera.
   if (app.cuenta?.sesion()) app.cuenta.porAceptar().then((l) => { piden = l || []; if (piden.length && page.isConnected) draw(); }, () => {});
   function draw() {
@@ -479,10 +480,10 @@ export function teamView(app) {
     };
     page.replaceChildren(...[piden.length ? h('div', { class: 'cn-miturno' }, h('span', {}, piden.length === 1 ? `${piden[0].nombre} pide entrar` : `${piden.length} personas piden entrar`), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/yo') }, 'Ver')) : null,
       roles.length > 1 ? h('div', { class: 'cn-chips cn-filtro' }, ['', ...roles].map((r) => h('button', { class: 'cn-pill' + (r === rol ? ' on' : ''), 'aria-pressed': String(r === rol), onclick: () => { rol = r; draw(); } }, r || 'Todos'))) : null,
-      h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal', 18), 'Quién puede cada domingo'),
+      app.espacio === CASA ? h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal', 18), 'Quién puede cada domingo') : null,
       h('div', { class: 'cn-list' }, todos.filter((p) => !rol || (p.roles || []).includes(rol)).map(fila)),
       h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/resumen') }, 'Ver el resumen del ministerio'),
-      app.sync && app.cuenta ? h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => { const url = `${direccion()}${ancla(app.espacio)}/crear`; compartir(app, { text: `Esta es la app del Ministerio de Alabanza. Ábrela y crea tu cuenta: ${url}` }, 'Invitación copiada: pégala en el chat del equipo'); } }, icon('link', 18), 'Invitar al equipo') : null].filter(Boolean));
+      app.sync && app.cuenta ? h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => { const url = `${direccion()}${ancla(app.espacio)}/crear`; compartir(app, { text: `Esta es la app ${app.espacio === CASA ? 'del Ministerio de Alabanza' : `de ${nombreEspacio(app.espacio)}`}. Ábrela y crea tu cuenta: ${url}` }, 'Invitación copiada: pégala en el chat del equipo'); } }, icon('link', 18), 'Invitar al equipo') : null].filter(Boolean));
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Equipo', '', iconBtn('plus', 'Agregar a alguien', () => personSheet(app, null))), h('div', { class: 'cn-scroll' }, page));
   draw(); app.onCleanup(store.on(draw)); alTerminarBajada(app, draw); return view;

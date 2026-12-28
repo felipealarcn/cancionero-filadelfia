@@ -106,7 +106,7 @@ export function libraryView(app) {
       fechaGrande(next.date),
       h('div', { class: 'cn-songinfo' }, h('b', {}, next.name || 'Servicio'),
         h('small', {}, [next.date === t ? 'Hoy' : fmtDate(next.date).split(',')[0], next.time].filter(Boolean).join(' · ')),
-        h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')), caras(team))), miTurno(app, next)));
+        h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length && app.espacio === CASA ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')), caras(team))), miTurno(app, next)));
     // El atajo de cada momento: el día del culto, las canciones; antes, ensayar lo que me toca.
     const primera = next.items.findIndex((x) => store.song(x.songId)), turno = store.settings().yo ? store.turno(next, store.settings().yo) : null;
     const atajo = primera < 0 ? null : next.date === t ? ['play', 'Presentar las canciones', `/set/${next.id}/play/${primera}`] : turno && turno.status !== 'no' ? ['play', 'Ensayar para este culto', `/set/${next.id}/ensayar`] : null;
@@ -122,7 +122,7 @@ export function libraryView(app) {
       h('span', {}, h('b', {}, `Tu canal: ${canal.canal || '?'}`), h('small', {}, [canal.que, nombreLugar(canal.lugar).toLowerCase()].filter(Boolean).join(' · '))), icon('chevR', 18)));
     // Mientras le falte marcar algún domingo cercano, los tiene a la vista.
     const ficha = store.yo();
-    if (ficha && fechasPorMarcar(t, store.setlists(), 4).some((f) => !puede(ficha, f))) nextBox.append(tiraDomingos(app));
+    if (ficha && fechasPorMarcar(t, store.setlists(), 4).some((f) => !puede(ficha, f))) nextBox.append(...[tiraDomingos(app)].filter(Boolean));
     const toca = miParte(next, store.settings().yo);
     if (toca.length) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/set/${next.id}/programa`) }, icon('texto', 18),
       h('span', {}, h('b', {}, `Te toca: ${toca.map((m) => m.que).join(', ')}`), h('small', {}, 'En el programa del culto')), icon('chevR', 18)));

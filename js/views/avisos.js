@@ -65,7 +65,7 @@ export function botonAvisar(app, servicio, tipo) {
   const hueco = h('div', { class: 'cn-hueco' });
   if (!app.cuenta?.sesion()) return hueco;
   const correo = app.cuenta.sesion().correo; // se vuelve a preguntar si entró otra cuenta
-  if (app.cargo?.correo !== correo) app.cargo = { correo, p: app.cuenta.mia().then(cargoDe).catch(() => { app.cargo = null; return ''; }) };
+  if (app.cargo?.correo !== correo) app.cargo = { correo, p: app.cuenta.mia().then(async (m) => cargoDe(m) || (await app.cuenta.soyAdmin?.() ? 'admin' : '')).catch(() => { app.cargo = null; return ''; }) };
   app.cargo.p.then((cargo) => {
     if (!cargo) return;
     const b = h('button', { class: 'cn-btn primary', onclick: async () => {

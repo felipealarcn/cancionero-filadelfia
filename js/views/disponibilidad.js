@@ -1,10 +1,13 @@
 // «¿Qué domingos puedes?»: cada uno marca los suyos; en «Equipo» se ve quién puede cada día.
 import { h, icon, iconBtn, segmented, fmtDate, compartir } from '../ui.js';
+import { CASA } from '../espacio.js';
 import { fechasPorMarcar, porMes, marcar, marcarLibres, puede, sinCubrir, sinResponder } from '../disponibilidad.js';
 import { localISO } from '../dates.js';
 import { porNombre } from './persona.js';
 
 export function disponibilidadView(app) {
+  // Solo el ministerio de la iglesia se arma domingo a domingo.
+  if (app.espacio !== CASA) { queueMicrotask(() => app.reemplazar('/')); return h('div', { class: 'cn-view' }); }
   const { store } = app, page = h('div', { class: 'cn-page cn-stack' });
   let modo = 'yo';
   const fechas = () => fechasPorMarcar(localISO(), store.setlists(), 13); // unos tres meses
@@ -45,6 +48,7 @@ export function disponibilidadView(app) {
 
 /** Los próximos domingos con lo que marqué, a la vista: en la portada y en Servicios. */
 export function tiraDomingos(app) {
+  if (app.espacio !== CASA) return null;
   const yo = app.store.yo(); if (!yo) return null;
   const dias = fechasPorMarcar(localISO(), app.store.setlists(), 4); if (!dias.length) return null;
   const faltan = dias.filter((f) => !puede(yo, f)).length;
