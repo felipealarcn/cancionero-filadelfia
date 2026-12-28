@@ -493,3 +493,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 9.6)
 - Con pedal, al final de una partitura se pasa a la siguiente del culto.
+
+## 28/12/2026 (versión 9.7)
+- En la canción del servicio se ve quién puso el tono; también ahí hay que decir quién es uno.

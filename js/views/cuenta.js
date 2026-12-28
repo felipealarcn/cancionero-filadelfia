@@ -70,7 +70,7 @@ export function cuentaBox(app, alSaber = () => {}) {
       piden.length ? h('div', { class: 'cn-grupo' }, h('b', { class: 'cn-piden' }, 'Piden entrar'), ...piden.map((x) => h('div', { class: 'cn-miturno' }, h('span', {}, x.nombre), h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', onclick: responder(x, false) }, 'Quitar'), h('button', { class: 'cn-btn sm primary', onclick: responder(x, true) }, 'Aceptar'))))) : null,
       h('div', { class: 'cn-grupo' },
         fila('user', 'Correo', cuenta.sesion()?.correo, null),
-        fila('users', 'WhatsApp', m?.numero && m.persona === store.settings().yo ? bonito(m.numero) : 'Falta: tócalo para agregarlo', () => numeroSheet(app, m, (r) => pintar(r, piden))),
+        fila('users', 'WhatsApp', m?.numero && m.persona === store.settings().yo ? bonito(m.numero) : 'Falta: tócalo para agregarlo', () => numeroSheet(app, m, () => traer())),
         m?.lider ? fila('users', 'Cuentas del equipo', 'Solo tú puedes aceptar y borrar cuentas', () => equipoSheet(app)) : null,
         fila('gear', 'Cambiar contraseña', '', () => claveSheet(app))),
       h('div', { class: 'cn-grupo' },

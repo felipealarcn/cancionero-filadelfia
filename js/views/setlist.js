@@ -12,8 +12,8 @@ import { uid } from '../chordpro.js';
 import { durTexto } from '../duracion.js';
 import { domingoLibre, localISO, proximaIgual } from '../dates.js';
 import { telWhatsApp } from '../telefono.js';
-import { filaNovedad } from './novedades.js';
-import { anotaciones } from '../memoria.js';
+import { filaNovedad, nombreDe } from './novedades.js';
+import { anotaciones, cuando } from '../memoria.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { buildChart, renderChart } from '../chart.js';
 
@@ -139,7 +139,12 @@ function editItemSheet(app, l, it, onDone) {
   const n = store.settings().notation; const minor = keyInfo(song.key)?.minor; const keys = minor ? KEYS_MINOR : KEYS_MAJOR;
   const body = h('div', { class: 'cn-stack' });
   const nombre = (pid) => (store.person(pid) ? corto(store.person(pid), store.people()) : '');
-  const ponerTono = (k) => { it.key = k; it.keyAt = Date.now(); store.anotar(l, `tono:${it.id}`, `puso «${song.title}» en ${formatKey(k, n)}`); store.saveSetlist(l); app.sync?.schedule(0); render(); };
+  const ponerTono = (k) => {
+    if (app.sync && !store.settings().yo) { app.toast('Antes dinos quién eres: así queda quién cambió el tono'); app.nav('/entrar'); return; }
+    it.key = k; it.keyAt = Date.now(); store.anotar(l, `tono:${it.id}`, `puso «${song.title}» en ${formatKey(k, n)}`); store.saveSetlist(l); app.sync?.schedule(0); render();
+  };
+  /** «Último cambio de tono: Ana, ayer» */
+  const quienPuso = () => { const e = anotaciones(l).filter((x) => x.k === `tono:${it.id}` && store.person(x.p)).pop(); return e ? h('p', { class: 'cn-muted' }, `Último cambio de tono: ${nombreDe(store, e.p)}, ${cuando(e.a)}.`) : null; };
   /** Primero los que sirven en este culto. */
   function quienCanta() {
     const van = (l.team || []).filter((t) => t.status !== 'no').map((t) => store.person(t.pid)).filter(Boolean), ids = new Set(van.map((p) => p.id));
@@ -170,6 +175,7 @@ function editItemSheet(app, l, it, onDone) {
       song.arrangements.length > 1 ? field('Versión', h('select', { onchange: (e) => { it.arrId = e.target.value; it.key = ''; it.keyAt = Date.now(); store.saveSetlist(l); render(); } }, song.arrangements.map((a) => h('option', { value: a.id, selected: a.id === arr.id }, a.name)))) : null,
       quienCanta(),
       h('div', {}, h('b', {}, 'Tono en este servicio (para todos)'), memoriaTono(), h('div', { class: 'cn-keygrid' }, keys.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === keyInfo(cur).semi ? ' on' : ''), onclick: () => ponerTono(k) }, formatKey(k, n))))),
+      quienPuso(),
       isLink(song.link) ? h('a', { class: 'cn-btn', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 18), 'Escuchar para ensayar') : null,
       field('Cejilla sugerida', h('select', { onchange: (e) => { it.capo = +e.target.value; it.capoAt = Date.now(); store.saveSetlist(l); } }, Array.from({ length: 8 }, (_, i) => h('option', { value: i, selected: i === (it.capo ?? arr.capo ?? 0) }, i || 'Sin')))),
       field('Nota para este servicio', h('input', { value: it.note || '', placeholder: 'Ej. Entra Ana en el 2.º verso', oninput: (e) => { it.note = e.target.value; it.noteAt = Date.now(); store.saveSetlist(l); } }))].filter(Boolean));
