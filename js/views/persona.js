@@ -194,7 +194,10 @@ export function personaView(app, id) {
 }
 
 function sinYo(app) {
-  return h('div', { class: 'cn-view' }, brandHeader('Yo', '', iconBtn('gear', 'Ajustes', () => app.nav('/settings'))), h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page' },
-    h('p', { class: 'cn-entrada' }, 'Di quién eres y la app te guarda el lugar: tus turnos, lo que ya serviste y los videos de tu parte.'),
-    h('button', { class: 'cn-btn primary', onclick: () => app.nav('/entrar') }, 'Decir quién soy'))));
+  const { store } = app, cuentas = app.cuenta && !app.cuenta.sesion();
+  return h('div', { class: 'cn-view' }, brandHeader('Yo', '', iconBtn('gear', 'Ajustes', () => app.nav('/settings'))), h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page cn-stack' },
+    h('p', { class: 'cn-entrada' }, 'Crea tu perfil y la app te guarda el lugar: tus turnos, tus partituras, lo que ya serviste y los videos de tu parte.'),
+    h('button', { class: 'cn-btn primary', onclick: () => app.nav('/crear') }, 'Crear mi cuenta'),
+    cuentas ? h('button', { class: 'cn-btn', onclick: () => app.nav('/ingresar') }, 'Ya tengo cuenta') : null,
+    store.people().length ? h('button', { class: 'cn-btn cn-texto', onclick: () => app.nav('/entrar') }, 'Ya estoy en el equipo: elegir mi nombre') : null)));
 }

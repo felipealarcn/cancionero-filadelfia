@@ -499,3 +499,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 9.8)
 - En el último paso del registro, salida para quien ya tenía cuenta.
+
+## 28/12/2026 (versión 9.9)
+- «Yo» sin identificar ofrece crear cuenta, entrar o elegir el nombre.
