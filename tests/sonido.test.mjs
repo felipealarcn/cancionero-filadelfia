@@ -30,3 +30,13 @@ test('quien avisó que no va no recibe canal, y se señala si ya lo tenía', () 
   assert.deepEqual(desdeEquipo(l, persona).map((x) => x.pid), ['a']);
   assert.deepEqual(noVan({ ...l, sonido: [{ pid: 'a' }, { pid: 'b' }, { pid: 'c' }] }, persona), ['b', 'c']);
 });
+
+test('el enlace compartido no lleva la distribución, y el respaldo completo sí', async () => {
+  const { Store, MemoryAdapter } = await import('../js/store.js');
+  const s = new Store(new MemoryAdapter()); await s.ready;
+  const l = s.newSetlist({ name: 'Culto' }); l.sonido = [{ id: '1', pid: 'a', canal: '1' }]; l.sonidoAt = 5; s.saveSetlist(l);
+  assert.equal(JSON.parse(JSON.stringify(s.exportSetlist(l.id))).setlists[0].sonido, undefined);
+  const otro = new Store(new MemoryAdapter()); await otro.ready;
+  otro.importBundle(JSON.parse(JSON.stringify(s.exportAll())));
+  assert.equal(otro.setlist(l.id).sonido.length, 1);
+});

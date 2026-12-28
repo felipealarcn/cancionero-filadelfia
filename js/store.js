@@ -460,7 +460,7 @@ export class Store {
     const l = this.setlist(id);
     if (!l) return { kind: 'cancionero', v: DB_VERSION, songs: [], setlists: [], people: [] };
     const ids = new Set(l.items.map((i) => i.songId));
-    return { kind: 'cancionero', v: DB_VERSION, songs: this.db.songs.filter((s) => ids.has(s.id)).map((s) => ({ ...s, log: undefined })), setlists: [{ ...l, team: [], teamQuitados: undefined, log: undefined }], people: [] };
+    return { kind: 'cancionero', v: DB_VERSION, songs: this.db.songs.filter((s) => ids.has(s.id)).map((s) => ({ ...s, log: undefined })), setlists: [{ ...l, team: [], teamQuitados: undefined, sonido: undefined, sonidoAt: undefined, log: undefined }], people: [] };
   }
   /** mode: 'merge' (conserva lo más nuevo) o 'replace'. Devuelve conteos. */
   importBundle(b, mode = 'merge') {

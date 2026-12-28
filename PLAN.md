@@ -575,3 +575,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 12.3)
 - Sonido: quien respondió «No puedo» ya no recibe canal al armar con el equipo, y se avisa si alguien de la lista no va.
+
+## 28/12/2026 (versión 12.4)
+- El enlace para compartir un servicio no lleva la distribución del sonido (igual que no lleva el equipo).
