@@ -853,3 +853,6 @@ button.cn-novedad { cursor: pointer; }
 /* En pantallas angostas, los botones bajan para que se lea el nombre del culto. */
 @media (max-width: 520px) { .cn-abierto { flex-direction: column; align-items: stretch; } .cn-app .cn-abierto .cn-miturno { padding: 0 0 12px 56px; min-height: 0; } .cn-abierto .cn-miturno .cn-row { flex: 1; } .cn-abierto .cn-miturno .cn-btn { flex: 1; } }
 .cn-app .cn-micuenta { align-items: stretch; width: 100%; } .cn-micuenta .cn-grupo { width: 100%; }
+.cn-scorenav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); flex: none; }
+.cn-app .cn-scorenav .cn-btn:disabled { opacity: .35; }
+.cn-app .cn-scoretag.mia { background: var(--terra); color: #fff; border-radius: 999px; padding: 4px 12px; }

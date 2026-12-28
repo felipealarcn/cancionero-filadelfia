@@ -9,7 +9,7 @@ import { TapTempo } from '../audio.js';
 import { encodeShare } from '../store.js';
 import { addToSetlistSheet, printSet } from './setlist.js';
 import { addScoreSheet } from './scores.js';
-import { descargarTodas } from '../partituras.js';
+import { descargarTodas, esDeMiRol } from '../partituras.js';
 import { chordSheet } from './acorde.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { tieneAcordes, vecesCantada, tonosPorVoz, haceCuanto, tonoDelProximo } from '../historial.js';
@@ -98,7 +98,8 @@ export function songView(app, id, ctx = {}) {
     capoChip.textContent = capo ? `Cejilla ${capo}` : 'Cejilla';
     capoChip.classList.toggle('on', !!capo);
     info.innerHTML = '';
-    const bits = store.scoresOf(song.id).map((p) => h('button', { class: 'cn-tag cn-scoretag', onclick: () => app.nav(`/score/${p.id}`) }, icon('book', 14), `Partitura · ${p.instrument}`));
+    const mios = store.yo()?.roles, deMi = (p) => (esDeMiRol(p.instrument, mios) ? 0 : 1);
+    const bits = [...store.scoresOf(song.id)].sort((a, b) => deMi(a) - deMi(b)).map((p) => h('button', { class: 'cn-tag cn-scoretag' + (deMi(p) ? '' : ' mia'), onclick: () => app.nav(`/score/${p.id}`) }, icon('book', 14), `Partitura · ${p.instrument}`));
     // Al presentar solo queda lo que sirve para tocar; lo demás sigue en ••• y en la canción.
     if (song.arrangements.length > 1 || (arr.name && !ctx.setlist)) bits.push(h('button', { class: 'cn-tag', onclick: () => openVersions() }, icon('list', 14), arr.name || 'Versión'));
     const p = prox();

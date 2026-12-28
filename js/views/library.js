@@ -1,5 +1,6 @@
 import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
+import { delCulto } from '../partituras.js';
 import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
 import { formatKey } from '../chords.js';
 import { sampleSongs } from '../seed.js';
@@ -85,6 +86,10 @@ export function libraryView(app) {
     const primera = next.items.findIndex((x) => store.song(x.songId)), turno = store.settings().yo ? store.turno(next, store.settings().yo) : null;
     const atajo = primera < 0 ? null : next.date === t ? ['play', 'Presentar las canciones', `/set/${next.id}/play/${primera}`] : turno && turno.status !== 'no' ? ['play', 'Ensayar para este culto', `/set/${next.id}/ensayar`] : null;
     if (atajo) nextBox.append(h('button', { class: 'cn-btn primary cn-atajo', onclick: () => app.nav(atajo[2]) }, icon(atajo[0], 18), atajo[1]));
+    // A quien lee partitura, las suyas a un toque.
+    const partes = delCulto(next, store.scores(), store.yo()?.roles);
+    if (partes.mias && (!turno || turno.status !== 'no')) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/score/${partes.lista[0].id}`) }, icon('book', 18),
+      h('span', {}, h('b', {}, partes.mias === 1 ? 'Tu partitura para este culto' : `Tus ${partes.mias} partituras para este culto`), h('small', {}, partes.lista.map((p) => p.title).join(' · '))), icon('chevR', 18)));
     // Me pueden haber convocado a otro más adelante: que no quede escondido.
     const yo = store.settings().yo, sinResponder = yo ? store.setlists().filter((l) => l.date >= t && l.id !== next.id && store.turno(l, yo)?.status === 'pending').length : 0;
     if (sinResponder) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/yo') }, icon('cal', 18), h('span', {}, h('b', {}, sinResponder === 1 ? 'Te falta responder 1 turno' : `Te faltan responder ${sinResponder} turnos`)), icon('chevR', 18)));

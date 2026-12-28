@@ -476,3 +476,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 9.1)
 - Un solo tono para todos: se guarda al elegirlo (con «Deshacer»). La biblioteca muestra el tono del próximo culto.
+
+## 28/12/2026 (versión 9.2)
+- Cada músico ve sus partituras del próximo culto (inicio, servicio y visor con anterior/siguiente y el tono).

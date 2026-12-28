@@ -2,6 +2,7 @@ import { direccion } from '../mudanza.js';
 import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, calza, cuantos, borrar } from '../ui.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
 import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../store.js';
+import { delCulto } from '../partituras.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
 import { ensayo } from '../calendario.js';
 import { enLista, corto } from '../roles.js';
@@ -253,6 +254,8 @@ export function setlistView(app, id) {
     const cs = l.items.map((x) => store.song(x.songId)).filter(Boolean), con = cs.filter((x) => x.dur > 0);
     if (con.length) songs.append(h('p', { class: 'cn-muted' }, `Duración: ${durTexto(con.reduce((a, x) => a + x.dur, 0))}${con.length < cs.length ? ` (falta anotarla en ${cs.length - con.length})` : ''}`));
     page.append(songs);
+    const partes = delCulto(l, store.scores(), store.yo()?.roles);
+    if (partes.lista.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/score/${partes.lista[0].id}`) }, icon('book'), h('div', {}, h('b', {}, partes.mias ? 'Mis partituras' : 'Partituras'), h('small', { class: 'cn-wraptext' }, partes.lista.map((p) => `${p.title} (${p.instrument})`).join(' · '))), icon('chevR', 18)));
     if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/ensayar`) }, icon('play'), h('div', {}, h('b', {}, 'Para ensayar'), h('small', { class: 'cn-wraptext' }, 'Los videos de estas canciones para voces, guitarra, bajo, batería y teclado')), icon('chevR', 18)));
 
     const team = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Equipo'), h('button', { class: 'cn-btn sm', onclick: () => addMember() }, icon('plus', 16), 'Agregar')));

@@ -4,6 +4,16 @@ export const INSTRUMENTOS = ['Violín', 'Piano', 'Guitarra', 'Bajo', 'Flauta', '
 export const EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 export const MAX_BYTES = 5 * 1024 * 1024;
 
+const VOCES = ['Voz principal', 'Soprano', 'Contralto', 'Tenor', 'Voz grave', 'Coros'];
+/** ¿La partitura es para quien tiene estos roles? El teclado lee las de piano y las voces las de voz. */
+export const esDeMiRol = (instrumento, roles = []) => roles.includes(instrumento) || (instrumento === 'Piano' && roles.includes('Teclado')) || (instrumento === 'Voz' && roles.some((r) => VOCES.includes(r)));
+/** Las partituras de un culto en el orden de las canciones: las de mi instrumento o, si no hay, todas. */
+export function delCulto(servicio, partituras, roles = []) {
+  const todas = (servicio?.items || []).flatMap((i) => partituras.filter((p) => p.songId === i.songId));
+  const unicas = [...new Set(todas)], mias = unicas.filter((p) => esDeMiRol(p.instrument, roles));
+  return { lista: mias.length ? mias : unicas, mias: mias.length };
+}
+
 const clave = (path) => new URL(`partituras-local/${path}`, location.href).href;
 const abrir = () => (globalThis.caches ? caches.open(CACHE_PARTITURAS) : null);
 
