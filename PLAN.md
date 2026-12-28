@@ -563,3 +563,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 11.9)
 - Tildes: más palabras (Jehová, Moisés, lléname, úsame, nació…). Probado quitando las tildes a la RVR1960: repone el 45% y de cada 1.000 cambios que propone, menos de 1 está mal.
+
+## 28/12/2026 (versión 12.0)
+- En «Pendientes» de los líderes aparece cuando al próximo culto le falta ordenar el sonido.

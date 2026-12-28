@@ -6,7 +6,7 @@ import { AREAS, cargoDe } from '../cuenta.js';
 import { sugerencias } from '../tildes.js';
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
 import { GRUPOS, ROLES, enLista, iniciales, parteDeRoles } from '../roles.js';
-import { turnosDe, porRol, loQueCanta, tieneAcordes } from '../historial.js';
+import { turnosDe, porRol, loQueCanta, tieneAcordes, convocado } from '../historial.js';
 import { formatKey } from '../chords.js';
 import { cuentaBox } from './cuenta.js';
 import { crearView } from './perfil.js';
@@ -158,7 +158,10 @@ export function personaView(app, id) {
   const pintarPendientes = (cargo) => {
     const sinAcordes = cargo ? store.songs().filter((s) => !tieneAcordes(s)).length : 0, conTildes = cargo ? store.songs().filter((s) => sugerencias(s).length).length : 0;
     const fila = (t, sub, cual) => h('button', { class: 'cn-rowbtn', onclick: () => { verPendiente(cual); app.nav('/'); } }, icon('edit'), h('div', {}, h('b', {}, t), h('small', { class: 'cn-wraptext' }, sub)), icon('chevR', 18));
-    pendientes.replaceChildren(...(sinAcordes || conTildes ? [h('h3', { class: 'cn-h3' }, 'Pendientes'), h('div', { class: 'cn-list' },
+    // El próximo culto con equipo y todavía sin ordenar el sonido.
+    const sinSonido = cargo ? store.setlists().filter((l) => l.date >= localISO() && (l.team || []).some(convocado) && !l.sonido?.length).sort((a, b) => a.date.localeCompare(b.date))[0] : null;
+    pendientes.replaceChildren(...(sinAcordes || conTildes || sinSonido ? [h('h3', { class: 'cn-h3' }, 'Pendientes'), h('div', { class: 'cn-list' },
+      sinSonido ? h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${sinSonido.id}/sonido`) }, icon('live'), h('div', {}, h('b', {}, `Falta el sonido del ${fmtDate(sinSonido.date).split(',').pop().trim()}`), h('small', { class: 'cn-wraptext' }, 'Quién va en cada canal y dónde se pone')), icon('chevR', 18)) : null,
       sinAcordes ? fila(sinAcordes === 1 ? '1 canción sin acordes' : `${sinAcordes} canciones sin acordes`, 'Toca para verlas y ponérselos', 'acordes') : null,
       conTildes ? fila(conTildes === 1 ? '1 canción con tildes por revisar' : `${conTildes} canciones con tildes por revisar`, 'Toca para revisarlas una por una', 'tildes') : null)] : []));
   };
