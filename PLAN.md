@@ -490,3 +490,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 9.5)
 - Elegir otra versión de una canción ya no cambia el tono del equipo.
 - Se ve quién hizo el último cambio de la canción y del tono.
+
+## 28/12/2026 (versión 9.6)
+- Con pedal, al final de una partitura se pasa a la siguiente del culto.

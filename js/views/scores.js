@@ -161,7 +161,11 @@ export function scoreView(app, id) {
     if (e.ctrlKey || e.metaKey || e.altKey || app.root.querySelector('.cn-sheet') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || (e.key === ' ' && e.target.closest?.('button, a'))) return;
     const d = ['PageDown', 'ArrowDown', 'ArrowRight', ' '].includes(e.key) ? 1 : ['PageUp', 'ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 0;
     if (!d) return;
-    e.preventDefault(); scroller.scrollBy({ top: d * scroller.clientHeight * 0.85, behavior: 'smooth' });
+    e.preventDefault();
+    // Al llegar al final, el mismo pedal pasa a la partitura que sigue en el culto (y arriba, a la anterior).
+    const final = d > 0 ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4 : scroller.scrollTop <= 4;
+    if (final && pie && !e.repeat && cola[pos + d]) { paso(d); return; }
+    scroller.scrollBy({ top: d * scroller.clientHeight * 0.85, behavior: 'smooth' });
   };
   document.addEventListener('keydown', pedal);
   despierta(app);
