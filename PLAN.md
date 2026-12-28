@@ -526,3 +526,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 10.7)
 - Un título largo ya no se sale de la pantalla en el aviso de partituras.
+
+## 28/12/2026 (versión 10.8)
+- Las barras de abajo quedan unos 8 puntos más arriba en el iPhone (pedido de Felipe).
