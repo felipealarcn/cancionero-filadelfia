@@ -39,3 +39,14 @@ test('sonido, guías de voz, tildes dejadas y disponibilidad: dos teléfonos que
   }
   assert.equal(a.pending().length + b.pending().length, 0, 'nada se queda reenviando');
 });
+
+test('borrar y editar en el mismo instante: todos quedan con lo que guardó la base', async () => {
+  const { Store, MemoryAdapter } = await import('../js/store.js');
+  const a = new Store(new MemoryAdapter()); await a.ready;
+  const l = a.newSetlist({ id: 'z', name: 'Otro' }); a.markSent(a.pending());
+  const t = l.updatedAt + 1;
+  a.removeSetlist('z'); a.db.deleted['setlist:z'] = t;
+  a.applyRemote([{ tipo: 'setlist', id: 'z', seq: 1, updated_at: t, deleted: false, data: { ...JSON.parse(JSON.stringify(l)), name: 'Editado', updatedAt: t } }]);
+  assert.equal(a.setlist('z')?.name, 'Editado');
+  assert.equal(a.db.deleted['setlist:z'], undefined);
+});

@@ -567,8 +567,9 @@ export class Store {
         if (!isValid(r.tipo, r.data)) continue;
         delete this.db.deleted[k];
         // Misma hora y distinto contenido: dos guardaron en el mismo instante y la base se quedó con el otro.
+        // También vale si aquí se borró en ese mismo instante: manda la base, o los teléfonos quedan distintos.
         const local = i >= 0 ? publica(r.tipo, list[i]) : {};
-        if (r.updated_at > mine || (i < 0 && !mine) || (i >= 0 && !igual(local, { ...r.data, id: r.id, updatedAt: r.updated_at }))) {
+        if (r.updated_at > mine || i < 0 || (i >= 0 && !igual(local, { ...r.data, id: r.id, updatedAt: r.updated_at }))) {
           let next = { ...r.data, id: r.id, updatedAt: r.updated_at };
           if (i >= 0) {
             const junto = combinar(r.tipo, next, list[i]);

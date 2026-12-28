@@ -591,3 +591,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 12.8)
 - Archivo para FreeShow: las intros solo con acordes ya no generan diapositivas con barras o guiones.
+
+## 28/12/2026 (versión 12.9)
+- Sincronización: si un teléfono borra algo y otro lo edita en el mismo instante, todos quedan iguales (antes el que borró quedaba distinto para siempre). Encontrado en la ronda 86.965 de la prueba al azar.
