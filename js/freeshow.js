@@ -26,7 +26,8 @@ export function diapositivas(song, arr) {
   const r = [];
   for (const o of orden) {
     const sec = song.sections.find((x) => x.id === o.s); if (!sec) continue;
-    const lineas = lyricsOnly(sec.text).split('\n').map((x) => x.trim()).filter(Boolean).flatMap((x) => partirLinea(x));
+    // Barras de compás, guiones o «x2» sueltos (intros, interludios) no van a las pantallas.
+    const lineas = lyricsOnly(sec.text).split('\n').map((x) => x.replace(/\|/g, ' ').trim()).filter((x) => /\p{L}/u.test(x.replace(/\(?\s*(x\s*\d+|\d+\s*x)\s*\)?/gi, ''))).flatMap((x) => partirLinea(x));
     for (let i = 0; i < lineas.length; i += 2) r.push({ grupo: sec.name || '', lineas: lineas.slice(i, i + 2) });
   }
   if (r.length) { const u = r[r.length - 1]; r[r.length - 1] = { ...u, lineas: [...u.lineas.slice(0, -1), `${u.lineas[u.lineas.length - 1]} *`] }; }

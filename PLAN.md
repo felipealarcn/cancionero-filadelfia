@@ -588,3 +588,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 12.7)
 - Sin errores si alguien borra un servicio o una canción mientras está abierta su ficha de sonido o de tildes (y la canción borrada no revive).
+
+## 28/12/2026 (versión 12.8)
+- Archivo para FreeShow: las intros solo con acordes ya no generan diapositivas con barras o guiones.

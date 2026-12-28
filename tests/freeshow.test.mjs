@@ -30,3 +30,9 @@ test('el proyecto lleva las canciones en orden y el zip se abre', () => {
   execFileSync('unzip', ['-t', f]);
 });
 test('la letra solo se achica en las líneas largas', () => { assert.equal(letraPx(['Noche de paz']), 170); assert.equal(letraPx(['Ángeles cantando están']), 154); });
+
+test('una intro solo con acordes no deja barras ni guiones en las pantallas', () => {
+  const sec = (text) => diapositivas({ title: 't', sections: [{ id: 'a', name: 'x', text }] }).map((d) => d.lineas);
+  assert.deepEqual(sec('[G] | [C] | [D] |\n[G]  -  [C]\n(x2)\n3x'), []);
+  assert.deepEqual(sec('[C]Santo | [D]santo\nx2'), [['Santo santo *']]);
+});
