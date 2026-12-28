@@ -24,3 +24,7 @@ test('corrige sin mover los acordes, aun dentro de la palabra', () => {
 test('lo que se dejó así no se vuelve a proponer', () => {
   assert.deepEqual(pares('Belen', { tildesNo: ['Belen>Belén'] }), []);
 });
+test('lo que está bien escrito en la Biblia no se toca', () => {
+  assert.deepEqual(pares('Después de estas cosas\nEstas son las generaciones\nlos que le invocan de veras\nYo se la daré\npara que yo reinara\nel que no amare al Señor'), []);
+  assert.deepEqual(pares('tu estas conmigo\ncomo estas cantando'), ['tu>tú', 'estas>estás']);
+});

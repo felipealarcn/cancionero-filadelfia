@@ -544,3 +544,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Respaldo semanal dentro de la base (lunes, 12 copias, tabla cancionero_respaldos). Falta una copia fuera de Supabase.
 - Pendientes del líder en «Yo»: canciones sin acordes y con tildes por revisar.
 - Sin probar en un teléfono real: llegada de un aviso, grabación en iPhone y abrir el archivo en FreeShow.
+
+## 28/12/2026 (versión 11.6)
+- El corrector de tildes se probó contra la RVR1960 y la NVI (62.206 versículos): dejó de proponer «estás cosas» y «de verás».
+- Pantallas: las líneas largas van un poco más chicas en vez de partirse.

@@ -10,7 +10,9 @@ según ningún algún común través quizás café país oído oídos caído rí
 
 const sin = (p) => p.normalize('NFD').replace(/[́]/g, '').normalize('NFC');
 // «río», «guía», «envío» sin tilde también pueden ser otra cosa (rio, guia verbo): no se proponen solas.
-const DUDOSAS = new Set(['rio', 'guia', 'envio', 'confio', 'cantara', 'cantaran', 'seria', 'habre']);
+const DUDOSAS = new Set(['rio', 'guia', 'envio', 'confio', 'cantara', 'cantaran', 'seria', 'habre',
+  // «estas cosas», «para que yo reinara», «el que no amare»: se miran aparte o no se tocan.
+  'estas', 'reinara', 'amare']);
 const DIC = new Map(PALABRAS.map((p) => [sin(p).toLowerCase(), p]).filter(([k, v]) => k !== v.toLowerCase() && !DUDOSAS.has(k)));
 const SOBRAN = new Map([['fé', 'fe'], ['dió', 'dio'], ['fué', 'fue'], ['fuí', 'fui'], ['vió', 'vio'], ['á', 'a'], ['dí', 'di']]);
 
@@ -25,10 +27,12 @@ function comoEstaba(de, a) {
 function corregida(palabra, antes, despues, resto) {
   const p = palabra.toLowerCase(), ant = antes.toLowerCase(), sig = despues.toLowerCase();
   let r = SOBRAN.get(p) || DIC.get(p) || '';
+  if (p === 'veras' && ant === 'de') return '';
   if (!r && /^[a-zñ]{3,}(cion|sion)$/.test(p)) r = p.slice(0, -2) + 'ón';
+  if (!r && p === 'estas' && (ant === 'tú' || ant === 'tu' || /(ando|iendo|yendo)$/.test(sig))) r = 'estás';
   if (!r && p === 'cuan' && sig) r = 'cuán';
   if (!r && p === 'tu' && /^(eres|estás|estas|reinas|reinarás|serás|seras|puedes|sabes|harás)$/.test(sig)) r = 'tú';
-  if (!r && p === 'se' && ant === 'yo') r = 'sé';
+  if (!r && p === 'se' && ant === 'yo' && !/^(la|lo|las|los|le|les)$/.test(sig)) r = 'sé';
   // «para mí», «en él»: solo cuando ahí termina la frase.
   if (!r && (p === 'mi' || p === 'el') && /^(a|de|en|por|para|con|sin)$/.test(ant) && /^\s*([.,;:!?)]|$)/.test(resto)) {
     r = p === 'mi' ? (ant === 'con' ? '' : 'mí') : 'él';
