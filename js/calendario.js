@@ -29,3 +29,14 @@ export function icsDeServicio(l, { rol = '', partes = [], canciones = [], enlace
 /** ¿La marca «ya ensayé» cubre las canciones que hay ahora? Si agregan una, hay que ensayar de nuevo. */
 export const firmaEnsayo = (l) => [...new Set((l.items || []).map((i) => i.songId))].sort().join(' ');
 export const ensayo = (l, t) => { if (!t?.listo || !l.items?.length) return false; const hechas = new Set(t.listo.split(' ')); return l.items.every((i) => hechas.has(i.songId)); };
+
+/** La dirección que abre el evento en el calendario del teléfono (la arma la función «calendario»). */
+export const enlaceCalendario = (base, servicio, persona) => `${base}/functions/v1/calendario?s=${encodeURIComponent(servicio)}${persona ? `&p=${encodeURIComponent(persona)}` : ''}`;
+
+/** La página de Google Calendar con el evento ya escrito: ahí se elige en cuál calendario queda. */
+export function enlaceGoogle(l, { rol = '', partes = [], canciones = [], enlace = '' } = {}) {
+  const ics = icsDeServicio(l, { rol, partes, canciones, enlace }).replace(/\r\n /g, '');
+  const dato = (k) => (new RegExp(`^${k}[^:\r\n]*:(.*)$`, 'm').exec(ics)?.[1] || '').replace(/\\n/g, '\n').replace(/\\([,;\\])/g, '$1');
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: dato('SUMMARY'), dates: `${dato('DTSTART')}/${dato('DTEND')}`, details: dato('DESCRIPTION'), location: dato('LOCATION') });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}

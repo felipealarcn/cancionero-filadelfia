@@ -14,8 +14,9 @@ import { cuentaBox } from './cuenta.js';
 import { crearView } from './perfil.js';
 import { fotoValida } from '../foto.js';
 import { localISO } from '../dates.js';
-import { icsDeServicio } from '../calendario.js';
-import { download } from '../ui.js';
+import { icsDeServicio, enlaceCalendario, enlaceGoogle } from '../calendario.js';
+import { NUBE } from '../nube.js';
+import { download, esIOS } from '../ui.js';
 import { direccion } from '../mudanza.js';
 import { brandHeader, fechaGrande, esperando } from './library.js';
 
@@ -40,10 +41,19 @@ export function elegirRoles(roles, onChange) {
 }
 
 /** Baja el servicio como evento para el calendario del teléfono. */
+// Cada uno elige dónde: el calendario del teléfono (ahí se escoge cuál) o Google Calendar.
 export function alCalendario(app, l) {
   const yo = app.store.yo(), t = yo && app.store.turno(l, yo.id);
-  download(`${(l.name || 'servicio').replace(/[^\p{L}\p{N}]+/gu, '-')}-${l.date}.ics`,
-    icsDeServicio(l, { rol: t?.role, partes: miParte(l, yo?.id).map((m) => m.que), canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' }), 'text/calendar');
+  const datos = { rol: t?.role, partes: miParte(l, yo?.id).map((m) => m.que), canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' };
+  const archivo = () => download(`${(l.name || 'servicio').replace(/[^\p{L}\p{N}]+/gu, '-')}-${l.date}.ics`, icsDeServicio(l, datos), 'text/calendar');
+  // En el iPhone, abrir el evento desde internet muestra «Agregar al calendario»; un archivo solo ofrece compartirlo.
+  const directo = app.sync && esIOS();
+  const fila = (t2, sub, extra) => h(extra.href ? 'a' : 'button', { class: 'cn-rowbtn', ...extra }, icon('cal'), h('div', {}, h('b', {}, t2), h('small', { class: 'cn-wraptext' }, sub)), icon('chevR', 18));
+  app.sync?.schedule(0); // que la función vea lo último
+  const s = sheet(app.root, { title: 'Agregar al calendario', content: h('div', { class: 'cn-list' },
+    fila(directo ? 'Calendario del iPhone' : 'Calendario del teléfono', 'Se abre el evento y eliges en cuál de tus calendarios queda',
+      directo ? { href: enlaceCalendario(NUBE.url, l.id, yo?.id), target: '_blank', rel: 'noopener', onclick: () => setTimeout(() => s.close(), 300) } : { onclick: () => { s.close(); archivo(); } }),
+    fila('Google Calendar', 'Para quienes usan el calendario de Google', { href: enlaceGoogle(l, datos), target: '_blank', rel: 'noopener', onclick: () => setTimeout(() => s.close(), 300) })) });
 }
 
 /** La ficha que ya tiene ese nombre, para no crear dos de la misma persona. */

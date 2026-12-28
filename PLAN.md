@@ -621,3 +621,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 13.6)
 - «Compartir todo»: lista, programa y sonido del culto en un solo mensaje.
+
+## 28/12/2026 (versión 13.7)
+- Barra de secciones flotante como la de Instagram, solo íconos.
+- «Calendario» deja elegir: el del teléfono (en iPhone se abre el evento y se escoge el calendario; función `calendario`) o Google Calendar.

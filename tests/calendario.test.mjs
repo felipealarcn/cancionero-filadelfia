@@ -27,3 +27,20 @@ test('el evento del calendario dice también lo que toca en el programa', () => 
   const t = icsDeServicio({ id: 'x', date: '2027-01-03' }, { rol: 'Bajo', partes: ['Oración', 'Ofrenda'] }).replace(/\r\n /g, '');
   assert.match(t, /En el programa: Oración\\, Ofrenda/);
 });
+
+test('el enlace a Google lleva fecha, hora, lugar y el texto sin barras de escape', async () => {
+  const { enlaceGoogle, enlaceCalendario } = await import('../js/calendario.js');
+  const u = new URL(enlaceGoogle({ id: 'x', name: 'Culto, especial', date: '2027-01-03', time: '10:30', place: 'Templo' }, { rol: 'Bajo', canciones: ['Santo'] }));
+  assert.equal(u.searchParams.get('text'), 'Culto, especial · Bajo');
+  assert.equal(u.searchParams.get('dates'), '20270103T103000/20270103T123000');
+  assert.equal(u.searchParams.get('location'), 'Templo');
+  assert.equal(u.searchParams.get('details'), 'Te toca: Bajo\n\nCanciones:\n1. Santo');
+  assert.equal(enlaceCalendario('https://x.co', 'a', 'b'), 'https://x.co/functions/v1/calendario?s=a&p=b');
+  assert.equal(enlaceCalendario('https://x.co', 'a'), 'https://x.co/functions/v1/calendario?s=a');
+});
+
+test('la función usa la misma copia del calendario que la app', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const leer = (r) => readFile(new URL(r, import.meta.url), 'utf8');
+  assert.equal(await leer('../supabase/functions/calendario/calendario.js'), await leer('../js/calendario.js'));
+});

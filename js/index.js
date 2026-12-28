@@ -55,7 +55,7 @@ export function mountCancionero(container, opts = {}) {
     const yo = store.yo();
     const on = (p) => (p === '/' ? path === '/' : path.startsWith(p) || (p === '/yo' && path === '/settings'));
     tabs.innerHTML = '';
-    TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-current': on(p) ? 'page' : null }, p === '/yo' && yo ? avatar(yo, 'mini') : icon(ic, 22), h('span', {}, l))));
+    TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-label': l, title: l, 'aria-current': on(p) ? 'page' : null }, p === '/yo' && yo ? avatar(yo, 'mini') : icon(ic, 26))));
   }
 
   app.live.nombre = () => { const p = store.yo(); return p ? corto(p, store.people()) : ''; };
