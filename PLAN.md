@@ -658,3 +658,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 15.3)
 - Felipe: no se ve nada sin cuenta. Filadelfia quedó cerrada (publico=false) y se quitaron «Mirar sin cuenta» y «Guardar mi perfil sin cuenta».
+
+## 28/12/2026 (versión 15.4)
+- Portada del campamento: «Un solo equipo» (le dio cringe a Felipe) pasa a «El equipo · Quiénes sirven, con su nombre y su foto».

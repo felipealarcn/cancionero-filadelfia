@@ -52,7 +52,7 @@ export function bienvenidaView(app) {
   function presentacion() {
     const x = grupos().find((g) => g.id === elegido);
     if (elegido === CASA) return { titulo: 'Ministerio de Alabanza', sub: 'Iglesia Bautista Filadelfia · La Florida', puntos: [['cal', 'Tus cultos', 'Cuándo sirves, qué cantas y quién va.'], ['music', 'Lo mismo para todos', 'Tonos, letras y partituras iguales en cada teléfono.'], ['users', 'Tu equipo', 'Cada uno con su nombre y su foto.']] };
-    return { titulo: x?.nombre || nombreDe(elegido), sub: 'Equipo de alabanza · Jóvenes de distintas iglesias', puntos: [['cal', 'Cada momento', 'Cuándo te toca, qué se canta y quién va.'], ['music', 'Todos en el mismo tono', 'Las canciones de esta actividad, iguales en cada teléfono.'], ['users', 'Un solo equipo', 'Aunque vengamos de iglesias distintas.']] };
+    return { titulo: x?.nombre || nombreDe(elegido), sub: 'Equipo de alabanza · Jóvenes de distintas iglesias', puntos: [['cal', 'Cada momento', 'Cuándo te toca, qué se canta y quién va.'], ['music', 'Todos en el mismo tono', 'Las canciones de esta actividad, iguales en cada teléfono.'], ['users', 'El equipo', 'Quiénes sirven, con su nombre y su foto.']] };
   }
   function pintar() {
     const { titulo, sub, puntos } = presentacion();
