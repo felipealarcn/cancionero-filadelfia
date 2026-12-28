@@ -141,7 +141,7 @@ function editItemSheet(app, l, it, onDone) {
   const nombre = (pid) => (store.person(pid) ? corto(store.person(pid), store.people()) : '');
   const ponerTono = (k) => {
     if (app.sync && !store.settings().yo) { app.toast('Antes dinos quién eres: así queda quién cambió el tono'); app.nav('/entrar'); return; }
-    it.key = k; it.keyAt = Date.now(); store.anotar(l, `tono:${it.id}`, `puso «${song.title}» en ${formatKey(k, n)}`); store.saveSetlist(l); app.sync?.schedule(0); render();
+    it.key = k; it.keyAt = Date.now(); store.anotar(l, `tono:${it.id}`, `puso «${song.title || 'Sin título'}» en ${formatKey(k, n)}`); store.saveSetlist(l); app.sync?.schedule(0); render();
   };
   /** «Último cambio de tono: Ana, ayer» */
   const quienPuso = () => { const e = anotaciones(l).filter((x) => x.k === `tono:${it.id}` && store.person(x.p)).pop(); return e ? h('p', { class: 'cn-muted' }, `Último cambio de tono: ${nombreDe(store, e.p)}, ${cuando(e.a)}.`) : null; };
@@ -151,7 +151,7 @@ function editItemSheet(app, l, it, onDone) {
     const resto = porNombre(store.people()).filter((p) => !ids.has(p.id));
     if (!van.length && !resto.length) return null;
     const op = (p) => h('option', { value: p.id, selected: it.lead === p.id }, store.turno(l, p.id)?.status === 'no' ? `${p.name} (no puede)` : p.name);
-    return field('Quién la canta', h('select', { onchange: (e) => { it.lead = e.target.value; it.leadAt = Date.now(); if (it.lead) store.anotar(l, `canta:${it.id}`, `puso a ${store.person(it.lead).name} a cantar «${song.title}»`); store.saveSetlist(l); if (!ponerSuTono()) render(); } },
+    return field('Quién la canta', h('select', { onchange: (e) => { it.lead = e.target.value; it.leadAt = Date.now(); if (it.lead) store.anotar(l, `canta:${it.id}`, `puso a ${store.person(it.lead).name} a cantar «${song.title || 'Sin título'}»`); store.saveSetlist(l); if (!ponerSuTono()) render(); } },
       h('option', { value: '' }, 'Sin definir'), van.length ? h('optgroup', { label: 'En este culto' }, van.map(op)) : null, resto.length ? h('optgroup', { label: 'Resto del equipo' }, resto.map(op)) : null));
   }
   /** Si nadie ha elegido el tono, va el que usó esa persona la última vez. Se puede cambiar abajo. */

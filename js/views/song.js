@@ -172,7 +172,7 @@ export function songView(app, id, ctx = {}) {
     if (it) {
       it.key = key; it.keyAt = Date.now();
       if (item && arr.id !== resolveArr(song, item.arrId).id) item.arrId = arr.id;
-      store.anotar(l, `tono:${it.id}`, `puso «${song.title}» en ${formatKey(key, notation())}`); store.saveSetlist(l);
+      store.anotar(l, `tono:${it.id}`, `puso «${song.title || 'Sin título'}» en ${formatKey(key, notation())}`); store.saveSetlist(l);
     } else {
       if (!tieneAcordes(song)) setSongKey(song, key);
       arr.key = key; song.keyOk = true; store.anotar(song, 'tono', `cambió el tono a ${formatKey(key, notation())}`); store.saveSong(song);
