@@ -523,3 +523,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 10.6)
 - Quitar una partitura queda anotado en la canción con el nombre de quien lo hizo.
+
+## 28/12/2026 (versión 10.7)
+- Un título largo ya no se sale de la pantalla en el aviso de partituras.
