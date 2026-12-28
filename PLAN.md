@@ -560,3 +560,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - «Duplicar servicio» no copia la distribución del sonido.
 - No se avisa si el servicio todavía no termina de subir.
 - Los avisos de la portada van al ancho de la tarjeta.
+
+## 28/12/2026 (versión 11.9)
+- Tildes: más palabras (Jehová, Moisés, lléname, úsame, nació…). Probado quitando las tildes a la RVR1960: repone el 45% y de cada 1.000 cambios que propone, menos de 1 está mal.

@@ -28,3 +28,6 @@ test('lo que está bien escrito en la Biblia no se toca', () => {
   assert.deepEqual(pares('Después de estas cosas\nEstas son las generaciones\nlos que le invocan de veras\nYo se la daré\npara que yo reinara\nel que no amare al Señor'), []);
   assert.deepEqual(pares('tu estas conmigo\ncomo estas cantando'), ['tu>tú', 'estas>estás']);
 });
+test('palabras de la Biblia y de los himnos que no tienen otra lectura', () => {
+  assert.deepEqual(pares('Jehova es mi pastor\nllename y usame\nel nacio en Belen'), ['Jehova>Jehová', 'llename>lléname', 'usame>úsame', 'nacio>nació', 'Belen>Belén']);
+});

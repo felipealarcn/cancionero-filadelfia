@@ -5,6 +5,11 @@ const PALABRAS = `ángel ángeles Jesús Belén María Mesías José corazón pe
 día días alegría melodía sabiduría todavía tenía había podría sería estaría están estás estén será serás serán estará estarás estarán estaré seré
 daré iré vendrá vendrás vendrán vendré reinará reinarás cantará cantarán podrá podrán podré tendrá tendrán tendré habrá habré cantaré amaré
 alabaré adoraré seguiré viviré haré diré veré verás verán único única último última árbol lágrimas música paraíso
+Jehová Moisés Jerusalén Judá Salomón Josué Aarón Saúl Jordán faraón Gólgota Satanás discípulos judíos ejércitos tabernáculo príncipes
+Benjamín Efraín Manasés Jeremías Ezequías impíos reunión varón oír oyó decía allá comenzó encontró recordó mostró perdió sintió
+habían habéis éramos íbamos respondió aconteció volvió salió nació murió vivió sufrió subió abrió recibió cumplió escogió prometió descendió
+ayúdame enséñame muéstrame óyeme escúchame lléname líbrame límpiame guárdame háblame llévame déjame tómame úsame sáname tócame renuévame
+fácil difícil débil cárcel bálsamo océano santísima hermosísimo bellísimo
 altísimo santísimo dulcísima dulcísimo poderosísimo cántico cánticos célica célicas júbilo príncipe espíritu víctima límite
 según ningún algún común través quizás café país oído oídos caído río ríos mío míos mía mías tío envío confío guíame guía rocío vacío`.split(/\s+/);
 
