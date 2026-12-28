@@ -286,7 +286,7 @@ export function setlistView(app, id) {
       const p = store.person(t.pid); if (!p) return;
       const st = t.status || 'pending';
       team.append(h('button', { class: 'cn-rowbtn cn-miembro', onclick: () => turnoSheet(p) }, avatar(p),
-        h('div', {}, h('b', {}, p.name), h('small', {}, [t.role || enLista(p.roles), ensayo(l, t) ? '✓ ensayó' : ''].filter(Boolean).join(' · '))), h('span', { class: `cn-estado ${st}` }, ESTADO[st])));
+        h('div', {}, h('b', {}, p.name), h('small', {}, [t.role || enLista(p.roles), l.date >= todayISO() && st !== 'no' && puede(p, l.date) === 'no' ? 'marcó que no puede ese día' : '', ensayo(l, t) ? '✓ ensayó' : ''].filter(Boolean).join(' · '))), h('span', { class: `cn-estado ${st}` }, ESTADO[st])));
     });
     const sinResponder = l.date >= todayISO() ? l.team.filter((t) => (t.status || 'pending') === 'pending' && store.person(t.pid)).map((t) => corto(store.person(t.pid), store.people())) : [];
     if (l.team.length && l.date >= todayISO()) team.append(h('div', { class: 'cn-row wrap' }, h('button', { class: 'cn-btn', onclick: () => shareText(app, convocatoria(), 'Convocatoria') }, icon('share', 18), 'Compartir convocatoria'),

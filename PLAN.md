@@ -548,3 +548,9 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 11.6)
 - El corrector de tildes se probó contra la RVR1960 y la NVI (62.206 versículos): dejó de proponer «estás cosas» y «de verás».
 - Pantallas: las líneas largas van un poco más chicas en vez de partirse.
+
+## 28/12/2026 (versión 11.7)
+- La portada muestra tu canal de la mesa cuando el sonido del próximo culto está armado.
+- En el equipo de un servicio se ve quién marcó que no puede ese día.
+- Los «Pendientes» abren Canciones con el filtro puesto.
+- La hoja para grabar una guía queda por delante de la de la canción.

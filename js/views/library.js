@@ -1,6 +1,7 @@
 import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
 import { delCulto } from '../partituras.js';
+import { nombreLugar } from '../sonido.js';
 import { sugerencias } from '../tildes.js';
 import { avatar } from './persona.js';
 import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
@@ -36,6 +37,8 @@ export function esperando(app, texto) {
 
 const SIN = '\0sin-acordes', MIAS = '\0mias', TIL = '\0tildes';
 let memoria = { q: '', tag: '', sort: 'title' }; // lo que se estaba mirando, para volver a lo mismo
+/** Desde «Pendientes»: llegar con el filtro puesto. */
+export const verPendiente = (cual) => { memoria = { q: '', tag: cual === 'tildes' ? TIL : SIN, sort: 'title' }; };
 
 export function libraryView(app) {
   const { store } = app;
@@ -107,6 +110,10 @@ export function libraryView(app) {
     const partes = delCulto(next, store.scores(), store.yo()?.roles);
     if (partes.mias && (!turno || turno.status !== 'no')) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/score/${partes.lista[0].id}`) }, icon('book', 18),
       h('span', {}, h('b', {}, partes.mias === 1 ? 'Tu partitura para este culto' : `Tus ${partes.mias} partituras para este culto`), h('small', {}, partes.lista.map((p) => p.title).join(' · '))), icon('chevR', 18)));
+    // Su canal de la mesa, a un toque, cuando el sonido ya está armado.
+    const canal = (next.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
+    if (canal) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/set/${next.id}/sonido`) }, icon('live', 18),
+      h('span', {}, h('b', {}, `Tu canal: ${canal.canal || '?'}`), h('small', {}, [canal.que, nombreLugar(canal.lugar).toLowerCase()].filter(Boolean).join(' · '))), icon('chevR', 18)));
     // Me pueden haber convocado a otro más adelante: que no quede escondido.
     const yo = store.settings().yo, sinResponder = yo ? store.setlists().filter((l) => l.date >= t && l.id !== next.id && store.turno(l, yo)?.status === 'pending').length : 0;
     if (sinResponder) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/yo') }, icon('cal', 18), h('span', {}, h('b', {}, sinResponder === 1 ? 'Te falta responder 1 turno' : `Te faltan responder ${sinResponder} turnos`)), icon('chevR', 18)));

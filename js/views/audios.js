@@ -13,20 +13,22 @@ export function reproductor(app, a) {
 }
 
 /** La sección de audios dentro de la hoja de ensayo de una canción. */
-export function seccionAudios(app, song, { parteId, alCambiar }) {
+export function seccionAudios(app, song, { parteId, alCambiar, atras = () => {} }) {
   const { store } = app, actual = store.song(song.id) || song;
   const lista = audiosDe(actual).sort((a, b) => (b.parte === parteId) - (a.parte === parteId));
   return h('section', { class: 'cn-vid-grupo' }, h('h4', { class: 'cn-h4 cn-vid-h4' }, 'Guías de voz'),
     lista.length ? null : h('p', { class: 'cn-muted' }, 'Graba la línea de cada voz para que la ensayen en la casa.'),
     lista.map((a) => h('div', { class: 'cn-audio-fila' }, h('b', {}, parte(a.parte).nombre), reproductor(app, a), iconBtn('trash', 'Quitar audio', async () => {
-      if (!(await app.confirm({ title: 'Quitar audio', text: 'Se quitará de esta canción para todo el equipo.', ok: 'Quitar', danger: true }))) return;
+      atras(true);
+      const si = await app.confirm({ title: 'Quitar audio', text: 'Se quitará de esta canción para todo el equipo.', ok: 'Quitar', danger: true });
+      atras(false); if (!si) return;
       const s = store.song(song.id); if (!s) return;
       quitarAudio(s, a.id); store.anotar(s, `audio:${a.id}`, 'quitó una guía de voz'); store.saveSong(s); alCambiar();
     }, 'danger'))),
-    h('button', { class: 'cn-btn', onclick: () => agregarAudioSheet(app, actual, { parteId, alCambiar }) }, icon('mic', 18), 'Grabar o subir audio'));
+    h('button', { class: 'cn-btn', onclick: () => { atras(true); if (!agregarAudioSheet(app, actual, { parteId, alCambiar, alCerrar: () => atras(false) })) atras(false); } }, icon('mic', 18), 'Grabar o subir audio'));
 }
 
-export function agregarAudioSheet(app, song, { parteId = 'soprano', alCambiar = () => {} } = {}) {
+export function agregarAudioSheet(app, song, { parteId = 'soprano', alCambiar = () => {}, alCerrar = () => {} } = {}) {
   const { store } = app;
   if (!app.cloud?.subirAudio) { app.toast('Los audios necesitan la base compartida'); return; }
   if (app.sync && !store.settings().yo) { app.toast('Antes dinos quién eres: así queda quién subió cada audio'); app.nav('/entrar'); return; }
@@ -72,6 +74,7 @@ export function agregarAudioSheet(app, song, { parteId = 'soprano', alCambiar = 
       store.saveSong(actual); app.sync?.schedule(0); app.toast('Audio guardado para todos'); s.close(); alCambiar();
     } catch { app.toast('No se pudo subir. Revisa la señal y prueba de nuevo'); guardar.disabled = false; guardar.textContent = 'Guardar'; }
   } }, 'Guardar');
-  const s = sheet(app.root, { title: 'Guía de voz', onClose: () => { cerrada = true; if (grabadora?.state === 'recording') grabadora.stop(); soltar(); if (url) URL.revokeObjectURL(url); }, content: h('div', { class: 'cn-stack' },
+  const s = sheet(app.root, { title: 'Guía de voz', onClose: () => { cerrada = true; if (grabadora?.state === 'recording') grabadora.stop(); soltar(); if (url) URL.revokeObjectURL(url); alCerrar(); }, content: h('div', { class: 'cn-stack' },
     h('p', { class: 'cn-muted' }, song.title || 'Sin título'), field('¿Para quién es?', sel), boton, field('O elige una grabación', archivo), previa, field('Nombre (si quieres)', titulo), guardar) });
+  return s;
 }

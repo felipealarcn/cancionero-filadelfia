@@ -52,7 +52,7 @@ export function videosSheet(app, song, { parteId } = {}) {
             h('span', { class: 'cn-vid-info' }, h('b', {}, v.titulo || 'Video de referencia'), v.key ? h('small', {}, `Video en ${formatKey(v.key, notation)}`) : null)),
           iconBtn('trash', 'Quitar video', () => quitar(v), 'danger'))))),
       h('button', { class: 'cn-btn primary', onclick: agregar }, icon('plus', 18), 'Agregar video'),
-      seccionAudios(app, song, { parteId, alCambiar: draw }),
+      seccionAudios(app, song, { parteId, alCambiar: draw, atras: (si) => atras(s, si) }),
     ].filter(Boolean));
   }
   draw();

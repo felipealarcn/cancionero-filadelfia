@@ -1,4 +1,5 @@
 // Quién usa este teléfono, las fichas del equipo y los turnos de cada uno. Para esto no hace falta cuenta; la cuenta es para los números (ver cuenta.js).
+import { verPendiente } from './library.js';
 import { filaAvisos } from './avisos.js';
 import { AREAS, cargoDe } from '../cuenta.js';
 import { sugerencias } from '../tildes.js';
@@ -155,10 +156,10 @@ export function personaView(app, id) {
   const pendientes = h('div', {});
   const pintarPendientes = (cargo) => {
     const sinAcordes = cargo ? store.songs().filter((s) => !tieneAcordes(s)).length : 0, conTildes = cargo ? store.songs().filter((s) => sugerencias(s).length).length : 0;
-    const fila = (t, sub) => h('button', { class: 'cn-rowbtn', onclick: () => app.nav('/') }, icon('edit'), h('div', {}, h('b', {}, t), h('small', { class: 'cn-wraptext' }, sub)), icon('chevR', 18));
+    const fila = (t, sub, cual) => h('button', { class: 'cn-rowbtn', onclick: () => { verPendiente(cual); app.nav('/'); } }, icon('edit'), h('div', {}, h('b', {}, t), h('small', { class: 'cn-wraptext' }, sub)), icon('chevR', 18));
     pendientes.replaceChildren(...(sinAcordes || conTildes ? [h('h3', { class: 'cn-h3' }, 'Pendientes'), h('div', { class: 'cn-list' },
-      sinAcordes ? fila(sinAcordes === 1 ? '1 canción sin acordes' : `${sinAcordes} canciones sin acordes`, 'En Canciones, toca «Sin acordes» para verlas') : null,
-      conTildes ? fila(conTildes === 1 ? '1 canción con tildes por revisar' : `${conTildes} canciones con tildes por revisar`, 'En Canciones, toca «Tildes»') : null)] : []));
+      sinAcordes ? fila(sinAcordes === 1 ? '1 canción sin acordes' : `${sinAcordes} canciones sin acordes`, 'Toca para verlas y ponérselos', 'acordes') : null,
+      conTildes ? fila(conTildes === 1 ? '1 canción con tildes por revisar' : `${conTildes} canciones con tildes por revisar`, 'Toca para revisarlas una por una', 'tildes') : null)] : []));
   };
   sellar(null); if (app.cuenta?.sesion()) sello.textContent = 'Cuenta';
   let avisosUI = null;
