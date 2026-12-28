@@ -9,7 +9,7 @@ const PASOS = [
   ['Partituras', 'Súbelas en «Partituras» con su canción e instrumento. Quien toca ese instrumento las ve en la portada antes del culto. El servicio avisa qué canciones no tienen partitura de violín o flauta, y cada partitura dice quién la subió.'],
   ['Confirma tu turno', 'En la portada o en «Yo»: «Sí, voy» o «No puedo». Para avisar con tiempo, abre ese servicio y toca «No puedo», aunque todavía no te hayan convocado.'],
   ['Ensaya', 'Abre el servicio y toca «Para ensayar»: están los videos de tu parte. Al terminar marca «Ya ensayé».'],
-  ['Qué domingos puedes', 'En «Yo», «¿Qué domingos puedes?»: marca «Puedo» o «No puedo». Al armar el equipo aparecen primero quienes pueden.'],
+  ['Qué domingos puedes', 'En «Yo», «¿Qué domingos puedes?»: marca «Puedo» o «No puedo», o «Puedo todo el mes». Al armar el equipo aparecen primero quienes pueden.'],
   ['Avisos al teléfono', 'En «Yo», «Activar avisos». En el iPhone, primero pon la app en la pantalla de inicio. Llegan solo dos: cuando se abre un servicio y cuando está el sonido. Los manda un líder.'],
   ['Púlpito y sonido', 'Dentro de cada servicio: dónde se pone cada uno y en qué canal de la mesa se conecta. Se puede copiar la del domingo anterior.'],
   ['Guías de voz', 'En una canción, «Video o audio», o en «Para ensayar»: graba o sube la línea de cada voz.'],

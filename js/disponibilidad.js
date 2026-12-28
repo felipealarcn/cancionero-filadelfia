@@ -12,6 +12,16 @@ export function fechasPorMarcar(hoy, setlists = [], semanas = 8) {
   return [...s].sort();
 }
 
+/** Las fechas agrupadas por mes: [['2027-01', [fechas]]]. */
+export function porMes(fechas) {
+  const m = new Map();
+  for (const f of fechas) { const k = f.slice(0, 7); if (!m.has(k)) m.set(k, []); m.get(k).push(f); }
+  return [...m];
+}
+
+/** «Puedo todo el mes»: marca las que faltan, sin cambiar lo que ya se dijo. */
+export const marcarLibres = (disp, fechas, hoy) => fechas.reduce((d, f) => (d[f] ? d : marcar(d, f, 'si', hoy)), { ...(disp || {}) });
+
 export const puede = (p, fecha) => p?.disp?.[fecha] || '';
 
 /** La disponibilidad nueva de una persona: tocar lo mismo otra vez lo deja sin responder. Lo pasado se olvida. */

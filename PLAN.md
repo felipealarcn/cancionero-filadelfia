@@ -578,3 +578,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 12.4)
 - El enlace para compartir un servicio no lleva la distribución del sonido (igual que no lleva el equipo).
+
+## 28/12/2026 (versión 12.5)
+- «¿Qué domingos puedes?» va por mes (unos tres meses), con «Puedo todo el mes».
