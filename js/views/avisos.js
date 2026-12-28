@@ -15,6 +15,8 @@ export function filaAvisos(app) {
     try {
       if (prendidos) { await desactivar(); prendidos = false; app.toast('Avisos apagados'); }
       else {
+        // El iPhone solo muestra la pregunta si se pide apenas se toca el botón.
+        await Notification.requestPermission();
         const yo = app.store.yo(); if (!yo.updatedAt) app.store.savePerson(yo); await app.sync?.now();
         prendidos = await activar(yo.id);
         app.toast(prendidos ? 'Listo: te van a llegar los avisos' : 'No se activaron. Revisa que la app tenga permiso para avisar');
@@ -22,7 +24,11 @@ export function filaAvisos(app) {
     } catch { app.toast('No se pudo. Revisa la señal y prueba de nuevo'); }
     fila.disabled = false; pintar();
   }
-  pintar(); activos().then((v) => { prendidos = v; pintar(); }, () => {});
+  pintar(); activos().then((v) => {
+    prendidos = v; pintar();
+    // Si el teléfono cambió de persona, los avisos pasan a la nueva.
+    const yo = app.store.yo(); if (v && yo?.updatedAt) activar(yo.id).catch(() => {});
+  }, () => {});
   return fila;
 }
 
@@ -32,8 +38,9 @@ const MENSAJES = { espera: 'Ya se avisó hace poco. Espera unos minutos', sesion
 export function botonAvisar(app, servicio, tipo) {
   const hueco = h('div', { class: 'cn-hueco' });
   if (!app.cuenta?.sesion()) return hueco;
-  app.cargo ||= app.cuenta.mia().then(cargoDe).catch(() => { app.cargo = null; return ''; });
-  app.cargo.then((cargo) => {
+  const correo = app.cuenta.sesion().correo; // se vuelve a preguntar si entró otra cuenta
+  if (app.cargo?.correo !== correo) app.cargo = { correo, p: app.cuenta.mia().then(cargoDe).catch(() => { app.cargo = null; return ''; }) };
+  app.cargo.p.then((cargo) => {
     if (!cargo) return;
     const b = h('button', { class: 'cn-btn primary', onclick: async () => {
       const s = tipo === 'sonido' ? { title: 'Avisar el sonido', text: 'Le llega a cada persona de la lista, con su canal y dónde se pone. Revisa que esté todo bien antes.' } : { title: 'Avisar que se abrió', text: 'Le llega a todos los que activaron los avisos, para que se anoten.' };
