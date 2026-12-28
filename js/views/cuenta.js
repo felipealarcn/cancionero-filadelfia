@@ -1,7 +1,7 @@
 // Crear la cuenta, entrar, el número propio y aceptar a los demás.
 import { h, icon, sheet, field, toggle } from '../ui.js';
 import { telWhatsApp } from '../telefono.js';
-import { textoDeError } from '../cuenta.js';
+import { textoDeError, AREAS, cargoDe } from '../cuenta.js';
 
 const numeroOk = (n) => /^[0-9]{10,15}$/.test(n);
 /** 56912345678 → +56 9 1234 5678 */
@@ -38,17 +38,25 @@ function numeroSheet(app, m, alGuardar) {
   } }, field('Número', input, 'Solo lo usan las cuentas aceptadas, desde un servicio en que te toca.'), btn) });
 }
 
-/** Solo el líder: las cuentas del equipo. Borrar una deja su ficha y sus turnos. */
-function equipoSheet(app) {
+/** Las cuentas del equipo. Solo el líder del ministerio nombra líderes y borra cuentas. */
+function equipoSheet(app, principal) {
   const lista = h('div', { class: 'cn-list' }, h('p', { class: 'cn-muted' }, 'Cargando…'));
+  const nombrar = (x) => h('select', { 'aria-label': `Cargo de ${x.nombre}`, onchange: async (e) => {
+    const area = e.target.value;
+    try { app.toast(await app.cuenta.nombrar(x.cuenta, area) ? (area ? `${x.nombre}: ${AREAS[area].toLowerCase()}` : `${x.nombre} quedó sin cargo`) : 'No se pudo'); app.lideres = null; }
+    catch (err) { app.toast(textoDeError(err)); }
+    traer();
+  } }, h('option', { value: '' }, 'Sin cargo'), ['multimedia', 'musicos', 'voces'].map((a) => h('option', { value: a, selected: x.area === a }, AREAS[a])));
   async function traer() {
     try {
       const l = await app.cuenta.equipo();
-      lista.replaceChildren(...l.map((x) => h('div', { class: 'cn-miturno' }, h('span', {}, x.nombre, x.lider ? h('small', { class: 'cn-muted' }, ' · líder') : null),
-        x.lider ? null : h('button', { class: 'cn-btn sm danger', onclick: async (e) => {
-          if (!(await app.confirm({ title: `Borrar la cuenta de ${x.nombre}`, text: 'Se borran su correo, su contraseña y su número. Su ficha y sus turnos siguen. Puede crear la cuenta otra vez.', ok: 'Borrar', danger: true }))) return;
-          esperar(app, e.target, '…', async () => { app.toast(await app.cuenta.quitar(x.cuenta) ? 'Cuenta borrada' : 'No se pudo borrar'); traer(); });
-        } }, 'Borrar'))));
+      lista.replaceChildren(...[principal ? h('p', { class: 'cn-muted' }, 'Elige quién lidera multimedia (proyección y sonido), músicos y voces. Primero cada uno crea su cuenta y la aceptas.') : null,
+        ...l.map((x) => h('div', { class: 'cn-cargo' },
+          h('div', {}, h('b', {}, x.nombre), x.lider || (x.area && !principal) ? h('small', { class: 'cn-muted' }, AREAS[x.lider ? 'ministerio' : x.area]) : null),
+          principal && !x.lider ? h('div', { class: 'cn-row' }, nombrar(x), h('button', { class: 'cn-btn sm danger', onclick: async (e) => {
+            if (!(await app.confirm({ title: `Borrar la cuenta de ${x.nombre}`, text: 'Se borran su correo, su contraseña y su número. Su ficha y sus turnos siguen. Puede crear la cuenta otra vez.', ok: 'Borrar', danger: true }))) return;
+            esperar(app, e.target, '…', async () => { app.toast(await app.cuenta.quitar(x.cuenta) ? 'Cuenta borrada' : 'No se pudo borrar'); traer(); });
+          } }, 'Borrar')) : null))].filter(Boolean));
     } catch (e) { lista.replaceChildren(h('p', { class: 'cn-muted' }, textoDeError(e)), h('button', { class: 'cn-btn', onclick: traer }, 'Reintentar')); }
   }
   sheet(app.root, { title: 'Cuentas del equipo', content: lista });
@@ -71,7 +79,7 @@ export function cuentaBox(app, alSaber = () => {}) {
       h('div', { class: 'cn-grupo' },
         fila('user', 'Correo', cuenta.sesion()?.correo, null),
         fila('users', 'WhatsApp', m?.numero && m.persona === store.settings().yo ? bonito(m.numero) : 'Falta: tócalo para agregarlo', () => numeroSheet(app, m, () => traer())),
-        m?.lider ? fila('users', 'Cuentas del equipo', 'Solo tú puedes aceptar y borrar cuentas', () => equipoSheet(app)) : null,
+        cargoDe(m) ? fila('users', 'Cuentas del equipo', m.lider ? 'Aceptar, nombrar líderes y borrar' : 'Aceptar cuentas nuevas', () => equipoSheet(app, m.lider)) : null,
         fila('gear', 'Cambiar contraseña', '', () => claveSheet(app))),
       h('div', { class: 'cn-grupo' },
         fila('back', 'Cerrar sesión', '', () => { cuenta.salir(); app.piden = null; sin(); }),
@@ -87,7 +95,7 @@ export function cuentaBox(app, alSaber = () => {}) {
   }
   async function traer() {
     if (!cuenta.sesion()) { sin(); return; }
-    try { const m = await cuenta.mia(); pintar(m, m?.lider ? await cuenta.porAceptar() : []); }
+    try { const m = await cuenta.mia(); pintar(m, cargoDe(m) ? await cuenta.porAceptar() : []); }
     catch (e) {
       if (!cuenta.sesion()) { sin(); return; }
       caja.replaceChildren(texto(textoDeError(e)), h('button', { class: 'cn-btn', onclick: traer }, 'Reintentar'));

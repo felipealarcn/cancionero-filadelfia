@@ -1,7 +1,9 @@
 // Quién usa este teléfono, las fichas del equipo y los turnos de cada uno. Para esto no hace falta cuenta; la cuenta es para los números (ver cuenta.js).
+import { AREAS, cargoDe } from '../cuenta.js';
+import { sugerencias } from '../tildes.js';
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
 import { GRUPOS, ROLES, enLista, iniciales, parteDeRoles } from '../roles.js';
-import { turnosDe, porRol, loQueCanta } from '../historial.js';
+import { turnosDe, porRol, loQueCanta, tieneAcordes } from '../historial.js';
 import { formatKey } from '../chords.js';
 import { cuentaBox } from './cuenta.js';
 import { crearView } from './perfil.js';
@@ -13,7 +15,7 @@ import { direccion } from '../mudanza.js';
 import { brandHeader, fechaGrande, esperando } from './library.js';
 
 export const ESTADO = { pending: 'Por confirmar', yes: 'Va', no: 'No puede' };
-const porNombre = (l) => [...l].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+export const porNombre = (l) => [...l].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
 export const avatar = (p, cls = '') => h('span', { class: 'cn-avatar ' + cls, 'aria-hidden': 'true' }, fotoValida(p?.foto) ? h('img', { src: p.foto, alt: '' }) : p?.name?.trim() ? iniciales(p.name) : icon('user', 18));
 
@@ -147,7 +149,16 @@ export function personaView(app, id) {
   const page = h('div', { class: 'cn-page' });
   // El estado de la cuenta, junto al nombre.
   const sello = h('span', { class: 'cn-sello' });
-  const sellar = (m) => { sello.textContent = !app.cuenta?.sesion() ? 'Sin cuenta' : !m ? 'Falta tu número' : m.lider ? 'Líder del ministerio' : m.aprobada ? 'Cuenta activa' : 'Esperando que el líder la acepte'; sello.dataset.ok = m?.aprobada ? '1' : ''; };
+  const sellar = (m) => { sello.textContent = !app.cuenta?.sesion() ? 'Sin cuenta' : !m ? 'Falta tu número' : cargoDe(m) ? AREAS[cargoDe(m)] : m.aprobada ? 'Cuenta activa' : 'Esperando que el líder la acepte'; sello.dataset.ok = m?.aprobada ? '1' : ''; pintarPendientes(cargoDe(m)); };
+  // Lo que un líder tiene por hacer. Se calcula solo: desaparece cuando está hecho.
+  const pendientes = h('div', {});
+  const pintarPendientes = (cargo) => {
+    const sinAcordes = cargo ? store.songs().filter((s) => !tieneAcordes(s)).length : 0, conTildes = cargo ? store.songs().filter((s) => sugerencias(s).length).length : 0;
+    const fila = (t, sub) => h('button', { class: 'cn-rowbtn', onclick: () => app.nav('/') }, icon('edit'), h('div', {}, h('b', {}, t), h('small', { class: 'cn-wraptext' }, sub)), icon('chevR', 18));
+    pendientes.replaceChildren(...(sinAcordes || conTildes ? [h('h3', { class: 'cn-h3' }, 'Pendientes'), h('div', { class: 'cn-list' },
+      sinAcordes ? fila(sinAcordes === 1 ? '1 canción sin acordes' : `${sinAcordes} canciones sin acordes`, 'En Canciones, toca «Sin acordes» para verlas') : null,
+      conTildes ? fila(conTildes === 1 ? '1 canción con tildes por revisar' : `${conTildes} canciones con tildes por revisar`, 'En Canciones, toca «Tildes»') : null)] : []));
+  };
   sellar(null); if (app.cuenta?.sesion()) sello.textContent = 'Cuenta';
   let todos = false, cuentaUI = null; // una sola: redibujarla borraría lo que se está escribiendo
   function draw() {
@@ -164,6 +175,8 @@ export function personaView(app, id) {
         h('div', { class: 'cn-row center wrap' }, h('button', { class: 'cn-btn sm', onclick: () => app.nav('/perfil') }, 'Editar perfil'), app.cuenta && !app.cuenta.sesion() ? h('button', { class: 'cn-btn sm primary', onclick: () => app.nav('/crear') }, 'Crear mi cuenta') : null))
         : h('div', { class: 'cn-ficha' }, avatar(p, 'grande'), h('div', { class: 'cn-songinfo' }, h('h2', {}, p.name), h('p', { class: 'cn-muted' }, enLista(p.roles) || 'Sin rol todavía'))),
       !p.updatedAt ? h('div', { class: 'cn-miturno' }, h('span', {}, 'Solo está en este teléfono'), h('button', { class: 'cn-btn sm', onclick: () => { store.savePerson(p); app.toast('Ahora está en todos los teléfonos'); } }, 'Compartir')) : null,
+      soyYo ? pendientes : null,
+      soyYo ? h('button', { class: 'cn-rowbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal'), h('div', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', { class: 'cn-wraptext' }, 'Márcalos para que armen los equipos contigo')), icon('chevR', 18)) : null,
       h('h3', { class: 'cn-h3' }, 'Lo que viene'),
       vienen.length ? h('div', { class: 'cn-list' }, vienen.map(soyYo ? mio : fila)) : h('p', { class: 'cn-muted' }, soyYo ? 'No tienes turnos por ahora.' : 'Sin turnos por ahora.'),
       abiertos.length ? [h('h3', { class: 'cn-h3' }, 'Puedes anotarte'), h('div', { class: 'cn-list' }, abiertos.map((l) => h('div', { class: 'cn-abierto' }, fila({ l, t: { role: [fmtDate(l.date).split(',')[0], l.time].filter(Boolean).join(' · '), status: '' } }), miTurno(app, l))))] : null,

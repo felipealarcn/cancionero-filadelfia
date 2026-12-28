@@ -1,5 +1,6 @@
 // Punto de entrada. Uso: import { mountCancionero } from './js/index.js'; mountCancionero(elemento, opciones)
 // opciones: { storage, hashPrefix, onNavigate }
+import { disponibilidadView } from './views/disponibilidad.js';
 import { Store, LocalStorageAdapter, decodeShare } from './store.js';
 import { Metronome, Pad, reanudarAudio } from './audio.js';
 import { startSync } from './sync.js';
@@ -132,6 +133,7 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'set' && seg[2] === 'ensayar') view = ensayarView(app, seg[1]);
     else if (seg[0] === 'set') view = setlistView(app, seg[1]);
     else if (seg[0] === 'team') view = teamView(app);
+    else if (seg[0] === 'disponibilidad') view = disponibilidadView(app);
     else if (seg[0] === 'entrar') view = entrarView(app);
     else if (seg[0] === 'yo') view = personaView(app, 'yo');
     else if (seg[0] === 'persona') view = personaView(app, seg[1]);

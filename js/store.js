@@ -47,7 +47,7 @@ export function publica(tipo, x) {
   const d = structuredClone(x);
   if (tipo === 'setlist') { d.team = turnosCompartidos(d); if (!d.team.length) delete d.team; }
   if (tipo === 'song' && d.antes && JSON.stringify(d).length > 90000) delete d.antes; // la base rechaza canciones enormes
-  if (tipo === 'person') return { id: d.id, name: d.name, roles: d.roles || [], ...(typeof d.foto === 'string' && (d.foto === '' || fotoValida(d.foto)) ? { foto: d.foto } : {}), updatedAt: d.updatedAt };
+  if (tipo === 'person') return { id: d.id, name: d.name, roles: d.roles || [], ...(typeof d.foto === 'string' && (d.foto === '' || fotoValida(d.foto)) ? { foto: d.foto } : {}), ...(d.disp && typeof d.disp === 'object' ? { disp: d.disp } : {}), updatedAt: d.updatedAt };
   return d;
 }
 /** Canción recién creada en la que nadie alcanzó a escribir nada. */

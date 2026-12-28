@@ -4,6 +4,8 @@ import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primera
 import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../store.js';
 import { delCulto, sinPartitura } from '../partituras.js';
 import { addScoreSheet } from './scores.js';
+import { puede, porDisponibilidad } from '../disponibilidad.js';
+import { AREAS } from '../cuenta.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
 import { ensayo } from '../calendario.js';
 import { enLista, corto } from '../roles.js';
@@ -357,7 +359,7 @@ export function setlistView(app, id) {
   function addMember() {
     const antes = equipoAnterior(store.setlists(), l), elegidos = new Set(), lista = h('div', { class: 'cn-list pick' });
     const sumar = (gente) => { gente.forEach((p) => { if (!store.turno(l, p.id)) store.ponerTurno(l, p.id, { role: antes?.team.find((t) => t.pid === p.id)?.role || p.roles?.[0] || '', status: 'pending' }); }); draw(); };
-    const libres = () => porNombre(store.people()).filter((p) => !l.team.some((t) => t.pid === p.id));
+    const libres = () => porDisponibilidad(porNombre(store.people()).filter((p) => !l.team.some((t) => t.pid === p.id)), l.date);
     const nuevo = () => { const van = [...elegidos]; s.close(); personSheet(app, null, (p) => sumar([...store.people().filter((x) => van.includes(x.id)), p])); };
     if (!libres().length) { personSheet(app, null, (p) => sumar([p])); return; }
     const listo = h('button', { class: 'cn-btn primary', onclick: () => { s.close(); sumar(libres().filter((p) => elegidos.has(p.id))); } });
@@ -368,11 +370,12 @@ export function setlistView(app, id) {
       listo.disabled = !elegidos.size;
       listo.textContent = elegidos.size ? `Agregar ${cuantos(elegidos.size, 'músico', 'músicos')}` : 'Elige músicos';
       const foco = document.activeElement?.dataset?.id; lista.innerHTML = '';
-      libres().forEach((p) => { const on = elegidos.has(p.id); lista.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': p.id, onclick: () => { on ? elegidos.delete(p.id) : elegidos.add(p.id); pintar(); } }, h('div', {}, h('b', {}, p.name), h('small', {}, [enLista(p.roles), ultimaVez(p.id)].filter(Boolean).join(' · '))), on ? icon('check', 18) : null)); });
+      libres().forEach((p) => { const on = elegidos.has(p.id); lista.append(h('button', { class: 'cn-rowbtn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-id': p.id, onclick: () => { on ? elegidos.delete(p.id) : elegidos.add(p.id); pintar(); } }, h('div', {}, h('b', {}, p.name), h('small', {}, [puede(p, l.date) === 'si' ? 'Puede ese día' : puede(p, l.date) === 'no' ? 'No puede ese día' : '', enLista(p.roles), ultimaVez(p.id)].filter(Boolean).join(' · '))), on ? icon('check', 18) : null)); });
       if (foco) [...lista.children].find((x) => x.dataset.id === foco)?.focus({ preventScroll: true });
     };
     const s = sheet(app.root, { title: 'Agregar músicos', content: h('div', { class: 'cn-stack' },
       h('div', { class: 'cn-row wrap' },
+        porDisponibilidad(libres(), l.date).some((p) => puede(p, l.date) === 'si') ? h('button', { class: 'cn-btn sm', onclick: () => { libres().filter((p) => puede(p, l.date) === 'si').forEach((p) => elegidos.add(p.id)); pintar(); } }, 'Los que pueden') : null,
         mismos.length ? h('button', { class: 'cn-btn sm', onclick: () => { mismos.forEach((p) => elegidos.add(p.id)); pintar(); } }, `Los del ${fechaCorta(antes.date)}`) : null,
         h('button', { class: 'cn-btn sm', onclick: nuevo }, icon('plus', 16), 'Nuevo músico')),
       lista, h('div', { class: 'cn-pie' }, listo)) });
@@ -417,6 +420,8 @@ export function printSet(app, l) {
 // ---------------- Equipo
 export function teamView(app) {
   const { store } = app, page = h('div', { class: 'cn-page' }); let rol = '', piden = [];
+  app.lideres ||= app.cuenta?.lideres().catch(() => { app.lideres = null; return []; });
+  let cargos = new Map(); app.lideres?.then((l) => { cargos = new Map(l.map((x) => [x.persona, AREAS[x.area]])); if (cargos.size && page.isConnected) draw(); });
   // Quien ya tiene su cuenta aceptada se entera aquí de que alguien espera.
   if (app.cuenta?.sesion()) app.cuenta.porAceptar().then((l) => { piden = l || []; if (piden.length && page.isConnected) draw(); }, () => {});
   function draw() {
@@ -427,12 +432,13 @@ export function teamView(app) {
       const prox = proximoDe(store.setlists(), p.id, todayISO());
       // Sin turno por delante: hace cuánto no sirve, para repartir mejor.
       const antes = prox ? '' : turnosDe(store.setlists(), p.id, todayISO()).hechos[0]?.l.date;
-      return h('button', { class: 'cn-rowbtn', onclick: () => app.nav(p.id === store.settings().yo ? '/yo' : `/persona/${p.id}`) }, avatar(p), h('div', {}, h('b', {}, p.name), h('small', {}, enLista(p.roles) || 'Sin rol')),
+      return h('button', { class: 'cn-rowbtn', onclick: () => app.nav(p.id === store.settings().yo ? '/yo' : `/persona/${p.id}`) }, avatar(p), h('div', {}, h('b', {}, p.name), h('small', {}, [cargos.get(p.id), enLista(p.roles) || 'Sin rol'].filter(Boolean).join(' · '))),
         !p.updatedAt ? h('span', { class: 'cn-estado' }, 'Solo aquí') : prox ? h('span', { class: `cn-estado ${prox.status}` }, h('span', {}, fechaCorta(prox.l.date).replace(/ de (\w{3})\w*/, ' $1')), h('small', {}, ESTADO[prox.status] || '')) : antes ? h('span', { class: 'cn-estado' }, h('small', {}, `Sirvió ${haceCuanto(antes, todayISO())}`)) : null);
     };
     page.replaceChildren(...[piden.length ? h('div', { class: 'cn-miturno' }, h('span', {}, piden.length === 1 ? `${piden[0].nombre} pide entrar` : `${piden.length} personas piden entrar`), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/yo') }, 'Ver')) : null,
       roles.length > 1 ? h('div', { class: 'cn-chips cn-filtro' }, ['', ...roles].map((r) => h('button', { class: 'cn-pill' + (r === rol ? ' on' : ''), 'aria-pressed': String(r === rol), onclick: () => { rol = r; draw(); } }, r || 'Todos'))) : null,
       h('div', { class: 'cn-list' }, todos.filter((p) => !rol || (p.roles || []).includes(rol)).map(fila)),
+      h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal', 18), 'Quién puede cada domingo'),
       h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/resumen') }, 'Ver el resumen del ministerio'),
       app.sync && app.cuenta ? h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => { const url = `${direccion()}#/crear`; compartir(app, { text: `Esta es la app del Ministerio de Alabanza. Ábrela y crea tu cuenta: ${url}` }, 'Invitación copiada: pégala en el chat del equipo'); } }, icon('link', 18), 'Invitar al equipo') : null].filter(Boolean));
   }

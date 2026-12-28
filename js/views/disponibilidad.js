@@ -1,0 +1,37 @@
+// «¿Qué domingos puedes?»: cada uno marca los suyos; en «Equipo» se ve quién puede cada día.
+import { h, icon, iconBtn, segmented, fmtDate } from '../ui.js';
+import { fechasPorMarcar, marcar, puede } from '../disponibilidad.js';
+import { localISO } from '../dates.js';
+import { porNombre } from './persona.js';
+
+export function disponibilidadView(app) {
+  const { store } = app, page = h('div', { class: 'cn-page cn-stack' });
+  let modo = 'yo';
+  const fechas = () => fechasPorMarcar(localISO(), store.setlists());
+  const titulo = (f) => { const l = store.setlists().find((x) => x.date === f); return h('div', {}, h('b', {}, fmtDate(f)), l ? h('small', {}, l.name || 'Servicio') : null); };
+  const nombres = (l) => l.map((p) => p.name.split(' ')[0]).join(', ');
+  function mias() {
+    const yo = store.yo();
+    if (!yo) return [h('p', { class: 'cn-muted' }, 'Primero dinos quién eres.'), h('button', { class: 'cn-btn primary', onclick: () => app.nav('/entrar') }, 'Entrar')];
+    const boton = (f, v, t) => h('button', { class: 'cn-pill' + (puede(yo, f) === v ? ' on' : ''), 'aria-pressed': String(puede(yo, f) === v), onclick: () => {
+      const p = store.yo(); p.disp = marcar(p.disp, f, v, localISO()); store.savePerson(p); app.sync?.schedule(0); draw();
+    } }, t);
+    return [h('p', { class: 'cn-muted' }, 'Marca los días que vienen. El líder arma los equipos con esto.'),
+      h('div', { class: 'cn-list' }, fechas().map((f) => h('div', { class: 'cn-disp' }, titulo(f), h('div', { class: 'cn-row' }, boton(f, 'si', 'Puedo'), boton(f, 'no', 'No puedo')))))];
+  }
+  function equipo() {
+    const gente = porNombre(store.people());
+    return [h('div', { class: 'cn-list' }, fechas().map((f) => {
+      const si = gente.filter((p) => puede(p, f) === 'si'), no = gente.filter((p) => puede(p, f) === 'no'), sin = gente.length - si.length - no.length;
+      return h('div', { class: 'cn-disp col' }, titulo(f),
+        h('small', {}, si.length ? `Pueden (${si.length}): ${nombres(si)}` : 'Nadie ha dicho que puede'),
+        no.length ? h('small', { class: 'cn-faltan' }, `No pueden: ${nombres(no)}`) : null,
+        sin ? h('small', { class: 'cn-muted' }, `${sin} sin responder`) : null);
+    }))];
+  }
+  function draw() {
+    page.replaceChildren(segmented([['yo', 'Mis días'], ['equipo', 'Equipo']], modo, (v) => { modo = v; draw(); }), ...(modo === 'yo' ? mias() : equipo()));
+  }
+  draw(); app.onCleanup(store.on(draw));
+  return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => history.length > 1 ? history.back() : app.nav('/yo')), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, '¿Qué domingos puedes?'))), h('div', { class: 'cn-scroll' }, page));
+}

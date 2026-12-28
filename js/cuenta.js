@@ -3,6 +3,10 @@
 import { NUBE, pedir } from './nube.js';
 
 const TEXTOS = { correo: 'Revisa el correo', clave: 'La contraseña es muy corta o muy fácil de adivinar', existe: 'No se pudo crear. Si ya tienes cuenta, entra con tu contraseña', espera: 'Hay muchos intentos. Prueba en un minuto', datos: 'El correo o la contraseña no son correctos', sesion: 'Vuelve a entrar a tu cuenta', red: 'No hay buena señal. Prueba de nuevo', igual: 'Es la misma contraseña que ya tenías' };
+export const AREAS = { ministerio: 'Líder del ministerio', multimedia: 'Líder de multimedia', musicos: 'Líder de músicos', voces: 'Líder de voces' };
+/** El cargo de una cuenta (lo que devuelve mi_cuenta), o ''. */
+export const cargoDe = (m) => (!m?.aprobada ? '' : m.lider ? 'ministerio' : m.area || '');
+
 export const textoDeError = (e) => TEXTOS[e?.codigo] || TEXTOS.red;
 const falla = (codigo) => Object.assign(new Error(codigo), { codigo });
 
@@ -60,6 +64,13 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
     responder: (cuenta, si) => rpc('responder_cuenta', { p_cuenta: cuenta, p_si: si }),
     equipo: () => rpc('cuentas_equipo'),
     quitar: (cuenta) => rpc('quitar_cuenta', { p_cuenta: cuenta }),
+    nombrar: (cuenta, area) => rpc('nombrar_lider', { p_cuenta: cuenta, p_area: area }),
+    /** Quién lidera cada cosa: lo puede ver cualquiera del equipo. */
+    async lideres() {
+      const r = await post('/rest/v1/rpc/lideres', {});
+      if (!r.ok || !Array.isArray(r.d)) throw falla('red');
+      return r.d;
+    },
     async borrar() { await rpc('borrar_cuenta'); guardar(null); },
   };
 }
