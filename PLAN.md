@@ -667,3 +667,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 16.1)
 - Cambiar entre Filadelfia y Campamento ya no recarga ni manda al inicio: queda en la misma sección.
+
+## 28/12/2026 (versión 16.2)
+- Editor: intro, instrumental y finales sin letra aparecen en «Acordes», con sus acordes en fila («+ Acorde», «Otra línea») y un campo de indicación en cada parte.

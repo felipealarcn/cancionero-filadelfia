@@ -1,5 +1,5 @@
 import { h, icon, iconBtn, field, debounce, sheet, segmented } from '../ui.js';
-import { tapEditor, copiarAcordes, separar, corregirLetra, BORRAR } from '../tocar-acordes.js';
+import { tapEditor, copiarAcordes, separar, corregirLetra, sinIndicacion, conIndicacion, filasDeAcordes, escribirFilas, BORRAR } from '../tocar-acordes.js';
 import { sonarAcorde } from '../audio.js';
 import { uid, importPlainText, sectionKind } from '../chordpro.js';
 import { fotoCancion, cambios } from '../memoria.js';
@@ -12,6 +12,11 @@ import { videosSheet } from './videos.js';
 const QUICK = [['Intro', 'Intro'], ['Verso', 'Verso'], ['Pre-coro', 'Pre-coro'], ['Coro', 'Coro'], ['Puente', 'Puente'], ['Instrumental', 'Instrumental'], ['Final', 'Final']];
 
 const hasChord = (t) => /\[[^\]]+\]/.test(t);
+// Las que suelen ir sin letra: ahí los acordes se ponen en fila, aunque se hayan escrito sin corchetes.
+const SIN_LETRA = ['intro', 'inst', 'outro'];
+const filasDe = (sec) => filasDeAcordes(sec.text, SIN_LETRA.includes(sectionKind(sec.name)));
+/** Sin letra: está vacía y es de las que van así, o solo tiene acordes e indicaciones. */
+const esSinLetra = (sec) => { const f = filasDe(sec); return !!f && (f.length > 0 || SIN_LETRA.includes(sectionKind(sec.name))); };
 const NOMBRES = ['Intro', 'Verso 1', 'Verso 2', 'Verso 3', 'Verso 4', 'Pre-coro', 'Coro', 'Coro 2', 'Puente', 'Instrumental', 'Final'];
 
 export function editorView(app, id, startTab) {
@@ -19,6 +24,7 @@ export function editorView(app, id, startTab) {
   const song = store.song(id);
   if (!song) return h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Canción no encontrada.'));
   let tab = ['letra', 'acordes', 'orden', 'datos'].includes(startTab) ? startTab : song.sections.some((x) => x.text.trim()) ? 'acordes' : 'letra';
+  let filaNueva = ''; // parte que espera el primer acorde de una línea nueva
   let curArr = song.arrangements.find((a) => a.id === song.defaultArr) || song.arrangements[0];
   let pincel = ''; // acorde elegido abajo: cada sílaba que se toca lo recibe
   let copyDraws = [];
@@ -99,10 +105,15 @@ export function editorView(app, id, startTab) {
   }
   /** La letra se escribe limpia, sin corchetes; los acordes la siguen (ver corregirLetra). */
   function cuadroLetra(sec) {
-    let m = separar(sec.text);
-    const guardarParte = () => { sec.text = unir(m); marcarParte(sec); crecer([ta]); save(); };
+    const filas = filasDe(sec);
+    if (filas?.length) return h('div', { class: 'cn-stack' }, h('p', { class: 'cn-muted' }, `Sin letra: ${filas.flat().map(mostrar).join(' · ')}`),
+      h('button', { class: 'cn-btn sm', onclick: () => { tab = 'acordes'; render(); } }, 'Cambiar en «Acordes»'));
+    // La indicación se escribe en «Acordes»: aquí va solo la letra.
+    const { indicacion, resto } = sinIndicacion(sec.text);
+    let m = separar(resto);
+    const guardarParte = () => { sec.text = conIndicacion(indicacion, unir(m)); marcarParte(sec); crecer([ta]); save(); };
     const unir = ({ letra, acordes }) => [...acordes].reverse().reduce((t, a) => `${t.slice(0, a.pos)}[${a.chord}]${t.slice(a.pos)}`, letra);
-    const ta = h('textarea', { spellcheck: 'false', value: m.letra, placeholder: 'Escribe o pega la letra de esta parte', 'aria-label': `Letra de ${sec.name}`,
+    const ta = h('textarea', { spellcheck: 'false', value: m.letra, placeholder: SIN_LETRA.includes(sectionKind(sec.name)) ? 'Si no lleva letra, déjalo así: sus acordes van en «Acordes»' : 'Escribe o pega la letra de esta parte', 'aria-label': `Letra de ${sec.name}`,
       oninput: () => { m = corregirLetra(m, ta.value); guardarParte(); },
       onpaste: (e) => {
         // Pegaron un cifrado: los acordes de encima quedan en su sílaba en vez de volverse letra.
@@ -138,12 +149,12 @@ export function editorView(app, id, startTab) {
   const muelle = h('div', { class: 'cn-muelle', role: 'group', 'aria-label': 'Acordes' });
   const mostrar = (c) => { const p = parseChord(c); return p ? renderChord(p, { notation: n() }) : c; };
   function dibujarMuelle() {
-    muelle.hidden = tab !== 'acordes' || !song.sections.some((x) => x.text.trim());
+    muelle.hidden = tab !== 'acordes' || !song.sections.some((x) => x.text.trim() || esSinLetra(x));
     if (muelle.hidden) return;
     const x = [...muelle.querySelectorAll('.cn-muelle-fila')].map((f) => f.scrollLeft), escala = diatonic(song.key, n());
     const otros = [...new Set(song.sections.flatMap((s) => [...s.text.matchAll(/\[([^\]]+)\]/g)].map((m) => mostrar(m[1]))))].filter((c) => parseChord(c) && !escala.some((d) => d.chord === c));
     if (pincel && pincel !== BORRAR && !escala.some((d) => d.chord === pincel) && !otros.includes(pincel)) otros.unshift(pincel);
-    const usar = (c) => { pincel = pincel === c ? '' : c; if (pincel && c !== BORRAR) sonarAcorde(c); editores.forEach((e) => e.cerrar()); dibujarMuelle(); };
+    const usar = (c) => { pincel = pincel === c ? '' : c; if (pincel && c !== BORRAR) sonarAcorde(c); editores.forEach((e) => e.cerrar()); dibujarMuelle(); filasPintar.forEach((f) => f()); };
     const b = (c, sub) => h('button', { class: 'cn-acorde' + (pincel === c ? ' on' : ''), 'aria-pressed': String(pincel === c), onclick: () => usar(c) }, h('b', {}, c), sub ? h('small', {}, sub) : null);
     muelle.replaceChildren(h('p', { role: 'status' }, pincel === BORRAR ? 'Toca los acordes que quieras quitar' : pincel ? ['Toca cada sílaba donde entra ', h('b', {}, pincel)].reduce((s, y) => { s.append(y); return s; }, h('span', {})) : 'Elige un acorde y toca la sílaba donde va'),
       h('div', { class: 'cn-muelle-fila tono' }, escala.map((d) => b(d.chord, d.deg))),
@@ -161,29 +172,60 @@ export function editorView(app, id, startTab) {
       caja.replaceChildren(h('div', { class: 'cn-keygrid' }, notas.map((k) => op(k, k, k === raiz, (v) => { raiz = v; }))),
         h('div', {}, h('b', {}, 'Tipo'), h('div', { class: 'cn-keygrid tres' }, tipos.map(([t, l]) => op(t, l, t === tipo, (v) => { tipo = v; })))),
         field('Con otro bajo', h('select', { onchange: (e) => { bajo = e.target.value; sonarAcorde(nombre()); pintar(); } }, h('option', { value: '' }, 'No'), notas.filter((k) => k !== raiz).map((k) => h('option', { value: k, selected: k === bajo }, `${raiz}${tipo}/${k}`)))),
-        h('div', { class: 'cn-pie' }, h('button', { class: 'cn-btn primary', onclick: () => { pincel = nombre(); s.close(); editores.forEach((e) => e.cerrar()); dibujarMuelle(); } }, `Usar ${nombre()}`)));
+        h('div', { class: 'cn-pie' }, h('button', { class: 'cn-btn primary', onclick: () => { pincel = nombre(); s.close(); editores.forEach((e) => e.cerrar()); dibujarMuelle(); filasPintar.forEach((f) => f()); } }, `Usar ${nombre()}`)));
     };
     const s = sheet(app.root, { title: 'Otro acorde', content: caja }); pintar();
   }
-  let editores = [];
+  let editores = [], filasPintar = [];
+  /** El campo de la indicación de una parte: «suave», «solo piano», «se repite»… */
+  function campoIndicacion(sec) {
+    return h('input', { class: 'cn-indica', value: sinIndicacion(sec.text).indicacion, maxlength: 120, placeholder: 'Indicación (opcional): suave, solo piano…', 'aria-label': `Indicación de ${sec.name}`,
+      oninput: (e) => { sec.text = conIndicacion(e.target.value, sinIndicacion(sec.text).resto); marcarParte(sec); save(); } });
+  }
+  /** Intro, instrumental y demás: los acordes uno tras otro, sin letra debajo. */
+  function parteSinLetra(sec) {
+    const caja = h('div', { class: 'cn-stack' });
+    const poner = (filas) => { sec.text = conIndicacion(sinIndicacion(sec.text).indicacion, escribirFilas(filas)); song.keyOk = true; marcarParte(sec); save(); pintar(); dibujarMuelle(); };
+    function pintar() {
+      const filas = filasDe(sec) || [], con = pincel && pincel !== BORRAR, nueva = filaNueva === sec.id;
+      const agregar = () => {
+        if (!con) { app.toast('Primero elige un acorde abajo'); return; }
+        const f = filas.map((x) => [...x]); if (nueva || !f.length) f.push([]);
+        f[f.length - 1].push(pincel); filaNueva = ''; sonarAcorde(pincel); poner(f);
+      };
+      const mas = () => h('button', { type: 'button', class: 'cn-fac mas', onclick: agregar }, con ? `+ ${pincel}` : '+ Acorde');
+      caja.replaceChildren(...filas.map((f, i) => h('div', { class: 'cn-fila' }, f.map((a, k) => h('button', { type: 'button', class: 'cn-fac', 'aria-label': `Quitar ${mostrar(a)}`, onclick: () => poner(filas.map((x, j) => (j === i ? x.filter((_, q) => q !== k) : x))) }, mostrar(a), h('i', { 'aria-hidden': 'true' }, '×'))),
+        i === filas.length - 1 && !nueva ? mas() : null)),
+        ...[!filas.length || nueva ? h('div', { class: 'cn-fila' }, mas()) : null,
+          h('p', { class: 'cn-muted cn-pista' }, filas.length ? 'Toca un acorde para quitarlo.' : 'Elige un acorde abajo y toca «+ Acorde».'),
+          filas.length && !nueva ? h('button', { type: 'button', class: 'cn-btn sm cn-otralinea', onclick: () => { filaNueva = sec.id; pintar(); } }, 'Otra línea') : null].filter(Boolean));
+    }
+    pintar(); filasPintar.push(pintar);
+    return [campoIndicacion(sec), caja];
+  }
   function renderAcordes() {
-    if (!song.sections.some((s) => s.text.trim())) { body.append(h('div', { class: 'cn-empty' }, h('h3', {}, 'Primero va la letra'), h('p', {}, 'Cuando esté, aquí le pones los acordes.'), h('button', { class: 'cn-btn primary', onclick: () => { tab = 'letra'; render(); } }, 'Escribir la letra'))); return; }
+    filasPintar = [];
+    if (!song.sections.some((s) => s.text.trim() || esSinLetra(s))) { body.append(h('div', { class: 'cn-empty' }, h('h3', {}, 'Primero va la letra'), h('p', {}, 'Cuando esté, aquí le pones los acordes.'), h('button', { class: 'cn-btn primary', onclick: () => { tab = 'letra'; render(); } }, 'Escribir la letra'))); return; }
     const keys = [...KEYS_MAJOR, ...KEYS_MINOR], hayVideo = videosDe(song).length;
     const wrap = h('div', { class: 'cn-page cn-stack' }, h('div', { class: 'cn-row between' },
       h('label', { class: 'cn-row' }, h('span', { class: 'cn-muted' }, 'Tono'), h('select', { onchange: (e) => { setSongKey(song, e.target.value); pincel = ''; save(); render(); } }, keys.map((k) => h('option', { value: k, selected: k === song.key }, formatKey(k, n()))))),
       hayVideo ? h('button', { class: 'cn-btn sm', onclick: () => videosSheet(app, song) }, icon('play', 16), 'Escucharla') : song.title ? h('a', { class: 'cn-btn sm', href: urlBuscar(song, 'general'), target: '_blank', rel: 'noopener' }, icon('play', 16), 'Escucharla') : null));
     const recientes = [...new Set(song.sections.flatMap((s) => [...s.text.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1])))].slice(0, 8);
-    editores = song.sections.filter((s) => s.text.trim()).map((sec) => {
-      const ed = tapEditor({ text: sec.text, key: song.key, notation: n(), recientes, pincel: () => pincel, onAbrir: (si) => { muelle.classList.toggle('fuera', si); },
-        onChange: (t) => { sec.text = t; song.keyOk = true; marcarParte(sec); save(); copyDraws.forEach((f) => f()); dibujarMuelle(); } });
+    editores = song.sections.filter((s) => s.text.trim() || esSinLetra(s)).map((sec) => {
+      const titulo = h('span', { class: 'cn-chip k-' + sectionKind(sec.name) }, sec.name);
+      if (esSinLetra(sec)) { wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id }, titulo, parteSinLetra(sec))); return { cerrar() {} }; }
+      // La indicación tiene su campo arriba: al editor va solo lo demás.
+      const sin = () => sinIndicacion(sec.text).resto;
+      const ed = tapEditor({ text: sin(), key: song.key, notation: n(), recientes, pincel: () => pincel, onAbrir: (si) => { muelle.classList.toggle('fuera', si); },
+        onChange: (t) => { sec.text = conIndicacion(sinIndicacion(sec.text).indicacion, t); song.keyOk = true; marcarParte(sec); save(); copyDraws.forEach((f) => f()); dibujarMuelle(); } });
       const copy = h('div', { class: 'cn-chips wrap' });
       const drawCopy = () => {
         copy.innerHTML = '';
         const from = song.sections.filter((s) => s !== sec && hasChord(s.text) && sectionKind(s.name) === sectionKind(sec.name));
-        if (!hasChord(sec.text)) from.slice(0, 2).forEach((s) => copy.append(h('button', { class: 'cn-pill', onclick: () => { sec.text = copiarAcordes(s.text, sec.text); marcarParte(sec); ed.setText(sec.text); save(); drawCopy(); app.toast('Acordes copiados. Revisa que calcen'); } }, `Los mismos de ${s.name}`)));
+        if (!hasChord(sec.text)) from.slice(0, 2).forEach((s) => copy.append(h('button', { class: 'cn-pill', onclick: () => { sec.text = copiarAcordes(s.text, sec.text); marcarParte(sec); ed.setText(sin()); save(); drawCopy(); app.toast('Acordes copiados. Revisa que calcen'); } }, `Los mismos de ${s.name}`)));
       };
       drawCopy(); copyDraws.push(drawCopy);
-      wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id }, h('span', { class: 'cn-chip k-' + sectionKind(sec.name) }, sec.name), copy, ed.el));
+      wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id }, titulo, campoIndicacion(sec), copy, ed.el));
       return ed;
     });
     body.append(wrap);

@@ -126,6 +126,35 @@ export function moverAcorde(texto, linea, pos, delta) {
   });
 }
 
+// ---------- Indicaciones y partes sin letra ----------
+const INDICA = /^\s*>\s?/;
+/** Las indicaciones que encabezan una parte («> suave, solo piano») y lo que viene después. */
+export function sinIndicacion(texto) {
+  const l = partes(texto); let n = 0;
+  while (n < l.length && INDICA.test(l[n])) n++;
+  return { indicacion: l.slice(0, n).map((x) => x.replace(INDICA, '')).join(' '), resto: l.slice(n).join('\n') };
+}
+export const conIndicacion = (indicacion, resto) => (String(indicacion).trim() ? `> ${indicacion}${resto ? `\n${resto}` : ''}` : resto);
+
+/** Los acordes de una línea escrita sin corchetes («G  D | Em»), o null si ahí hay palabras. */
+function sueltos(raw) {
+  const t = raw.split(/[\s|\-–]+/).filter(Boolean);
+  return t.length && t.every((x) => parseChord(x, true)) ? t : null;
+}
+/** Una parte sin letra (intro, instrumental…): sus líneas de acordes, o null si tiene letra. `suelto`: también vale escrito sin corchetes. */
+export function filasDeAcordes(texto, suelto = false) {
+  const filas = [];
+  for (const raw of partes(sinIndicacion(texto).resto)) {
+    const [p] = parseLines(raw);
+    if (p.t === 'blank') continue;
+    const f = p.t === 'chords' ? p.segs.map((s) => s.chord).filter(Boolean) : p.t === 'lyric' && suelto ? sueltos(raw) : null;
+    if (!f) return null;
+    filas.push(f);
+  }
+  return filas;
+}
+export const escribirFilas = (filas) => filas.filter((f) => f.length).map((f) => f.map((a) => `[${a}]`).join(' ')).join('\n');
+
 // ---------- Sílabas ----------
 const VOCALES = 'aeiouáéíóúü';
 const FUERTES = 'aeoáéó';
