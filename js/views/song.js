@@ -73,13 +73,14 @@ export function songView(app, id, ctx = {}) {
   const title = h('div', { class: 'cn-title' });
   const sub = h('div', { class: 'cn-sub' });
   const info = h('div', { class: 'cn-info' });
+  const vistasHost = h('div', { class: 'cn-vistashost' });
   const chartHost = h('div', { class: 'cn-chart-host' });
   const keyChip = h('button', { class: 'cn-chip-btn', onclick: () => openKey(), 'aria-label': 'Elegir tono' });
   const capoChip = h('button', { class: 'cn-chip-btn', onclick: () => openKey(), 'aria-label': 'Cejilla' });
   const sigue = h('div', { class: 'cn-sigue' });
   const firma = h('button', { class: 'cn-firma', type: 'button', onclick: () => historiaSheet(app, song) });
   const tildes = h('button', { class: 'cn-avisotilde', type: 'button', onclick: () => tildesSheet(app, song, () => draw()) });
-  const scroller = h('div', { class: 'cn-scroll' }, info, tildes, chartHost, firma, sigue, h('div', { class: 'cn-endpad' }));
+  const scroller = h('div', { class: 'cn-scroll' }, vistasHost, info, tildes, chartHost, firma, sigue, h('div', { class: 'cn-endpad' }));
   const scrollBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Scroll automático', onclick: () => toggleScroll() }, icon('play'));
   const toolsBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Metrónomo y pad', onclick: () => openTools() }, icon('metro'));
   const view = h('div', { class: 'cn-view cn-songview' });
@@ -112,7 +113,11 @@ export function songView(app, id, ctx = {}) {
     capoChip.classList.toggle('on', !!capo);
     info.innerHTML = '';
     const mios = store.yo()?.roles, deMi = (p) => (esDeMiRol(p.instrument, mios) ? 0 : 1);
-    const bits = [...store.scoresOf(song.id)].sort((a, b) => deMi(a) - deMi(b)).map((p) => h('button', { class: 'cn-tag cn-scoretag' + (deMi(p) ? '' : ' mia'), onclick: () => app.nav(`/score/${p.id}`) }, icon('book', 14), `Partitura · ${p.instrument}`));
+    const bits = [];
+    // Con partitura: se elige arriba de la canción entre la letra y cada partitura (la de mi instrumento, primero).
+    const partituras = [...store.scoresOf(song.id)].sort((a, b) => deMi(a) - deMi(b));
+    const vistas = partituras.length ? h('div', { class: 'cn-vistas', role: 'group', 'aria-label': 'Ver letra o partitura' }, h('button', { class: 'cn-pill on', 'aria-pressed': 'true' }, 'Letra'),
+      partituras.map((p) => h('button', { class: 'cn-pill cn-scoretag', onclick: () => app.nav(`/score/${p.id}`) }, icon('book', 15), `Partitura de ${p.instrument.toLowerCase()}`))) : null;
     // Al presentar solo queda lo que sirve para tocar; lo demás sigue en ••• y en la canción.
     if (song.arrangements.length > 1 || (arr.name && !ctx.setlist)) bits.push(h('button', { class: 'cn-tag', onclick: () => openVersions() }, icon('list', 14), arr.name || 'Versión'));
     const p = prox();
@@ -134,6 +139,7 @@ export function songView(app, id, ctx = {}) {
         bits.push(h('button', { class: 'cn-tag cn-memoria', onclick: () => historiaSheet(app, song) }, icon('cal', 14), [`Cantada ${haceCuanto(veces[0].l.date)}`, ...voces].join(' · ')));
       }
     }
+    vistasHost.replaceChildren(...(vistas ? [vistas] : []));
     info.append(...bits);
     if (!tieneAcordes(song) && song.sections.length) info.append(h('div', { class: 'cn-notebox cn-sinacordes cn-row between wrap' }, h('p', {}, 'Todavía no tiene acordes.'),
       h('button', { class: 'cn-btn sm', onclick: () => app.nav(`/song/${id}/edit/acordes`) }, icon('edit', 16), 'Poner acordes')));

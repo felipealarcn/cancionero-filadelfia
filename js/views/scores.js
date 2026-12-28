@@ -1,59 +1,16 @@
-import { h, icon, iconBtn, sheet, field, norm, calza, despierta } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, norm, despierta } from '../ui.js';
 import { uid } from '../chordpro.js';
-import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, descargarTodas, esDeMiRol, delCulto } from '../partituras.js';
+import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, esDeMiRol, delCulto } from '../partituras.js';
 import { formatKey } from '../chords.js';
 import { resolveArr, knowsKey } from '../store.js';
 import { localISO } from '../dates.js';
-import { corto } from '../roles.js';
-import { alTerminarBajada, bajando, brandHeader, esperando, primeraBajada } from './library.js';
+import { esperando } from './library.js';
 
-export function scoresView(app) {
-  const { store } = app;
-  let q = '', inst = '';
-  const list = h('div', { class: 'cn-list' });
-  const chips = h('div', { class: 'cn-chips' });
-  const search = h('input', { type: 'search', placeholder: 'Buscar partitura', 'aria-label': 'Buscar', oninput: (e) => { q = e.target.value.trim(); draw(); } });
-  const tools = h('div', { class: 'cn-toolrow' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search));
-  const add = () => addScoreSheet(app, {});
-
-  function draw() {
-    const all = store.scores();
-    const used = INSTRUMENTOS.filter((i) => all.some((s) => s.instrument === i));
-    if (inst && !used.includes(inst)) inst = '';
-    tools.hidden = !all.length;
-    chips.innerHTML = '';
-    if (used.length > 1) ['', ...used].forEach((i) => chips.append(h('button', { class: 'cn-pill' + (inst === i ? ' on' : ''), onclick: () => { inst = i; draw(); } }, i || 'Todas')));
-    const mios = store.yo()?.roles || [], esMia = (s) => (esDeMiRol(s.instrument, mios) ? 0 : 1); // lo de mi instrumento, arriba
-    const rows = all.filter((s) => (!inst || s.instrument === inst) && (!q || calza(`${s.title} ${s.instrument}`, q))).sort((a, b) => esMia(a) - esMia(b) || a.title.localeCompare(b.title, 'es'));
-    list.innerHTML = '';
-    if (!all.length && primeraBajada(app)) list.append(bajando('Bajando las partituras…'));
-    else if (!all.length) list.append(h('div', { class: 'cn-empty' }, icon('book', 40), h('h3', {}, 'Todavía no hay partituras'), h('p', {}, 'Sube un PDF o una foto y queda para todo el equipo.'), h('button', { class: 'cn-btn primary', onclick: add }, 'Agregar partitura')));
-    else if (!rows.length) list.append(h('div', { class: 'cn-empty' }, h('p', {}, 'Nada coincide con tu búsqueda.')));
-    const subio = (s) => { const p = s.por && store.person(s.por); return !p ? '' : p.id === store.settings().yo ? 'la subiste tú' : `subió ${corto(p, store.people())}`; };
-    const fila = (s) => h('a', { class: 'cn-songrow', href: `#/score/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/score/${s.id}`); } },
-      icon('book', 22), h('div', { class: 'cn-songinfo' }, h('b', {}, s.title), h('small', {}, [s.instrument, store.song(s.songId)?.title, subio(s)].filter(Boolean).join(' · '))), icon('chevR', 18));
-    // Lo que se va a tocar en el próximo culto, arriba y en el orden en que va.
-    const hoy = localISO(), prox = q || inst ? null : store.setlists().filter((l) => l.date >= hoy).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))[0];
-    const orden = new Map((prox?.items || []).map((x, i) => [x.songId, i]));
-    const delCulto = rows.filter((s) => orden.has(s.songId)).sort((a, b) => orden.get(a.songId) - orden.get(b.songId) || esMia(a) - esMia(b));
-    if (delCulto.length) {
-      list.append(h('h4', { class: 'cn-h4' }, `Para ${prox.name || 'el próximo culto'}`), ...delCulto.map(fila));
-      const resto = rows.filter((s) => !orden.has(s.songId));
-      if (resto.length) list.append(h('h4', { class: 'cn-h4' }, 'Las demás'), ...resto.map(fila));
-    } else list.append(...rows.map(fila));
-  }
-
-  const view = h('div', { class: 'cn-view' },
-    brandHeader('Partituras', 'Para leer mientras tocas', iconBtn('plus', 'Agregar partitura', add)),
-    h('div', { class: 'cn-scroll' }, tools, chips, list));
-  draw();
-  app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
-  descargarTodas(store.scores(), app.cloud);
-  return view;
-}
+// Las partituras viven dentro de su canción: se sale hacia ella.
+const salirDe = (app, songId) => app.nav(app.store.song(songId) ? `/song/${songId}` : '/');
 
 const instrumentos = (actual) => h('select', {}, (!actual || INSTRUMENTOS.includes(actual) ? INSTRUMENTOS : [actual, ...INSTRUMENTOS]).map((i) => h('option', { value: i, selected: i === actual }, i)));
-const canciones = (store, songId) => h('select', {}, h('option', { value: '' }, 'Ninguna'),
+const canciones = (store, songId) => h('select', {}, h('option', { value: '' }, 'Elige la canción'),
   [...store.songs()].sort((a, b) => a.title.localeCompare(b.title, 'es')).map((s) => h('option', { value: s.id, selected: s.id === songId }, s.title || 'Sin título')));
 
 /** Corrige los datos de una partitura ya subida; el archivo es el mismo. */
@@ -61,18 +18,19 @@ function editScoreSheet(app, id, onDone) {
   const { store } = app, sc = store.score(id); if (!sc) return;
   const title = h('input', { autocomplete: 'off', value: sc.title }), inst = instrumentos(sc.instrument), songSel = canciones(store, sc.songId);
   const s = sheet(app.root, { title: 'Editar partitura', content: h('div', { class: 'cn-stack' },
-    field('Título', title), field('Instrumento', inst), field('Canción', songSel, 'Así aparece un botón dentro de la canción'),
+    field('Título', title), field('Instrumento', inst), field('Canción', songSel, 'La partitura se ve al abrir esa canción'),
     h('div', { class: 'cn-row cn-mitades' },
       h('button', { class: 'cn-btn danger', onclick: async () => {
         if (!(await app.confirm({ title: 'Eliminar partitura', text: `«${sc.title}» desaparecerá para todo el equipo.`, ok: 'Eliminar', danger: true }))) return;
         s.close();
         // La canción guarda quién la quitó (y si se arrepintió).
         const anota = (q) => { const c = store.song(sc.songId); if (c) { store.anotar(c, `partitura:${id}`, `${q} (${sc.instrument})`); store.saveSong(c); } };
-        const volver = store.borrarConVuelta('score', id); anota('quitó una partitura'); app.nav('/scores');
+        const volver = store.borrarConVuelta('score', id); anota('quitó una partitura'); salirDe(app, sc.songId);
         setTimeout(() => app.toast(`Eliminaste «${sc.title}»`, { texto: 'Deshacer', fn: () => { volver(); anota('volvió a poner una partitura'); } }), 50);
       } }, 'Eliminar'),
       h('button', { class: 'cn-btn primary', onclick: () => {
         if (!title.value.trim()) { app.toast('Ponle un título'); return; }
+        if (!songSel.value) { app.toast('Elige la canción'); return; }
         const v = store.score(id); if (!v) { s.close(); app.toast('Esta partitura ya no está'); return; }
         store.saveScore({ ...v, title: title.value.trim(), instrument: inst.value, songId: songSel.value }); s.close(); onDone();
       } }, 'Guardar'))) });
@@ -95,12 +53,13 @@ export function addScoreSheet(app, { songId = '', instrumento = '' }) {
   const btn = h('button', { class: 'cn-btn primary', onclick: save }, 'Guardar');
   const s = sheet(app.root, { title: 'Agregar partitura', content: h('div', { class: 'cn-stack' },
     field('Archivo', file, 'PDF o foto, hasta 5 MB. Lo puede ver cualquiera que tenga la app.'),
-    field('Título', title), field('Instrumento', inst), field('Canción', songSel, 'Así aparece un botón dentro de la canción'), btn) });
+    field('Título', title), field('Instrumento', inst), field('Canción', songSel, 'La partitura se ve al abrir esa canción'), btn) });
 
   async function save() {
     const f = file.files[0];
     if (!f) { app.toast('Elige primero el archivo'); return; }
     if (!title.value.trim()) { app.toast('Ponle un título'); return; }
+    if (!songSel.value) { app.toast('Elige la canción: ahí se va a ver'); return; }
     if (!app.cloud) { app.toast('Esta copia no tiene base compartida'); return; }
     btn.disabled = true; btn.textContent = 'Subiendo…';
     try {
@@ -124,7 +83,7 @@ export function addScoreSheet(app, { songId = '', instrumento = '' }) {
 export function scoreView(app, id) {
   const { store } = app;
   const sc = store.score(id);
-  if (!sc) return esperando(app, 'Bajando la partitura…') || h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Partitura no encontrada.', h('button', { class: 'cn-btn', onclick: () => app.nav('/scores') }, 'Ver partituras')));
+  if (!sc) return esperando(app, 'Bajando la partitura…') || h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Partitura no encontrada.', h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Ver canciones')));
   const host = h('div', { class: 'cn-scorehost' }, h('p', { class: 'cn-muted' }, 'Cargando…'));
   const scroller = h('div', { class: 'cn-scroll cn-scorescroll' }, host);
   let url = null, gone = false, lock = null;
@@ -140,7 +99,11 @@ export function scoreView(app, id) {
   const pie = pos >= 0 && cola.length > 1 ? h('nav', { class: 'cn-scorenav', 'aria-label': `Partituras de ${prox.name || 'este culto'}` },
     h('button', { class: 'cn-btn sm', disabled: pos === 0, onclick: () => paso(-1) }, icon('back', 16), 'Anterior'), h('span', {}, `${pos + 1} de ${cola.length}`),
     h('button', { class: 'cn-btn sm primary', disabled: pos === cola.length - 1, onclick: () => paso(1) }, 'Siguiente', icon('chevR', 16))) : null;
-  const top = h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (history.length > 1 ? history.back() : app.nav('/scores'))),
+  const cancionDe = store.song(sc.songId);
+  const vistas = cancionDe ? h('div', { class: 'cn-vistas cn-vistas-part', role: 'group', 'aria-label': 'Ver letra o partitura' },
+    h('button', { class: 'cn-pill', onclick: () => (app.anterior === `/song/${sc.songId}` || /^\/set\/[^/]+\/play/.test(app.anterior || '') ? history.back() : app.reemplazar(`/song/${sc.songId}`)) }, 'Letra'),
+    store.scoresOf(sc.songId).map((p) => h('button', { class: 'cn-pill cn-scoretag' + (p.id === id ? ' on' : ''), 'aria-pressed': String(p.id === id), onclick: () => { if (p.id !== id) app.reemplazar(`/score/${p.id}`); } }, icon('book', 15), `Partitura de ${p.instrument.toLowerCase()}`))) : null;
+  const top = h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (history.length > 1 ? history.back() : salirDe(app, sc.songId))),
     h('div', { class: 'cn-titlewrap' }, titulo, sub),
     iconBtn('full', 'Acercar o alejar', () => host.classList.toggle('zoom')),
     iconBtn('edit', 'Editar partitura', () => editScoreSheet(app, id, () => { const v = store.score(id); titulo.textContent = v.title; sub.textContent = bajada(); })));
@@ -177,5 +140,5 @@ export function scoreView(app, id) {
   document.addEventListener('keydown', pedal);
   despierta(app);
   app.onCleanup(() => { gone = true; document.removeEventListener('keydown', pedal); if (url) URL.revokeObjectURL(url); });
-  return h('div', { class: 'cn-view' }, ...[top, scroller, pie].filter(Boolean));
+  return h('div', { class: 'cn-view' }, ...[top, vistas, scroller, pie].filter(Boolean));
 }

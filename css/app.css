@@ -931,3 +931,24 @@ button.cn-novedad { cursor: pointer; }
 .cn-app .cn-toast:not(.accion) { width: max-content; max-width: min(480px, calc(100% - 32px)); border-radius: 18px; text-align: center; line-height: 1.4; }
 .cn-pasos { margin: 0; padding-left: 20px; list-style: decimal outside; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
 .cn-avisos { display: flex; flex-direction: column; } .cn-avisos [hidden] { display: none; }
+
+/* La barra, con el nombre de cada sección y un óvalo sólido que se desliza hasta la elegida. */
+.cn-app .cn-tabbar { gap: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cn-app .cn-tabbar a { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; min-height: 54px; background: none; font-size: 11px; line-height: 1.2; -webkit-user-drag: none; }
+.cn-app .cn-tabbar a.on { background: none; font-weight: 500; }
+.cn-app .cn-tabbar a svg, .cn-app .cn-tabbar a .cn-avatar { transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+.cn-app .cn-tabbar a:active svg, .cn-app .cn-tabbar a:active .cn-avatar { transform: scale(.86); }
+.cn-app .cn-tabbar .cn-avatar.mini { width: 24px; height: 24px; }
+.cn-ovalo { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); transition: transform .42s cubic-bezier(.34, 1.25, .5, 1); pointer-events: none; }
+.cn-ovalo[hidden] { display: none; }
+.cn-ovalo i { display: block; height: 100%; border-radius: 999px; background: var(--soft); }
+.cn-ovalo.viaja i { animation: cn-estira .42s ease; }
+@keyframes cn-estira { 40% { transform: scale(1.14, .9); } }
+.cn-tabbar.arrastrando .cn-ovalo { transition: none; } .cn-tabbar.arrastrando .cn-ovalo i { transform: scale(1.08, 1.04); }
+@media (orientation: landscape) and (max-height: 500px) { .cn-app .cn-tabbar a { flex-direction: row; gap: 6px; min-height: 42px; } .cn-ovalo { top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 4); } }
+@media (prefers-reduced-motion: reduce) { .cn-ovalo { transition: none; } .cn-ovalo.viaja i { animation: none; } }
+/* Letra o partitura, dentro de la canción. */
+.cn-vistas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.cn-vistashost { max-width: 980px; margin: 0 auto; } .cn-vistashost .cn-vistas { margin: 10px 0 0; }
+.cn-vistas .cn-pill { display: inline-flex; align-items: center; gap: 6px; }
+.cn-vistas-part { justify-content: center; padding: 0 12px; }

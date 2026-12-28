@@ -41,19 +41,15 @@ export function elegirRoles(roles, onChange) {
 }
 
 /** Baja el servicio como evento para el calendario del teléfono. */
-// Cada uno elige dónde: el calendario del teléfono (ahí se escoge cuál) o Google Calendar.
+// Directo al calendario del teléfono, sin preguntar nada.
 export function alCalendario(app, l) {
   const yo = app.store.yo(), t = yo && app.store.turno(l, yo.id);
   const datos = { rol: t?.role, partes: miParte(l, yo?.id).map((m) => m.que), canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' };
-  const archivo = () => download(`${(l.name || 'servicio').replace(/[^\p{L}\p{N}]+/gu, '-')}-${l.date}.ics`, icsDeServicio(l, datos), 'text/calendar');
+  const abrir = (href) => { const a = h('a', { href, target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); };
   // En el iPhone, abrir el evento desde internet muestra «Agregar al calendario»; un archivo solo ofrece compartirlo.
-  const directo = app.sync && esIOS();
-  const fila = (t2, sub, extra) => h(extra.href ? 'a' : 'button', { class: 'cn-rowbtn', ...extra }, icon('cal'), h('div', {}, h('b', {}, t2), h('small', { class: 'cn-wraptext' }, sub)), icon('chevR', 18));
-  app.sync?.schedule(0); // que la función vea lo último
-  const s = sheet(app.root, { title: 'Agregar al calendario', content: h('div', { class: 'cn-list' },
-    fila(directo ? 'Calendario del iPhone' : 'Calendario del teléfono', 'Se abre el evento y eliges en cuál de tus calendarios queda',
-      directo ? { href: enlaceCalendario(NUBE.url, l.id, yo?.id), target: '_blank', rel: 'noopener', onclick: () => setTimeout(() => s.close(), 300) } : { onclick: () => { s.close(); archivo(); } }),
-    fila('Google Calendar', 'Para quienes usan el calendario de Google', { href: enlaceGoogle(l, datos), target: '_blank', rel: 'noopener', onclick: () => setTimeout(() => s.close(), 300) })) });
+  if (app.sync && esIOS()) { app.sync.schedule(0); abrir(enlaceCalendario(NUBE.url, l.id, yo?.id)); }
+  else if (/Android/i.test(navigator.userAgent)) abrir(enlaceGoogle(l, datos));
+  else download(`${(l.name || 'servicio').replace(/[^\p{L}\p{N}]+/gu, '-')}-${l.date}.ics`, icsDeServicio(l, datos), 'text/calendar');
 }
 
 /** La ficha que ya tiene ese nombre, para no crear dos de la misma persona. */

@@ -12,7 +12,7 @@ import { editorView } from './views/editor.js';
 import { nuevaView } from './views/nueva.js';
 import { setlistsView, setlistView, teamView } from './views/setlist.js';
 import { settingsView } from './views/settings.js';
-import { scoresView, scoreView } from './views/scores.js';
+import { scoreView } from './views/scores.js';
 import { localISO } from './dates.js';
 import { descargarTodas } from './partituras.js';
 import { EnVivo, canalRealtime } from './envivo.js';
@@ -48,15 +48,52 @@ export function mountCancionero(container, opts = {}) {
     applyTheme() { const t = store.settings().theme; root.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; },
   };
 
-  const TABS = [['/', 'Canciones', 'music'], ['/sets', 'Servicios', 'cal'], ['/scores', 'Partituras', 'book'], ['/team', 'Equipo', 'users'], ['/yo', 'Yo', 'user']];
+  const TABS = [['/', 'Canciones', 'music'], ['/sets', 'Servicios', 'cal'], ['/team', 'Equipo', 'users'], ['/yo', 'Yo', 'user']];
   const currentPath = () => (location.hash.startsWith(prefix) ? location.hash.slice(prefix.length) : '') || '/';
 
+  // La barra se arma una sola vez: así el óvalo puede deslizarse de una sección a otra.
+  const ovalo = h('span', { class: 'cn-ovalo', 'aria-hidden': 'true' }, h('i', {}));
+  const enlaces = TABS.map(([p]) => h('a', { href: prefix + p }));
+  tabs.append(ovalo, ...enlaces);
+  let actual = -1;
+  function mover(i) {
+    ovalo.hidden = i < 0;
+    if (i < 0 || i === actual) return;
+    ovalo.style.transform = `translateX(${i * 100}%)`;
+    if (actual >= 0) { ovalo.classList.remove('viaja'); void ovalo.offsetWidth; ovalo.classList.add('viaja'); }
+    actual = i;
+  }
   function drawTabs(path) {
     const yo = store.yo();
     const on = (p) => (p === '/' ? path === '/' : path.startsWith(p) || (p === '/yo' && path === '/settings'));
-    tabs.innerHTML = '';
-    TABS.forEach(([p, l, ic]) => tabs.append(h('a', { href: prefix + p, class: on(p) ? 'on' : '', 'aria-label': l, title: l, 'aria-current': on(p) ? 'page' : null }, p === '/yo' && yo ? avatar(yo, 'mini') : icon(ic, 26))));
+    TABS.forEach(([p, l, ic], i) => {
+      const a = enlaces[i];
+      a.className = on(p) ? 'on' : '';
+      if (on(p)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      a.replaceChildren(p === '/yo' && yo ? avatar(yo, 'mini') : icon(ic, 24), h('span', {}, l));
+    });
+    mover(TABS.findIndex(([p]) => on(p)));
   }
+
+  // Como en el iPhone: se puede dejar el dedo puesto y llevar el óvalo de un lado a otro.
+  let arrastre = null, recienArrastrado = 0;
+  const casilla = (x) => { const r = enlaces[0].getBoundingClientRect(); return { ancho: r.width, x: Math.max(0, Math.min(x - r.left - r.width / 2, r.width * (TABS.length - 1))) }; };
+  tabs.addEventListener('pointerdown', (e) => { if (e.isPrimary && e.button === 0) arrastre = { desde: e.clientX, activo: false }; });
+  tabs.addEventListener('pointermove', (e) => {
+    if (!arrastre || (!arrastre.activo && Math.abs(e.clientX - arrastre.desde) < 8)) return;
+    if (!arrastre.activo) { arrastre.activo = true; tabs.classList.add('arrastrando'); try { tabs.setPointerCapture(e.pointerId); } catch {} }
+    const c = casilla(e.clientX); arrastre.i = Math.round(c.x / c.ancho);
+    ovalo.hidden = false; ovalo.style.transform = `translateX(${c.x}px)`;
+    enlaces.forEach((a, i) => a.classList.toggle('on', i === arrastre.i));
+  });
+  const soltar = () => {
+    const a = arrastre; arrastre = null;
+    if (!a?.activo) return;
+    tabs.classList.remove('arrastrando'); recienArrastrado = Date.now(); actual = -1; mover(a.i); app.nav(TABS[a.i][0]);
+  };
+  tabs.addEventListener('pointerup', soltar);
+  tabs.addEventListener('pointercancel', () => { if (arrastre?.activo) { tabs.classList.remove('arrastrando'); actual = -1; drawTabs(currentPath()); } arrastre = null; });
+  tabs.addEventListener('click', (e) => { if (Date.now() - recienArrastrado < 400) e.preventDefault(); });
 
   app.live.nombre = () => { const p = store.yo(); return p ? corto(p, store.people()) : ''; };
   // Con un almacenamiento propio (app anfitriona) no se usa la base de la app.
@@ -91,7 +128,7 @@ export function mountCancionero(container, opts = {}) {
 
   // En las listas se vuelve al mismo lugar donde se iba.
   const lugares = new Map();
-  const esLista = (p) => /^\/(sets|scores|team|yo|set\/[^/]+)?$/.test(p);
+  const esLista = (p) => /^\/(sets|team|yo|set\/[^/]+)?$/.test(p);
 
   let routeSeq = 0;
   /** Si algo falla al abrir una pantalla, queda una salida a la vista en vez de una pantalla en blanco o la anterior pegada. */
@@ -129,7 +166,6 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1], seg[3]);
     else if (seg[0] === 'song') view = songView(app, seg[1]);
     else if (seg[0] === 'sets') view = setlistsView(app);
-    else if (seg[0] === 'scores') view = scoresView(app);
     else if (seg[0] === 'score') view = scoreView(app, seg[1]);
     else if (seg[0] === 'set' && seg[2] === 'play') { const l = store.setlist(seg[1]); view = l && l.items[+seg[3]] && store.song(l.items[+seg[3]].songId) ? songView(app, l.items[+seg[3]].songId, { setlist: l, index: +seg[3] }) : setlistView(app, seg[1]); }
     else if (seg[0] === 'set' && seg[2] === 'ensayar') view = ensayarView(app, seg[1]);
@@ -153,7 +189,7 @@ export function mountCancionero(container, opts = {}) {
     main.innerHTML = ''; main.append(view);
     // La portada parte de arriba, salvo al volver de una canción.
     if (esLista(path) && lugares.get(path) && (path !== '/' || /^\/song\//.test(app.anterior || ''))) { const s = main.querySelector('.cn-scroll'); if (s) s.scrollTop = lugares.get(path); }
-    const immersive = !['sets', 'scores', 'team', 'yo', 'settings', 'novedades', 'resumen'].includes(seg[0]) && seg.length > 0 || saludar;
+    const immersive = !['sets', 'team', 'yo', 'settings', 'novedades', 'resumen'].includes(seg[0]) && seg.length > 0 || saludar;
     root.classList.toggle('immersive', immersive);
     drawTabs(path);
     opts.onNavigate?.(path);

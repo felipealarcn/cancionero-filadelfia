@@ -632,3 +632,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 13.9)
 - Al activar los avisos llega uno de prueba, y hay un botón para mandarlo cuando se quiera.
 - Si no se activan, una ventana explica por qué y qué hacer. El globo de mensajes dura según el texto y ya no se aprieta.
+
+## 28/12/2026 (versión 14.0)
+- Barra de abajo con nombres y un óvalo sólido que se desliza (también arrastrando el dedo). Sin desenfoque.
+- «Partituras» sale de la barra: dentro de cada canción se elige Letra o la partitura.
+- «Calendario» abre directo el calendario del teléfono.
