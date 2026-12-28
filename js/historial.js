@@ -78,6 +78,16 @@ export function proximoDe(servicios, pid, hoy) {
   return l ? { l, status: l.team.find((t) => t.pid === pid).status || 'pending' } : null;
 }
 
+/** El próximo servicio en que va la canción y ya tiene tono: ese es el tono del equipo. */
+export function tonoDelProximo(servicios, songId, hoy = localISO()) {
+  const orden = (a, b) => (a.date || '').localeCompare(b.date || '') || (a.time || '').localeCompare(b.time || '');
+  for (const l of servicios.filter((x) => x.date >= hoy).sort(orden)) {
+    const item = l.items.find((i) => i.songId === songId && i.key);
+    if (item) return { l, item };
+  }
+  return null;
+}
+
 /** Quien solo avisó que no podía, sin haber sido convocado, no es parte del equipo que se repite. */
 export const convocado = (t) => !(t.status === 'no' && !t.role);
 /** El servicio con equipo más reciente antes de este, para repetir a los mismos. */

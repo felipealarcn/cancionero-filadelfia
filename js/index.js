@@ -35,7 +35,7 @@ export function mountCancionero(container, opts = {}) {
 
   let cleanups = [], propia = 0, volviendo = 0; // propia: cuándo la app misma pidió cambiar de pantalla (0: fue el botón Atrás o un enlace)
   const app = {
-    root, store, metro: new Metronome(), pad: new Pad(), live: new EnVivo(), tonos: new Map(), // tonos que probé en un servicio y aún no guardo para todos
+    root, store, metro: new Metronome(), pad: new Pad(), live: new EnVivo(),
     nav: (path) => { const t = prefix + path; if (location.hash === t) route(); else { propia = Date.now(); location.hash = t; } },
     reemplazar: (path) => { propia = location.hash !== prefix + path ? Date.now() : 0; location.replace(prefix + path); }, // sin dejar la pantalla actual en «Volver»
     recargar: () => route(),

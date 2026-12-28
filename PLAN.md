@@ -473,3 +473,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Rol de líder (solo él acepta y borra cuentas). Migración en supabase/lider-fotos.sql, ya aplicada.
 - Foto de perfil compartida con el equipo (cuadrado JPEG chico dentro de la ficha).
 - Bienvenida, creación de cuenta en 3 pasos, pantalla para entrar y editar perfil.
+
+## 28/12/2026 (versión 9.1)
+- Un solo tono para todos: se guarda al elegirlo (con «Deshacer»). La biblioteca muestra el tono del próximo culto.

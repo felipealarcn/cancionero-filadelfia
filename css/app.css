@@ -257,8 +257,6 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-card > .cn-btn + .cn-btn { margin: 8px 0 0 8px; }
 
 /* Tono que solo ve este teléfono */
-.cn-tonobar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--brand-soft); border-bottom: 1px solid var(--line); font-size: 14px; flex: none; }
-.cn-tonobar[hidden] { display: none; }
 
 /* Videos para ensayar */
 /* Videos para ensayar (js/views/videos.js) */
@@ -433,7 +431,6 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-playnav { border: 0; padding: 2px 16px 8px; }
 .cn-bar { border-top: 1px solid var(--line); }
 .cn-chip-btn { border: 0; border-radius: 999px; background: var(--soft); color: var(--text); font-weight: 500; font-size: 15px; padding: 8px 14px; }
-.cn-tonobar { background: var(--soft); border: 0; padding: 8px 20px; }
 .cn-stepper span { font-weight: 500; }
 .cn-deg { border: 0; background: var(--soft); border-radius: 12px; } .cn-deg b { font-weight: 500; }
 .cn-dot { width: 10px; height: 10px; }

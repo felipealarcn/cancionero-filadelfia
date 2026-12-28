@@ -5,10 +5,10 @@ import { formatKey } from '../chords.js';
 import { sampleSongs } from '../seed.js';
 import { localISO } from '../dates.js';
 import { afinadorSheet } from './afinador.js';
-import { knowsKey } from '../store.js';
+import { knowsKey, resolveArr } from '../store.js';
 import { miTurno } from './persona.js';
 import { nuevas, frase, destacada } from './novedades.js';
-import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra, loQueCanta, convocado } from '../historial.js';
+import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra, loQueCanta, convocado, tonoDelProximo } from '../historial.js';
 
 const LOGO = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' });
 
@@ -136,7 +136,8 @@ export function libraryView(app) {
       return;
     }
     if (!rows.length) { list.append(h('div', { class: 'cn-empty' }, h('p', {}, 'Nada coincide con tu búsqueda.'))); return; }
-    const n = store.settings().notation;
+    const n = store.settings().notation, servicios = store.setlists();
+    const tonoDe = (s) => tonoDelProximo(servicios, s.id)?.item.key || (knowsKey(s) ? resolveArr(s).key || s.key : '');
     const detail = (s) => {
       const hit = q && !calza([s.title, s.artist, ...(s.tags || [])].join(' '), q) && buscarEnLetra(s, q);
       if (hit) return `«${hit}»`;
@@ -145,7 +146,7 @@ export function libraryView(app) {
     };
     rows.forEach((s) => list.append(h('a', { class: 'cn-songrow', href: `#/song/${s.id}`, onclick: (e) => { e.preventDefault(); app.nav(`/song/${s.id}`); } },
       h('div', { class: 'cn-songinfo' }, h('b', {}, s.title || 'Sin título'), h('small', {}, detail(s))),
-      knowsKey(s) ? h('span', { class: 'cn-keybadge' }, formatKey(s.key, n)) : null)));
+      tonoDe(s) ? h('span', { class: 'cn-keybadge' }, formatKey(tonoDe(s), n)) : null)));
   }
 
   // El título grande se va con la lista; al bajar, su nombre queda en la barra y el buscador, a mano.

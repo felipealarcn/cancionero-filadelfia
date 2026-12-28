@@ -138,7 +138,7 @@ function editItemSheet(app, l, it, onDone) {
   const n = store.settings().notation; const minor = keyInfo(song.key)?.minor; const keys = minor ? KEYS_MINOR : KEYS_MAJOR;
   const body = h('div', { class: 'cn-stack' });
   const nombre = (pid) => (store.person(pid) ? corto(store.person(pid), store.people()) : '');
-  const ponerTono = (k) => { it.key = k; it.keyAt = Date.now(); app.tonos.delete(it.id); store.anotar(l, `tono:${it.id}`, `puso «${song.title}» en ${formatKey(k, n)}`); store.saveSetlist(l); app.sync?.schedule(0); render(); };
+  const ponerTono = (k) => { it.key = k; it.keyAt = Date.now(); store.anotar(l, `tono:${it.id}`, `puso «${song.title}» en ${formatKey(k, n)}`); store.saveSetlist(l); app.sync?.schedule(0); render(); };
   /** Primero los que sirven en este culto. */
   function quienCanta() {
     const van = (l.team || []).filter((t) => t.status !== 'no').map((t) => store.person(t.pid)).filter(Boolean), ids = new Set(van.map((p) => p.id));
@@ -243,7 +243,7 @@ export function setlistView(app, id) {
             const nid = uid(), cej = store.settings().cejillas || {};
             v.items.splice(Math.min(i, v.items.length), 0, { ...it, id: nid });
             if (it.id in cej) store.setSetting('cejillas', { ...cej, [nid]: cej[it.id] });
-            if (app.tonos.has(it.id)) app.tonos.set(nid, app.tonos.get(it.id)); v.orderAt = Date.now(); store.anotar(v, `menos:${it.id}`, `volvió a poner «${s.title || 'Sin título'}»`); store.saveSetlist(v); if (body.isConnected) draw();
+            v.orderAt = Date.now(); store.anotar(v, `menos:${it.id}`, `volvió a poner «${s.title || 'Sin título'}»`); store.saveSetlist(v); if (body.isConnected) draw();
           } });
         })));
     });
