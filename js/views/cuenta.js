@@ -3,7 +3,8 @@ import { desactivar } from '../avisos.js';
 import { h, icon, sheet, field, toggle } from '../ui.js';
 import { telWhatsApp } from '../telefono.js';
 import { textoDeError, AREAS, cargoDe } from '../cuenta.js';
-import { CASA, nombreDe } from '../espacio.js';
+import { CASA, nombreDe, lista as misEspacios } from '../espacio.js';
+import { irA } from './acceso.js';
 
 const numeroOk = (n) => /^[0-9]{10,15}$/.test(n);
 /** 56912345678 → +56 9 1234 5678 */
@@ -71,7 +72,7 @@ function equipoSheet(app, principal) {
 
 /** Lo de la cuenta en la pestaña «Yo». `alSaber` recibe la cuenta para mostrar su estado junto al nombre. */
 export function cuentaBox(app, alSaber = () => {}) {
-  let admin = false;
+  let admin = false, otros = [];
   const { cuenta, store } = app, caja = h('div', { class: 'cn-stack cn-micuenta' }), titulo = h('h3', { class: 'cn-h3' }, 'Cuenta');
   const texto = (t) => h('p', { class: 'cn-muted' }, t);
   const fila = (ic, label, valor, fn, cls = '') => h(fn ? 'button' : 'div', { class: 'cn-opcion ' + cls, ...(fn ? { onclick: fn, type: 'button' } : {}) }, icon(ic, 20), h('div', {}, h('b', {}, label), valor ? h('small', {}, valor) : null), fn ? icon('chevR', 18) : null);
@@ -83,6 +84,7 @@ export function cuentaBox(app, alSaber = () => {}) {
     };
     caja.replaceChildren(...[
       piden.length ? h('div', { class: 'cn-grupo' }, h('b', { class: 'cn-piden' }, 'Piden entrar'), ...piden.map((x) => h('div', { class: 'cn-miturno' }, h('span', {}, x.nombre), h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', onclick: responder(x, false) }, 'Quitar'), h('button', { class: 'cn-btn sm primary', onclick: responder(x, true) }, 'Aceptar'))))) : null,
+      otros.length ? h('div', { class: 'cn-grupo' }, ...otros.map((x) => fila('users', `Entrar a ${x.nombre}`, 'Pide entrar a ese grupo', () => irA(app, x.id)))) : null,
       admin ? h('div', { class: 'cn-grupo' }, fila('gear', 'Administrar la app', 'Espacios: abrir, cerrar, fechas e invitaciones', () => app.nav('/admin'))) : null,
       h('div', { class: 'cn-grupo' },
         fila('user', 'Correo', cuenta.sesion()?.correo, null),
@@ -105,6 +107,8 @@ export function cuentaBox(app, alSaber = () => {}) {
     if (!cuenta.sesion()) { sin(); return; }
     try {
       const m = await cuenta.mia(); admin = !!(await cuenta.soyAdmin?.().catch(() => false));
+      const tengo = new Set([...misEspacios().map((x) => x.espacio), app.espacio]);
+      otros = m ? ((await cuenta.abiertos?.().catch(() => [])) || []).filter((x) => !tengo.has(x.id)) : [];
       pintar(m, cargoDe(m) ? await cuenta.porAceptar() : []);
     }
     catch (e) {

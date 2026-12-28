@@ -238,8 +238,11 @@ export function mountCancionero(container, opts = {}) {
     let view;
     // La primera vez, en un teléfono que no sabe de quién es, se saluda y se pregunta.
     const saludar = !seg.length && app.cuenta && !app.cuenta.sesion() && !store.settings().yo && !store.settings().bienvenida;
-    if (app.bloqueado() && !['crear', 'ingresar', 'yo', 'settings', 'perfil', 'admin', 'novedades'].includes(seg[0])) view = accesoView(app);
-    else if (saludar) view = bienvenidaView(app);
+    const cerrado = app.bloqueado() && !['crear', 'ingresar', 'yo', 'settings', 'perfil', 'admin', 'novedades'].includes(seg[0]);
+    // Sin cuenta y sin acceso, se vuelve a la primera pantalla: ahí se puede cambiar de grupo.
+    const portada = saludar || (cerrado && !!app.cuenta && !app.cuenta.sesion());
+    if (portada) view = bienvenidaView(app);
+    else if (cerrado) view = accesoView(app);
     else if (!seg.length) view = libraryView(app);
     else if (seg[0] === 'song' && seg[1] === 'new') view = nuevaView(app);
     else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1], seg[3]);
@@ -267,10 +270,10 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'import') { view = await importView(app, seg[1]); if (mine !== routeSeq) return; }
     else view = libraryView(app);
     main.innerHTML = ''; main.append(view);
-    pintarEspacios();
+    if (!portada) pintarEspacios();
     // La portada parte de arriba, salvo al volver de una canción.
     if (esLista(path) && lugares.get(path) && (path !== '/' || /^\/song\//.test(app.anterior || ''))) { const s = main.querySelector('.cn-scroll'); if (s) s.scrollTop = lugares.get(path); }
-    const immersive = !['sets', 'team', 'yo', 'settings', 'novedades', 'resumen', 'admin'].includes(seg[0]) && seg.length > 0 || saludar && !app.bloqueado();
+    const immersive = !['sets', 'team', 'yo', 'settings', 'novedades', 'resumen', 'admin'].includes(seg[0]) && seg.length > 0 || portada;
     root.classList.toggle('immersive', immersive);
     drawTabs(path);
     opts.onNavigate?.(path);

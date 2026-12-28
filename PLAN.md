@@ -649,3 +649,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Espacios separados (Filadelfia, Campamento y los que se creen): canciones, servicios, equipo, líderes y avisos propios; la misma cuenta. La base decide quién ve cada uno (supabase/espacios.sql). Cambia la decisión del 20/12 de «cualquiera con la app puede ver y editar».
 - «Administrar la app» (solo el administrador): crear, abrir, cerrar, fechas, recibir gente nueva, invitar, copiar canciones y eliminar un espacio. Filadelfia no se cierra ni se elimina; solo se decide si se ve sin cuenta.
 - No se guardan datos de los niños del campamento: se anotan solo los adultos que sirven.
+
+## 28/12/2026 (versión 15.1)
+- El grupo (Filadelfia o Campamento) se elige en la primera pantalla, antes de crear la cuenta o entrar. Con cuenta, se pide entrar a otro desde «Yo».

@@ -73,6 +73,12 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
     equipo: () => rpc('cuentas_equipo', de()),
     quitar: (cuenta) => rpc('quitar_cuenta', { p_cuenta: cuenta, ...de() }),
     nombrar: (cuenta, area) => rpc('nombrar_lider', { p_cuenta: cuenta, p_area: area, ...de() }),
+    /** Los espacios que se pueden elegir antes de tener cuenta. */
+    async abiertos() {
+      const r = await post('/rest/v1/rpc/espacios_abiertos', {});
+      if (!r.ok || !Array.isArray(r.d)) throw falla('red');
+      return r.d;
+    },
     /** Quién lidera cada cosa: lo puede ver cualquiera del equipo. */
     async lideres() {
       if (s && s.vence - ahora() < 60000) await renovar();

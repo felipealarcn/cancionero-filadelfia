@@ -5,7 +5,7 @@ import { telWhatsApp } from '../telefono.js';
 import { textoDeError } from '../cuenta.js';
 import { fotoValida, hacerFoto } from '../foto.js';
 import { avatar, serYo, elegirRoles } from './persona.js';
-import { CASA, nombreDe, guardarLista } from '../espacio.js';
+import { CASA, nombreDe, guardarLista, abiertosGuardados, guardarAbiertos, marcarAcceso, yaSaludado } from '../espacio.js';
 import { irA } from './acceso.js';
 
 const logo = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: '' });
@@ -30,17 +30,45 @@ function fotoPicker(app, d) {
   pintar(); return caja;
 }
 
+/** La primera pantalla: se elige a qué grupo se entra y después se crea la cuenta o se entra. */
 export function bienvenidaView(app) {
-  const { store } = app;
-  const seguir = () => { store.setSetting('bienvenida', true); app.reemplazar('/'); };
+  const { store, cuenta } = app, casa = { id: CASA, nombre: 'Filadelfia', publico: true };
+  let abiertos = abiertosGuardados(), elegido = app.espacio || CASA;
+  const page = h('div', { class: 'cn-page cn-hola' });
   const punto = (ic, t, s) => h('li', {}, icon(ic, 22), h('div', {}, h('b', {}, t), h('small', {}, s)));
-  return h('div', { class: 'cn-view' }, h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page cn-hola' },
-    logo(), h('h1', {}, 'Ministerio de Alabanza'), h('p', { class: 'cn-muted' }, 'Iglesia Bautista Filadelfia · La Florida'),
-    h('ul', {}, punto('cal', 'Tus cultos', 'Cuándo sirves, qué cantas y quién va.'), punto('music', 'Lo mismo para todos', 'Tonos, letras y partituras iguales en cada teléfono.'), punto('users', 'Tu equipo', 'Cada uno con su nombre y su foto.')),
-    h('div', { class: 'cn-stack' },
-      h('button', { class: 'cn-btn primary', onclick: () => app.nav('/crear') }, 'Crear mi cuenta'),
-      app.cuenta ? h('button', { class: 'cn-btn', onclick: () => app.nav('/ingresar') }, 'Ya tengo cuenta') : null,
-      h('button', { class: 'cn-btn cn-texto', onclick: seguir }, 'Mirar sin cuenta')))));
+  const grupos = () => {
+    const l = abiertos.length ? [...abiertos] : [casa];
+    if (!l.some((x) => x.id === app.espacio) && app.espacio) l.push({ id: app.espacio, nombre: nombreDe(app.espacio), publico: false });
+    return l;
+  };
+  const publico = () => !!grupos().find((x) => x.id === elegido)?.publico;
+  /** Si se eligió otro grupo, la app se abre de nuevo ya dentro de él. */
+  function ir(ruta) {
+    if (elegido === app.espacio || !app.espacio) {
+      if (ruta !== '/') { app.nav(ruta); return; }
+      store.setSetting('bienvenida', true); app.reemplazar('/'); return;
+    }
+    marcarAcceso(elegido, publico());
+    if (ruta === '/') yaSaludado(elegido);
+    irA(app, elegido, ruta);
+  }
+  function pintar() {
+    const l = grupos();
+    page.replaceChildren(...[
+      logo(), h('h1', {}, 'Ministerio de Alabanza'), h('p', { class: 'cn-muted' }, 'Iglesia Bautista Filadelfia · La Florida'),
+      l.length > 1
+        ? h('div', { class: 'cn-gruposel', role: 'group', 'aria-label': 'Elige tu grupo' }, h('b', {}, '¿A qué grupo entras?'),
+          l.map((x) => h('button', { type: 'button', class: x.id === elegido ? 'on' : '', 'aria-pressed': String(x.id === elegido), onclick: () => { elegido = x.id; pintar(); } },
+            h('span', {}, h('b', {}, x.nombre), h('small', {}, x.id === CASA ? 'El ministerio de la iglesia' : 'Grupo aparte, con sus canciones y su equipo')), x.id === elegido ? icon('check', 20) : null)))
+        : h('ul', {}, punto('cal', 'Tus cultos', 'Cuándo sirves, qué cantas y quién va.'), punto('music', 'Lo mismo para todos', 'Tonos, letras y partituras iguales en cada teléfono.'), punto('users', 'Tu equipo', 'Cada uno con su nombre y su foto.')),
+      h('div', { class: 'cn-stack' },
+        h('button', { class: 'cn-btn primary', onclick: () => ir('/crear') }, 'Crear mi cuenta'),
+        cuenta ? h('button', { class: 'cn-btn', onclick: () => ir('/ingresar') }, 'Ya tengo cuenta') : null,
+        publico() ? h('button', { class: 'cn-btn cn-texto', onclick: () => ir('/') }, 'Mirar sin cuenta') : null)].filter(Boolean));
+  }
+  pintar();
+  cuenta?.abiertos?.().then((l) => { abiertos = l; guardarAbiertos(l); if (page.isConnected) pintar(); }, () => {});
+  return h('div', { class: 'cn-view' }, h('div', { class: 'cn-scroll' }, page));
 }
 
 export function crearView(app) {
@@ -91,7 +119,11 @@ export function crearView(app) {
       const p = guardarPerfil();
       await cuenta.crear(d.correo, d.clave);
       let m = null;
-      try { await app.sync?.now(); m = app.bloqueado() ? await app.pedirEntrar(p, n) : await cuenta.guardar(p.id, n); }
+      try {
+        await app.sync?.now();
+        // Si el grupo es solo con cuenta, la ficha todavía no está allá: se pide entrar y la crea la base.
+        m = app.bloqueado() ? await app.pedirEntrar(p, n) : await cuenta.guardar(p.id, n).catch((e) => app.pedirEntrar(p, n).catch(() => { throw e; }));
+      }
       catch (e) { app.toast(e.codigo === 'cerrado' ? textoDeError(e) : 'La cuenta quedó creada. Falta guardar tu número en «Yo»'); }
       d.clave = ''; app.piden = null; final(true, !!m?.aprobada);
     } catch (e) { app.toast(textoDeError(e)); btn.disabled = false; btn.textContent = 'Crear mi cuenta'; }

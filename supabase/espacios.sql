@@ -345,3 +345,11 @@ grant execute on function public.leer_cancionero(bigint, text), public.subir_can
 
 -- El administrador lidera también el Campamento, con su misma ficha copiada.
 select public.cancionero_sumar_admin('campamento');
+
+-- Lo que se puede elegir en la primera pantalla, sin cuenta: solo los nombres de los que reciben gente.
+create function public.espacios_abiertos() returns table(id text, nombre text, publico boolean) language sql stable security definer set search_path = '' as $$
+  select e.id, e.nombre, e.publico from public.cancionero_espacios e
+  where e.id = 'filadelfia' or (e.recibe and public.cancionero_activo(e.id)) order by e.creado, e.id;
+$$;
+revoke execute on function public.espacios_abiertos() from public;
+grant execute on function public.espacios_abiertos() to anon, authenticated;
