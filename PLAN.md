@@ -520,3 +520,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 10.5)
 - Ayuda al día: invitar al equipo, partituras que faltan y quién las subió.
+
+## 28/12/2026 (versión 10.6)
+- Quitar una partitura queda anotado en la canción con el nombre de quien lo hizo.

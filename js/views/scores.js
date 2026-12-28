@@ -1,4 +1,4 @@
-import { h, icon, iconBtn, sheet, field, norm, calza, despierta, borrar } from '../ui.js';
+import { h, icon, iconBtn, sheet, field, norm, calza, despierta } from '../ui.js';
 import { uid } from '../chordpro.js';
 import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, descargarTodas, esDeMiRol, delCulto } from '../partituras.js';
 import { formatKey } from '../chords.js';
@@ -65,7 +65,11 @@ function editScoreSheet(app, id, onDone) {
     h('div', { class: 'cn-row cn-mitades' },
       h('button', { class: 'cn-btn danger', onclick: async () => {
         if (!(await app.confirm({ title: 'Eliminar partitura', text: `«${sc.title}» desaparecerá para todo el equipo.`, ok: 'Eliminar', danger: true }))) return;
-        s.close(); borrar(app, 'score', id, sc.title, '/scores');
+        s.close();
+        // La canción guarda quién la quitó (y si se arrepintió).
+        const anota = (q) => { const c = store.song(sc.songId); if (c) { store.anotar(c, `partitura:${id}`, `${q} (${sc.instrument})`); store.saveSong(c); } };
+        const volver = store.borrarConVuelta('score', id); anota('quitó una partitura'); app.nav('/scores');
+        setTimeout(() => app.toast(`Eliminaste «${sc.title}»`, { texto: 'Deshacer', fn: () => { volver(); anota('volvió a poner una partitura'); } }), 50);
       } }, 'Eliminar'),
       h('button', { class: 'cn-btn primary', onclick: () => {
         if (!title.value.trim()) { app.toast('Ponle un título'); return; }
