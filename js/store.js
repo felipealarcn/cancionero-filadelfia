@@ -1,5 +1,6 @@
 // Datos del cancionero. El almacenamiento es un adaptador: {load(): db|null|Promise, save(db)}.
 // Hoy: localStorage. Mañana: Supabase u otro, sin tocar las vistas.
+import { fotoValida } from './foto.js';
 import { uid } from './chordpro.js';
 import { localISO } from './dates.js';
 import { keyInfo } from './chords.js';
@@ -45,7 +46,7 @@ const turnosCompartidos = (l) => (l.team || []).filter((t) => t.at);
 export function publica(tipo, x) {
   const d = structuredClone(x);
   if (tipo === 'setlist') { d.team = turnosCompartidos(d); if (!d.team.length) delete d.team; }
-  if (tipo === 'person') return { id: d.id, name: d.name, roles: d.roles || [], updatedAt: d.updatedAt };
+  if (tipo === 'person') return { id: d.id, name: d.name, roles: d.roles || [], ...(typeof d.foto === 'string' && (d.foto === '' || fotoValida(d.foto)) ? { foto: d.foto } : {}), updatedAt: d.updatedAt };
   return d;
 }
 /** Canción recién creada en la que nadie alcanzó a escribir nada. */
@@ -69,7 +70,7 @@ const VALID = {
     && Array.isArray(d.arrangements) && d.arrangements.length > 0 && d.arrangements.every((a) => a?.id && Array.isArray(a.order) && a.order.every(Boolean)) && (d.tags == null || Array.isArray(d.tags)),
   setlist: (d) => Array.isArray(d.items) && d.items.every((x) => x && typeof x === 'object') && (d.date == null || typeof d.date === 'string')
     && (d.team == null || (Array.isArray(d.team) && d.team.every((t) => t && typeof t.pid === 'string'))),
-  person: (d) => typeof d.name === 'string' && !!d.name.trim() && d.name.length <= 80 && Array.isArray(d.roles) && d.roles.every((x) => typeof x === 'string'),
+  person: (d) => typeof d.name === 'string' && !!d.name.trim() && d.name.length <= 80 && Array.isArray(d.roles) && d.roles.every((x) => typeof x === 'string') && (d.foto === undefined || d.foto === '' || fotoValida(d.foto)),
   // la ruta del archivo nunca puede salirse de su carpeta
   score: (d) => typeof d.title === 'string' && /^[\w-]+\.(pdf|jpg|png)$/.test(d.path),
 };

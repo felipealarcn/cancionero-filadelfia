@@ -18,6 +18,7 @@ import { EnVivo, canalRealtime } from './envivo.js';
 import { textoImportado } from './views/import.js';
 import { ensayarView } from './views/videos.js';
 import { entrarView, personaView, avatar } from './views/persona.js';
+import { bienvenidaView, crearView, ingresarView, perfilView } from './views/perfil.js';
 import { crearCuenta } from './cuenta.js';
 import { corto } from './roles.js';
 import { novedadesView } from './views/novedades.js';
@@ -115,7 +116,10 @@ export function mountCancionero(container, opts = {}) {
     if (!/^\/(song\/|score\/|set\/[^/]+\/play)/.test(path)) { app.metro.stop(); if (app.pad.on) app.pad.stop(); }
     const seg = path.split('/').filter(Boolean);
     let view;
-    if (!seg.length) view = libraryView(app);
+    // La primera vez, en un teléfono que no sabe de quién es, se saluda y se pregunta.
+    const saludar = !seg.length && app.cuenta && !app.cuenta.sesion() && !store.settings().yo && !store.settings().bienvenida;
+    if (saludar) view = bienvenidaView(app);
+    else if (!seg.length) view = libraryView(app);
     else if (seg[0] === 'song' && seg[1] === 'new') view = nuevaView(app);
     else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1], seg[3]);
     else if (seg[0] === 'song') view = songView(app, seg[1]);
@@ -131,13 +135,17 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'persona') view = personaView(app, seg[1]);
     else if (seg[0] === 'settings') view = settingsView(app);
     else if (seg[0] === 'novedades') view = novedadesView(app);
+    else if (seg[0] === 'bienvenida') view = bienvenidaView(app);
+    else if (seg[0] === 'crear') view = crearView(app);
+    else if (seg[0] === 'ingresar') view = ingresarView(app);
+    else if (seg[0] === 'perfil') view = perfilView(app);
     else if (seg[0] === 'resumen') view = resumenView(app);
     else if (seg[0] === 'import') { view = await importView(app, seg[1]); if (mine !== routeSeq) return; }
     else view = libraryView(app);
     main.innerHTML = ''; main.append(view);
     // La portada parte de arriba, salvo al volver de una canción.
     if (esLista(path) && lugares.get(path) && (path !== '/' || /^\/song\//.test(app.anterior || ''))) { const s = main.querySelector('.cn-scroll'); if (s) s.scrollTop = lugares.get(path); }
-    const immersive = !['sets', 'scores', 'team', 'yo', 'settings', 'novedades', 'resumen'].includes(seg[0]) && seg.length > 0;
+    const immersive = !['sets', 'scores', 'team', 'yo', 'settings', 'novedades', 'resumen'].includes(seg[0]) && seg.length > 0 || saludar;
     root.classList.toggle('immersive', immersive);
     drawTabs(path);
     opts.onNavigate?.(path);

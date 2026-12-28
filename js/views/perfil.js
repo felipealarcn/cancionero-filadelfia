@@ -1,0 +1,162 @@
+// Bienvenida, crear la cuenta paso a paso, entrar y editar el perfil propio.
+import { h, icon, iconBtn, field, toggle, norm } from '../ui.js';
+import { enLista, parteDeRoles } from '../roles.js';
+import { telWhatsApp } from '../telefono.js';
+import { textoDeError } from '../cuenta.js';
+import { fotoValida, hacerFoto } from '../foto.js';
+import { avatar, serYo, elegirRoles } from './persona.js';
+
+const logo = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: '' });
+const porNombre = (l) => [...l].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+const marco = (volver, page, titulo = '') => h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, volver ? iconBtn('back', 'Volver', volver) : h('span'), h('div', { class: 'cn-titlewrap' }, titulo ? h('div', { class: 'cn-title' }, titulo) : null)), h('div', { class: 'cn-scroll' }, page));
+const atras = (app) => () => (app.anterior ? history.back() : app.nav('/'));
+
+/** El círculo grande con la foto: tocarlo abre las fotos del teléfono. */
+function fotoPicker(app, d) {
+  const caja = h('div', { class: 'cn-fotopick' });
+  const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+    const f = file.files[0]; file.value = ''; if (!f) return;
+    try { d.foto = await hacerFoto(f); pintar(); } catch { app.toast('No pude usar esa imagen. Prueba con otra'); }
+  } });
+  function pintar() {
+    const hay = fotoValida(d.foto);
+    caja.replaceChildren(
+      h('button', { type: 'button', class: 'cn-fotobtn', 'aria-label': hay ? 'Cambiar foto' : 'Poner foto', onclick: () => file.click() }, avatar({ name: d.name, foto: d.foto }, 'enorme'), h('span', { class: 'cn-camara' }, icon(hay ? 'edit' : 'plus', 16))),
+      h('div', {}, h('b', {}, 'Foto de perfil'), h('small', { class: 'cn-muted' }, 'La ve el equipo y cualquiera que tenga la app.'),
+        hay ? h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { d.foto = ''; pintar(); } }, 'Quitar foto') : h('button', { type: 'button', class: 'cn-btn sm', onclick: () => file.click() }, 'Elegir foto')), file);
+  }
+  pintar(); return caja;
+}
+
+export function bienvenidaView(app) {
+  const { store } = app;
+  const seguir = () => { store.setSetting('bienvenida', true); app.reemplazar('/'); };
+  const punto = (ic, t, s) => h('li', {}, icon(ic, 22), h('div', {}, h('b', {}, t), h('small', {}, s)));
+  return h('div', { class: 'cn-view' }, h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page cn-hola' },
+    logo(), h('h1', {}, 'Ministerio de Alabanza'), h('p', { class: 'cn-muted' }, 'Iglesia Bautista Filadelfia · La Florida'),
+    h('ul', {}, punto('cal', 'Tus cultos', 'Cuándo sirves, qué cantas y quién va.'), punto('music', 'Lo mismo para todos', 'Tonos, letras y partituras iguales en cada teléfono.'), punto('users', 'Tu equipo', 'Cada uno con su nombre y su foto.')),
+    h('div', { class: 'cn-stack' },
+      h('button', { class: 'cn-btn primary', onclick: () => app.nav('/crear') }, 'Crear mi cuenta'),
+      app.cuenta ? h('button', { class: 'cn-btn', onclick: () => app.nav('/ingresar') }, 'Ya tengo cuenta') : null,
+      h('button', { class: 'cn-btn cn-texto', onclick: seguir }, 'Mirar sin cuenta')))));
+}
+
+export function crearView(app) {
+  const { store, cuenta } = app;
+  const yo = store.yo(), conCuenta = !!cuenta && !cuenta.sesion();
+  const d = { id: yo?.id || '', name: yo?.name || '', roles: [...(yo?.roles || [])], foto: yo?.foto || '', correo: '', clave: '', numero: '' };
+  const PASOS = ['perfil', 'roles', ...(conCuenta ? ['acceso'] : [])];
+  let paso = 0, ver = false;
+  const page = h('div', { class: 'cn-page cn-alta' });
+  const arriba = () => app.root.querySelector('.cn-scroll')?.scrollTo(0, 0);
+  const ir = (n) => { paso = n; pintar(); arriba(); };
+  const campo = (k, label, attrs, hint) => field(label, h('input', { value: d[k], ...attrs, oninput: (e) => { d[k] = e.target.value; } }), hint);
+  const cabeza = (t, s) => [h('div', { class: 'cn-avance', role: 'progressbar', 'aria-valuemin': 1, 'aria-valuemax': PASOS.length, 'aria-valuenow': paso + 1 }, PASOS.map((_, i) => h('i', { class: i <= paso ? 'on' : '' }))),
+    h('small', { class: 'cn-muted' }, `Paso ${paso + 1} de ${PASOS.length}`), h('h2', {}, t), h('p', { class: 'cn-muted' }, s)];
+  const usar = (p) => { Object.assign(d, { id: p.id, name: p.name, roles: [...(p.roles || [])], foto: p.foto || '' }); pintar(); };
+
+  async function deQuien() {
+    d.name = d.name.trim();
+    if (!d.name) { app.toast('Escribe tu nombre'); return; }
+    const ya = store.people().find((x) => x.id !== d.id && norm(x.name).replace(/\s+/g, ' ').trim() === norm(d.name).replace(/\s+/g, ' ').trim());
+    if (ya) {
+      const soy = await app.confirm({ title: `Ya hay una ficha de ${ya.name}`, text: 'Si eres tú, sigue con esa: ahí están tus turnos y lo que ya serviste.', ok: 'Soy yo', cancel: 'Es otra persona' });
+      if (soy === null) return;
+      if (soy) usar(ya);
+    }
+    ir(1);
+  }
+  /** La ficha queda guardada y este teléfono pasa a ser de esa persona. */
+  function guardarPerfil() {
+    const antes = d.id ? store.person(d.id) : null;
+    const p = store.savePerson({ ...(antes || {}), ...(d.id ? { id: d.id } : {}), name: d.name, roles: d.roles, ...(d.foto || antes?.foto ? { foto: d.foto } : {}) });
+    d.id = p.id; serYo(app, p); if (parteDeRoles(p.roles)) store.setSetting('miParte', parteDeRoles(p.roles));
+    store.setSetting('bienvenida', true); app.sync?.schedule(0);
+    return p;
+  }
+  function final(conAcceso, aprobada) {
+    page.replaceChildren(h('div', { class: 'cn-listo' }, avatar(store.yo(), 'enorme'), h('h2', {}, `Listo, ${d.name.split(' ')[0]}`), h('p', { class: 'cn-muted' }, enLista(d.roles)),
+      conAcceso ? h('p', { class: 'cn-estadocuenta' }, aprobada ? 'Tu cuenta está activa.' : 'Tu cuenta quedó creada. Falta que el líder la acepte; mientras tanto puedes usar toda la app.') : null,
+      h('button', { class: 'cn-btn primary', onclick: () => app.reemplazar('/') }, 'Ir al inicio'))); arriba();
+  }
+  async function terminar(btn) {
+    const n = telWhatsApp(d.numero);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo.trim())) { app.toast('Revisa el correo'); return; }
+    if (d.clave.length < 8) { app.toast('La contraseña necesita al menos 8 letras o números'); return; }
+    if (!/^[0-9]{10,15}$/.test(n)) { app.toast('Revisa el número: faltan o sobran dígitos'); return; }
+    if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Creando tu cuenta…';
+    try {
+      const p = guardarPerfil();
+      await cuenta.crear(d.correo, d.clave);
+      let m = null;
+      try { await app.sync?.now(); m = await cuenta.guardar(p.id, n); } catch { app.toast('La cuenta quedó creada. Falta guardar tu número en «Yo»'); }
+      d.clave = ''; app.piden = null; final(true, !!m?.aprobada);
+    } catch (e) { app.toast(textoDeError(e)); btn.disabled = false; btn.textContent = 'Crear mi cuenta'; }
+  }
+  function pintar() {
+    const p = PASOS[paso];
+    if (p === 'perfil') {
+      const equipo = !yo && !d.id ? porNombre(store.people()) : [];
+      page.replaceChildren(...[...cabeza('Tu perfil', 'Así te verá el equipo.'), fotoPicker(app, d), campo('name', 'Nombre y apellido', { autocomplete: 'name', maxlength: 80, placeholder: 'Ej. Ana Rojas' }),
+        equipo.length ? h('details', { class: 'cn-yaestoy' }, h('summary', {}, 'Ya me anotaron en el equipo'), h('div', { class: 'cn-list' }, equipo.map((x) => h('button', { type: 'button', class: 'cn-rowbtn', onclick: () => usar(x) }, avatar(x), h('div', {}, h('b', {}, x.name), h('small', {}, enLista(x.roles))))))) : null,
+        h('button', { class: 'cn-btn primary', onclick: deQuien }, 'Continuar')].filter(Boolean));
+    } else if (p === 'roles') {
+      page.replaceChildren(...cabeza('¿En qué sirves?', 'Marca todo lo que haces. El primero es el principal y decide qué videos y partituras ves primero.'), elegirRoles(d.roles, (r) => { d.roles = r; }),
+        h('button', { class: 'cn-btn primary', onclick: () => { if (!d.roles.length) { app.toast('Marca al menos uno'); return; } if (conCuenta) ir(2); else { guardarPerfil(); final(false); } } }, conCuenta ? 'Continuar' : 'Guardar mi perfil'));
+    } else {
+      const btn = h('button', { type: 'submit', class: 'cn-btn primary' }, 'Crear mi cuenta');
+      page.replaceChildren(h('form', { class: 'cn-stack', novalidate: true, onsubmit: (e) => { e.preventDefault(); terminar(btn); } }, ...cabeza('Tu acceso', 'Con esto entras desde cualquier teléfono y el equipo puede escribirte.'),
+        campo('correo', 'Correo', { type: 'email', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', maxlength: 200 }, 'Solo lo ves tú.'),
+        campo('clave', 'Contraseña', { type: ver ? 'text' : 'password', 'data-clave': '', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', autocomplete: 'new-password', maxlength: 72 }, 'Al menos 8. La app no puede mandarte otra por correo.'),
+        toggle('Ver la contraseña', ver, (v) => { ver = v; page.querySelector('[data-clave]').type = v ? 'text' : 'password'; }),
+        campo('numero', 'Tu WhatsApp', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '9 1234 5678' }, 'Solo lo usan las cuentas aceptadas del equipo.'),
+        btn, h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); final(false); } }, 'Guardar mi perfil sin cuenta')));
+    }
+  }
+  pintar();
+  return marco(() => (paso ? ir(paso - 1) : atras(app)()), page);
+}
+
+export function ingresarView(app) {
+  const { store, cuenta } = app;
+  if (!cuenta) return marco(atras(app), h('div', { class: 'cn-empty' }, 'Esta copia no tiene cuentas.'));
+  const d = { correo: '', clave: '' }; let ver = false;
+  const campo = (k, label, attrs) => field(label, h('input', { ...attrs, oninput: (e) => { d[k] = e.target.value; } }));
+  const clave = campo('clave', 'Contraseña', { type: 'password', autocomplete: 'current-password', autocapitalize: 'none', maxlength: 72 });
+  const btn = h('button', { type: 'submit', class: 'cn-btn primary' }, 'Entrar');
+  async function entrar() {
+    if (!d.correo.trim() || !d.clave) { app.toast('Escribe tu correo y tu contraseña'); return; }
+    if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Entrando…';
+    try {
+      await cuenta.entrar(d.correo, d.clave);
+      const m = await cuenta.mia();
+      if (m && !store.person(m.persona)) await app.sync?.now();
+      const p = m && store.person(m.persona);
+      store.setSetting('bienvenida', true); app.piden = null;
+      if (p) { serYo(app, p); app.toast(`Hola, ${p.name.split(' ')[0]}`); app.reemplazar('/'); }
+      else if (store.yo()) app.reemplazar('/yo');
+      else { app.toast('Entraste. Ahora dinos quién eres'); app.reemplazar('/entrar'); }
+    } catch (e) { app.toast(textoDeError(e)); btn.disabled = false; btn.textContent = 'Entrar'; }
+  }
+  return marco(atras(app), h('div', { class: 'cn-page cn-alta cn-hola' }, logo(), h('h2', {}, 'Entrar'), h('p', { class: 'cn-muted' }, 'Con el correo y la contraseña de tu cuenta.'),
+    h('form', { class: 'cn-stack', novalidate: true, onsubmit: (e) => { e.preventDefault(); entrar(); } },
+      campo('correo', 'Correo', { type: 'email', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', maxlength: 200 }), clave,
+      toggle('Ver la contraseña', ver, (v) => { ver = v; clave.querySelector('input').type = v ? 'text' : 'password'; }), btn,
+      h('p', { class: 'cn-muted cn-olvido' }, '¿Olvidaste la contraseña? Pídele al líder que borre tu cuenta y créala de nuevo.'))));
+}
+
+export function perfilView(app) {
+  const { store } = app, yo = store.yo();
+  if (!yo) return crearView(app);
+  const d = { name: yo.name, roles: [...(yo.roles || [])], foto: yo.foto || '' };
+  return marco(atras(app), h('div', { class: 'cn-page cn-alta cn-stack' }, fotoPicker(app, d),
+    field('Nombre y apellido', h('input', { value: d.name, autocomplete: 'name', maxlength: 80, oninput: (e) => { d.name = e.target.value; } })),
+    h('div', {}, h('b', {}, 'En qué sirvo'), elegirRoles(d.roles, (r) => { d.roles = r; })),
+    h('button', { class: 'cn-btn primary', onclick: () => {
+      d.name = d.name.trim(); if (!d.name) { app.toast('Falta tu nombre'); return; }
+      const actual = store.yo(); if (!actual) { app.nav('/yo'); return; }
+      const antes = actual.foto || '';
+      store.savePerson({ ...actual, name: d.name, roles: d.roles, ...(d.foto || antes ? { foto: d.foto } : {}) });
+      app.sync?.schedule(0); app.toast(navigator.onLine === false ? 'Guardado. Se verá cuando vuelva la señal' : 'Guardado. Lo ve todo el equipo'); atras(app)();
+    } }, 'Guardar cambios')), 'Editar perfil');
+}

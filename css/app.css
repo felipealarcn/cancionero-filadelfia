@@ -823,3 +823,36 @@ button.cn-novedad { cursor: pointer; }
 .cn-version pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; color: var(--muted); max-height: 220px; overflow: auto; margin: 0 0 8px; }
 .cn-app .cn-atajo { display: flex; justify-content: center; width: 100%; margin: 8px 0 0; }
 @media (max-height: 500px) { .cn-app .cn-atajo { display: none; } }
+
+/* Perfil, bienvenida y cuenta (28/12) */
+.cn-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.cn-avatar.enorme { width: 112px; height: 112px; font-size: 38px; background: var(--terra); color: #fff; }
+.cn-app .cn-fotobtn { position: relative; flex: none; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.cn-camara { position: absolute; right: 2px; bottom: 2px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); border: 2px solid var(--bg); }
+.cn-fotopick { display: flex; align-items: center; gap: 18px; } .cn-fotopick small { display: block; margin: 2px 0 8px; }
+.cn-app .cn-fotopick .cn-texto { padding-left: 0; }
+.cn-perfil { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 8px 0 18px; }
+.cn-perfil h2 { margin: 8px 0 0; font-size: 26px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; } .cn-perfil p { margin: 0; }
+.cn-sello { font-size: 13px; font-weight: 500; padding: 4px 12px; border-radius: 999px; background: var(--crema); margin-bottom: 6px; }
+.cn-sello[data-ok="1"] { background: var(--terra); color: #fff; }
+.cn-alta { display: flex; flex-direction: column; gap: 14px; max-width: 460px; margin: 0 auto; width: 100%; }
+.cn-alta h2 { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.02em; } .cn-alta p { margin: 0; }
+.cn-avance { display: flex; gap: 6px; } .cn-avance i { flex: 1; height: 4px; border-radius: 2px; background: var(--crema); } .cn-avance i.on { background: var(--terra); }
+.cn-yaestoy summary { cursor: pointer; padding: 10px 0; font-weight: 500; }
+.cn-hola { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; max-width: 420px; margin: 0 auto; }
+.cn-hola h1 { margin: 6px 0 0; font-size: 30px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
+.cn-logo { width: 88px; height: 88px; border-radius: 22px; margin-top: 16px; }
+.cn-hola ul { list-style: none; margin: 14px 0 18px; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 14px; }
+.cn-hola li { display: flex; gap: 14px; align-items: flex-start; } .cn-hola li small { display: block; color: var(--muted, inherit); opacity: .75; }
+.cn-hola > .cn-stack, .cn-hola form { width: 100%; text-align: left; }
+.cn-listo { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding-top: 32px; }
+.cn-listo .cn-btn { align-self: stretch; justify-content: center; }
+.cn-grupo { display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 16px; overflow: hidden; }
+.cn-grupo > b { padding: 12px 16px 4px; }
+.cn-app .cn-opcion { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 10px 16px; background: none; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 9%, transparent); border-radius: 0; color: inherit; text-align: left; font: inherit; }
+.cn-app .cn-grupo .cn-opcion:last-child { border-bottom: 0; }
+.cn-opcion > div { flex: 1; min-width: 0; } .cn-opcion b { display: block; font-weight: 500; } .cn-opcion small { display: block; opacity: .7; overflow-wrap: anywhere; }
+.cn-app .cn-opcion.danger b { color: var(--danger); }
+/* En pantallas angostas, los botones bajan para que se lea el nombre del culto. */
+@media (max-width: 520px) { .cn-abierto { flex-direction: column; align-items: stretch; } .cn-app .cn-abierto .cn-miturno { padding: 0 0 12px 56px; min-height: 0; } .cn-abierto .cn-miturno .cn-row { flex: 1; } .cn-abierto .cn-miturno .cn-btn { flex: 1; } }
+.cn-app .cn-micuenta { align-items: stretch; width: 100%; } .cn-micuenta .cn-grupo { width: 100%; }

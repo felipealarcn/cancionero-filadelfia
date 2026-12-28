@@ -58,6 +58,8 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
     numeros: (servicio) => rpc('numeros_servicio', { p_servicio: servicio }),
     porAceptar: () => rpc('cuentas_por_aceptar'),
     responder: (cuenta, si) => rpc('responder_cuenta', { p_cuenta: cuenta, p_si: si }),
+    equipo: () => rpc('cuentas_equipo'),
+    quitar: (cuenta) => rpc('quitar_cuenta', { p_cuenta: cuenta }),
     async borrar() { await rpc('borrar_cuenta'); guardar(null); },
   };
 }

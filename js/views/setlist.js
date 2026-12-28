@@ -11,7 +11,6 @@ import { uid } from '../chordpro.js';
 import { durTexto } from '../duracion.js';
 import { domingoLibre, localISO, proximaIgual } from '../dates.js';
 import { telWhatsApp } from '../telefono.js';
-import { cuentaSheet } from './cuenta.js';
 import { filaNovedad } from './novedades.js';
 import { anotaciones } from '../memoria.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
@@ -309,7 +308,7 @@ export function setlistView(app, id) {
       roles.length > 1 ? field('En este servicio', h('select', { onchange: (e) => poner({ role: e.target.value }) }, roles.map((r) => h('option', { value: r, selected: r === t().role }, r)))) : null,
       h('div', { class: 'cn-list' },
         h('button', { class: 'cn-rowbtn', onclick: () => wa(p, t()) }, icon('wa'), h('span', {}, 'Convocar por WhatsApp')),
-        app.cuenta && !app.cuenta.sesion() ? h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); cuentaSheet(app); } }, icon('user'), h('div', {}, h('b', {}, 'Entrar a mi cuenta'), h('small', { class: 'cn-wraptext' }, 'Así se abre directo su chat'))) : null,
+        app.cuenta && !app.cuenta.sesion() ? h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); app.nav('/ingresar'); } }, icon('user'), h('div', {}, h('b', {}, 'Entrar a mi cuenta'), h('small', { class: 'cn-wraptext' }, 'Así se abre directo su chat'))) : null,
         h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); app.nav(`/persona/${p.id}`); } }, icon('user'), h('span', {}, 'Ver su ficha y sus turnos')),
         h('button', { class: 'cn-rowbtn danger', onclick: () => {
           const antes = { ...t() }; s.close(); store.quitarTurno(l, p.id); draw();

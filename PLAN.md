@@ -468,3 +468,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 27/12/2026 (versión 8.4)
 - En cultos pasados ya no se ofrece convocar.
+
+## 28/12/2026 (versión 9.0)
+- Rol de líder (solo él acepta y borra cuentas). Migración en supabase/lider-fotos.sql, ya aplicada.
+- Foto de perfil compartida con el equipo (cuadrado JPEG chico dentro de la ficha).
+- Bienvenida, creación de cuenta en 3 pasos, pantalla para entrar y editar perfil.
