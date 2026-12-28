@@ -529,3 +529,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 10.8)
 - Las barras de abajo quedan unos 8 puntos más arriba en el iPhone (pedido de Felipe).
+
+## 28/12/2026 (versión 11.0)
+- Tildes: la app propone correcciones en cada canción y se aceptan o se dejan así; filtro «Tildes» en la portada.
+- Encabezado de la portada un 5% más chico.

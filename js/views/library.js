@@ -1,6 +1,7 @@
 import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
 import { delCulto } from '../partituras.js';
+import { sugerencias } from '../tildes.js';
 import { avatar } from './persona.js';
 import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
 import { formatKey } from '../chords.js';
@@ -33,7 +34,7 @@ export function esperando(app, texto) {
   return h('div', { class: 'cn-view' }, h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-list', style: 'padding-top:32px' }, bajando(texto))));
 }
 
-const SIN = '\0sin-acordes', MIAS = '\0mias';
+const SIN = '\0sin-acordes', MIAS = '\0mias', TIL = '\0tildes';
 let memoria = { q: '', tag: '', sort: 'title' }; // lo que se estaba mirando, para volver a lo mismo
 
 export function libraryView(app) {
@@ -128,19 +129,22 @@ export function libraryView(app) {
     const all = store.songs();
     const today = localISO(), uso = usoDeCanciones(store.setlists(), today);
     const sin = all.filter((s) => !tieneAcordes(s)).length;
+    const conTildes = new Set(all.filter((s) => sugerencias(s).length).map((s) => s.id));
+    if (tag === TIL && !conTildes.size) tag = '';
     if (tag === SIN && !sin) tag = '';
     const yo = store.settings().yo, mias = new Set(yo ? loQueCanta(store.setlists(), yo, '9999-12-31').map((x) => x.songId) : []);
     if (tag === MIAS && !all.some((s) => mias.has(s.id))) tag = '';
-    const pasa = (s) => (!tag ? true : tag === SIN ? !tieneAcordes(s) : tag === MIAS ? mias.has(s.id) : (s.tags || []).some((t) => norm(t) === norm(tag)));
+    const pasa = (s) => (!tag ? true : tag === SIN ? !tieneAcordes(s) : tag === TIL ? conTildes.has(s.id) : tag === MIAS ? mias.has(s.id) : (s.tags || []).some((t) => norm(t) === norm(tag)));
     // «Himno» e «himno» son la misma etiqueta
     const tags = [...new Map(all.flatMap((s) => s.tags || []).map((t) => [norm(t), t])).values()].sort((a, b) => a.localeCompare(b, 'es'));
-    if (tag && tag !== SIN && tag !== MIAS && !tags.some((t) => norm(t) === norm(tag))) tag = '';
+    if (tag && tag !== SIN && tag !== MIAS && tag !== TIL && !tags.some((t) => norm(t) === norm(tag))) tag = '';
     chips.innerHTML = '';
     const hayMias = all.some((s) => mias.has(s.id));
     if (tags.length || sin || hayMias) {
       chips.append(h('button', { class: 'cn-pill' + (tag ? '' : ' on'), onclick: () => { tag = ''; draw(); } }, 'Todas'));
       if (hayMias) chips.append(h('button', { class: 'cn-pill' + (tag === MIAS ? ' on' : ''), onclick: () => { tag = tag === MIAS ? '' : MIAS; draw(); } }, 'Las que canto'));
       if (sin) chips.append(h('button', { class: 'cn-pill' + (tag === SIN ? ' on' : ''), onclick: () => { tag = tag === SIN ? '' : SIN; draw(); } }, `Sin acordes · ${sin}`));
+      if (conTildes.size) chips.append(h('button', { class: 'cn-pill' + (tag === TIL ? ' on' : ''), onclick: () => { tag = tag === TIL ? '' : TIL; draw(); } }, `Tildes · ${conTildes.size}`));
       tags.forEach((t) => chips.append(h('button', { class: 'cn-pill' + (norm(tag) === norm(t) ? ' on' : ''), onclick: () => { tag = norm(tag) === norm(t) ? '' : t; draw(); } }, t)));
     }
     let rows = all.filter((s) => pasa(s) && (!q || calza([s.title, s.artist, ...(s.tags || [])].join(' '), q) || buscarEnLetra(s, q)));

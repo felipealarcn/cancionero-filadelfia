@@ -17,6 +17,8 @@ import { durTexto, leerDur } from '../duracion.js';
 import { videosDe, idYouTube } from '../videos.js';
 import { videosSheet } from './videos.js';
 import { historiaSheet } from './historia.js';
+import { tildesSheet } from './tildes.js';
+import { sugerencias } from '../tildes.js';
 import { corto } from '../roles.js';
 import { localISO } from '../dates.js';
 import { anotaciones, cuando } from '../memoria.js';
@@ -75,7 +77,8 @@ export function songView(app, id, ctx = {}) {
   const capoChip = h('button', { class: 'cn-chip-btn', onclick: () => openKey(), 'aria-label': 'Cejilla' });
   const sigue = h('div', { class: 'cn-sigue' });
   const firma = h('button', { class: 'cn-firma', type: 'button', onclick: () => historiaSheet(app, song) });
-  const scroller = h('div', { class: 'cn-scroll' }, info, chartHost, firma, sigue, h('div', { class: 'cn-endpad' }));
+  const tildes = h('button', { class: 'cn-avisotilde', type: 'button', onclick: () => tildesSheet(app, song, () => draw()) });
+  const scroller = h('div', { class: 'cn-scroll' }, info, tildes, chartHost, firma, sigue, h('div', { class: 'cn-endpad' }));
   const scrollBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Scroll automático', onclick: () => toggleScroll() }, icon('play'));
   const toolsBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Metrónomo y pad', onclick: () => openTools() }, icon('metro'));
   const view = h('div', { class: 'cn-view cn-songview' });
@@ -139,7 +142,7 @@ export function songView(app, id, ctx = {}) {
     if (mia) info.append(h('button', { class: 'cn-notebox cn-minota', 'aria-label': 'Editar mi nota', onclick: () => openNota() }, h('small', {}, 'Mi nota · solo en este teléfono'), h('p', {}, mia)));
     if (app.pad.on) app.pad.start(key);
     posLabel();
-    drawMap(chart); drawFirma(); drawSigue(); acomodar();
+    drawMap(chart); drawFirma(); drawTildes(); drawSigue(); acomodar();
     if (inLive('dirige') && (live.estado?.item !== item.id || live.estado.key !== key)) live.publicar({ item: item.id, key, sec });
   }
 
@@ -181,6 +184,13 @@ export function songView(app, id, ctx = {}) {
   }
 
   /** Al terminar la canción: cuál viene y en qué tono, para prepararse. */
+  /** Al presentar no se muestra: en el culto no se corrige. */
+  function drawTildes() {
+    const s = ctx.setlist ? [] : sugerencias(song), n = s.reduce((a, x) => a + 1, 0);
+    tildes.hidden = !n;
+    if (n) tildes.replaceChildren(h('span', {}, n === 1 ? `¿Falta una tilde? «${s[0].a}»` : `${n} tildes por revisar`), h('b', {}, 'Revisar'));
+  }
+
   /** Quién tocó por última vez la canción: lo ve todo el equipo. */
   function drawFirma() {
     const e = anotaciones(song).filter((x) => store.person(x.p)).pop();

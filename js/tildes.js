@@ -1,0 +1,81 @@
+// Tildes que faltan (o sobran) en las letras. Solo propone lo que casi nunca tiene otra lectura;
+// lo dudoso («mas», «el», «esta», «si») se deja como está. Funciones puras.
+
+const PALABRAS = `ángel ángeles Jesús Belén María Mesías José corazón perdón razón también jamás aquí allí ahí así después detrás además
+día días alegría melodía sabiduría todavía tenía había podría sería estaría están estás estén será serás serán estará estarás estarán estaré seré
+daré iré vendrá vendrás vendrán vendré reinará reinarás cantará cantarán podrá podrán podré tendrá tendrán tendré habrá habré cantaré amaré
+alabaré adoraré seguiré viviré haré diré veré verás verán único única último última árbol lágrimas música paraíso
+altísimo santísimo dulcísima dulcísimo poderosísimo cántico cánticos célica célicas júbilo príncipe espíritu víctima límite
+según ningún algún común través quizás café país oído oídos caído río ríos mío míos mía mías tío envío confío guíame guía rocío vacío`.split(/\s+/);
+
+const sin = (p) => p.normalize('NFD').replace(/[́]/g, '').normalize('NFC');
+// «río», «guía», «envío» sin tilde también pueden ser otra cosa (rio, guia verbo): no se proponen solas.
+const DUDOSAS = new Set(['rio', 'guia', 'envio', 'confio', 'cantara', 'cantaran', 'seria', 'habre']);
+const DIC = new Map(PALABRAS.map((p) => [sin(p).toLowerCase(), p]).filter(([k, v]) => k !== v.toLowerCase() && !DUDOSAS.has(k)));
+const SOBRAN = new Map([['fé', 'fe'], ['dió', 'dio'], ['fué', 'fue'], ['fuí', 'fui'], ['vió', 'vio'], ['á', 'a'], ['dí', 'di']]);
+
+/** «angeles» → «ángeles», respetando las mayúsculas de como estaba escrita. */
+function comoEstaba(de, a) {
+  if (de.length > 1 && de === de.toUpperCase()) return a.toUpperCase();
+  const primera = de[0] === de[0].toUpperCase();
+  return (primera ? a[0].toUpperCase() : a[0].toLowerCase()) + a.slice(1).toLowerCase();
+}
+
+/** La corrección para una palabra dentro de su línea, o ''. */
+function corregida(palabra, antes, despues, resto) {
+  const p = palabra.toLowerCase(), ant = antes.toLowerCase(), sig = despues.toLowerCase();
+  let r = SOBRAN.get(p) || DIC.get(p) || '';
+  if (!r && /^[a-zñ]{3,}(cion|sion)$/.test(p)) r = p.slice(0, -2) + 'ón';
+  if (!r && p === 'cuan' && sig) r = 'cuán';
+  if (!r && p === 'tu' && /^(eres|estás|estas|reinas|reinarás|serás|seras|puedes|sabes|harás)$/.test(sig)) r = 'tú';
+  if (!r && p === 'se' && ant === 'yo') r = 'sé';
+  // «para mí», «en él»: solo cuando ahí termina la frase.
+  if (!r && (p === 'mi' || p === 'el') && /^(a|de|en|por|para|con|sin)$/.test(ant) && /^\s*([.,;:!?)]|$)/.test(resto)) {
+    r = p === 'mi' ? (ant === 'con' ? '' : 'mí') : 'él';
+  }
+  if (!r) return '';
+  r = comoEstaba(palabra, r);
+  return r === palabra ? '' : r;
+}
+
+const LETRAS = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g;
+
+/** Las correcciones de una línea, con la posición de cada una en el texto original (los [acordes] se saltan). */
+function deLinea(linea) {
+  let plano = ''; const pos = [];
+  for (let i = 0; i < linea.length; i++) {
+    if (linea[i] === '[') { const fin = linea.indexOf(']', i); if (fin > i) { i = fin; continue; } }
+    plano += linea[i]; pos.push(i);
+  }
+  const palabras = [...plano.matchAll(LETRAS)];
+  return palabras.map((m, i) => {
+    const a = corregida(m[0], palabras[i - 1]?.[0] || '', palabras[i + 1]?.[0] || '', plano.slice(m.index + m[0].length));
+    return a ? { de: m[0], a, en: [...m[0]].map((_, k) => pos[m.index + k]), linea: plano.trim() } : null;
+  }).filter(Boolean);
+}
+
+export const clave = (x) => `${x.de}>${x.a}`;
+const textos = (song) => [song.title || '', ...(song.sections || []).map((s) => s.text || '')];
+
+/** Lo que se propone en una canción, agrupado: {clave, de, a, veces, linea}. Lo descartado no vuelve. */
+export function sugerencias(song) {
+  const no = new Set(song.tildesNo || []), m = new Map();
+  for (const t of textos(song)) {
+    for (const l of t.split('\n')) {
+      for (const x of deLinea(l)) {
+        const k = clave(x); if (no.has(k)) continue;
+        const y = m.get(k); if (y) y.veces++; else m.set(k, { clave: k, de: x.de, a: x.a, linea: x.linea, veces: 1 });
+      }
+    }
+  }
+  return [...m.values()];
+}
+
+/** El texto con las correcciones aceptadas puestas. Las letras cambian una por una: los acordes no se mueven. */
+export function corregirTexto(texto, aceptadas) {
+  return String(texto || '').split('\n').map((l) => {
+    const c = [...l];
+    for (const x of deLinea(l)) if (aceptadas.has(clave(x))) x.en.forEach((i, k) => { l[i] !== undefined && (c[i] = x.a[k]); });
+    return c.join('');
+  }).join('\n');
+}
