@@ -4,6 +4,7 @@ import { delCulto } from '../partituras.js';
 import { nombreLugar } from '../sonido.js';
 import { mios as miParte, momentos } from '../programa.js';
 import { fechasPorMarcar, puede } from '../disponibilidad.js';
+import { tiraDomingos } from './disponibilidad.js';
 import { sugerencias } from '../tildes.js';
 import { avatar } from './persona.js';
 import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
@@ -118,13 +119,9 @@ export function libraryView(app) {
     const canal = (next.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
     if (canal) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/set/${next.id}/sonido`) }, icon('live', 18),
       h('span', {}, h('b', {}, `Tu canal: ${canal.canal || '?'}`), h('small', {}, [canal.que, nombreLugar(canal.lugar).toLowerCase()].filter(Boolean).join(' · '))), icon('chevR', 18)));
-    // Una vez al mes, a quien no ha marcado ningún domingo que viene.
-    const ficha = store.yo(), mes = t.slice(0, 7);
-    if (ficha?.updatedAt && store.settings().dispVisto !== mes && fechasPorMarcar(t, [], 4).every((f) => !puede(ficha, f))) {
-      nextBox.append(h('div', { class: 'cn-aviso-foto cn-aviso-disp' }, h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/disponibilidad') }, icon('cal', 18),
-        h('span', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', {}, 'Márcalos para armar los equipos')), icon('chevR', 18)),
-        iconBtn('x', 'Ahora no', () => { store.setSetting('dispVisto', mes); drawNext(); drawFoto(); })));
-    }
+    // Mientras le falte marcar algún domingo cercano, los tiene a la vista.
+    const ficha = store.yo();
+    if (ficha && fechasPorMarcar(t, store.setlists(), 4).some((f) => !puede(ficha, f))) nextBox.append(tiraDomingos(app));
     const toca = miParte(next, store.settings().yo);
     if (toca.length) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/set/${next.id}/programa`) }, icon('texto', 18),
       h('span', {}, h('b', {}, `Te toca: ${toca.map((m) => m.que).join(', ')}`), h('small', {}, 'En el programa del culto')), icon('chevR', 18)));

@@ -952,3 +952,14 @@ button.cn-novedad { cursor: pointer; }
 .cn-vistashost { max-width: 980px; margin: 0 auto; } .cn-vistashost .cn-vistas { margin: 10px 0 0; }
 .cn-vistas .cn-pill { display: inline-flex; align-items: center; gap: 6px; }
 .cn-vistas-part { justify-content: center; padding: 0 12px; }
+
+/* Los domingos que vienen, a la vista. */
+.cn-domingos { display: flex; flex-direction: column; gap: 10px; width: 100%; margin: 8px 0 12px; padding: 12px 14px; border: 1px solid var(--line, var(--soft)); border-radius: 18px; background: var(--soft); color: var(--text); text-align: left; }
+.cn-domingos-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cn-domingos-t > span { display: flex; flex-direction: column; } .cn-domingos-t small { color: var(--muted); }
+.cn-domingos-d { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cn-dia { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; border-radius: 14px; border: 1.5px dashed var(--muted); line-height: 1.25; }
+.cn-dia b { font-size: 20px; } .cn-dia small { font-size: 12px; } .cn-dia i { font-style: normal; font-size: 12px; font-weight: 500; }
+.cn-dia.si { border: 1.5px solid var(--terra); background: var(--terra); color: #fff; }
+.cn-dia.no { border: 1.5px solid var(--muted); color: var(--muted); }
+.cn-domingos-host { max-width: 980px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; width: 100%; }

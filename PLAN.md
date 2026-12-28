@@ -637,3 +637,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - Barra de abajo con nombres y un óvalo sólido que se desliza (también arrastrando el dedo). Sin desenfoque.
 - «Partituras» sale de la barra: dentro de cada canción se elige Letra o la partitura.
 - «Calendario» abre directo el calendario del teléfono.
+
+## 28/12/2026 (versión 14.1)
+- iPhone: «Calendario» abre el evento directo (armado en el teléfono), sin el aviso de permitir ni la página en blanco.
+- Los domingos que vienen quedan a la vista en Servicios, y en la portada mientras falte marcarlos.

@@ -9,6 +9,7 @@ import { archivo } from '../freeshow.js';
 import { momentos, orden, quien, mios as miParte, copiarDe, texto as textoPrograma } from '../programa.js';
 import { nombreLugar, texto as textoSonido } from '../sonido.js';
 import { puede, porDisponibilidad } from '../disponibilidad.js';
+import { tiraDomingos } from './disponibilidad.js';
 import { AREAS } from '../cuenta.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
 import { ensayo } from '../calendario.js';
@@ -68,6 +69,7 @@ function dominical(store) {
 export function setlistsView(app) {
   const { store } = app;
   const list = h('div', { class: 'cn-list' });
+  const domingos = h('div', { class: 'cn-domingos-host' });
   let todos = false;
   // Con el tiempo los anteriores son muchos: se buscan por nombre, fecha o por una canción que se cantó.
   const q = h('input', { type: 'search', placeholder: 'Buscar culto, fecha o canción', 'aria-label': 'Buscar en los servicios', oninput: () => draw() });
@@ -75,6 +77,7 @@ export function setlistsView(app) {
   function draw() {
     const t = todayISO(), busca = q.value.trim(), yo = store.settings().yo;
     caja.hidden = store.setlists().filter((l) => l.date < t).length < 6;
+    domingos.replaceChildren(...[tiraDomingos(app)].filter(Boolean));
     const all = store.setlists().filter((l) => !busca || calza([l.name, l.date, fmtDate(l.date), l.place, ...l.items.map((x) => store.song(x.songId)?.title)].join(' '), busca));
     const up = all.filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     const past = all.filter((l) => l.date < t).sort((a, b) => b.date.localeCompare(a.date));
@@ -99,7 +102,7 @@ export function setlistsView(app) {
     store.anotar(l, 'creado', 'creó el servicio');
     app.servicioNuevo = l.id; app.nav(`/set/${l.id}`);
   }
-  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, caja, list));
+  const view = h('div', { class: 'cn-view' }, brandHeader('Servicios', 'Listas de canciones y equipo', iconBtn('plus', 'Nuevo servicio', create)), h('div', { class: 'cn-scroll' }, domingos, caja, list));
   draw(); app.onCleanup(store.on(draw)); alTerminarBajada(app, draw);
   return view;
 }
@@ -475,8 +478,8 @@ export function teamView(app) {
     };
     page.replaceChildren(...[piden.length ? h('div', { class: 'cn-miturno' }, h('span', {}, piden.length === 1 ? `${piden[0].nombre} pide entrar` : `${piden.length} personas piden entrar`), h('button', { class: 'cn-btn sm', onclick: () => app.nav('/yo') }, 'Ver')) : null,
       roles.length > 1 ? h('div', { class: 'cn-chips cn-filtro' }, ['', ...roles].map((r) => h('button', { class: 'cn-pill' + (r === rol ? ' on' : ''), 'aria-pressed': String(r === rol), onclick: () => { rol = r; draw(); } }, r || 'Todos'))) : null,
-      h('div', { class: 'cn-list' }, todos.filter((p) => !rol || (p.roles || []).includes(rol)).map(fila)),
       h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal', 18), 'Quién puede cada domingo'),
+      h('div', { class: 'cn-list' }, todos.filter((p) => !rol || (p.roles || []).includes(rol)).map(fila)),
       h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/resumen') }, 'Ver el resumen del ministerio'),
       app.sync && app.cuenta ? h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => { const url = `${direccion()}#/crear`; compartir(app, { text: `Esta es la app del Ministerio de Alabanza. Ábrela y crea tu cuenta: ${url}` }, 'Invitación copiada: pégala en el chat del equipo'); } }, icon('link', 18), 'Invitar al equipo') : null].filter(Boolean));
   }

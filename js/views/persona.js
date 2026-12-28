@@ -14,8 +14,7 @@ import { cuentaBox } from './cuenta.js';
 import { crearView } from './perfil.js';
 import { fotoValida } from '../foto.js';
 import { localISO } from '../dates.js';
-import { icsDeServicio, enlaceCalendario, enlaceGoogle } from '../calendario.js';
-import { NUBE } from '../nube.js';
+import { icsDeServicio, enlaceGoogle } from '../calendario.js';
 import { download, esIOS } from '../ui.js';
 import { direccion } from '../mudanza.js';
 import { brandHeader, fechaGrande, esperando } from './library.js';
@@ -46,9 +45,11 @@ export function alCalendario(app, l) {
   const yo = app.store.yo(), t = yo && app.store.turno(l, yo.id);
   const datos = { rol: t?.role, partes: miParte(l, yo?.id).map((m) => m.que), canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' };
   const abrir = (href) => { const a = h('a', { href, target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); };
-  // En el iPhone, abrir el evento desde internet muestra «Agregar al calendario»; un archivo solo ofrece compartirlo.
-  if (app.sync && esIOS()) { app.sync.schedule(0); abrir(enlaceCalendario(NUBE.url, l.id, yo?.id)); }
-  else if (/Android/i.test(navigator.userAgent)) abrir(enlaceGoogle(l, datos));
+  // En el iPhone, el evento armado aquí mismo se abre directo con «Agregar al calendario», sin avisos (probado con la app instalada).
+  if (esIOS()) {
+    const url = URL.createObjectURL(new Blob([icsDeServicio(l, datos)], { type: 'text/calendar' }));
+    const a = h('a', { href: url, download: 'culto.ics' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } else if (/Android/i.test(navigator.userAgent)) abrir(enlaceGoogle(l, datos));
   else download(`${(l.name || 'servicio').replace(/[^\p{L}\p{N}]+/gu, '-')}-${l.date}.ics`, icsDeServicio(l, datos), 'text/calendar');
 }
 

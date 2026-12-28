@@ -9,7 +9,7 @@ const PASOS = [
   ['Partituras', 'Se suben desde la canción (botón ••• → «Agregar partitura»). Al abrirla puedes elegir entre la letra y la partitura. Si tocas ese instrumento, también te aparecen en la portada antes del culto.'],
   ['Confirma tu turno', 'En la portada o en «Yo»: «Sí, voy» o «No puedo». Para avisar con tiempo, abre ese servicio y toca «No puedo», aunque todavía no te hayan convocado.'],
   ['Ensaya', 'Abre el servicio y toca «Para ensayar»: están los videos de tu parte. Al terminar marca «Ya ensayé».'],
-  ['Qué domingos puedes', 'En «Yo», «¿Qué domingos puedes?»: marca «Puedo» o «No puedo», o «Puedo todo el mes». Al armar el equipo aparecen primero quienes pueden.'],
+  ['Qué domingos puedes', 'En «Servicios», arriba, «¿Qué domingos puedes?»: marca «Puedo» o «No puedo», o «Puedo todo el mes». Al armar el equipo aparecen primero quienes pueden.'],
   ['Avisos al teléfono', 'En «Yo», «Activar avisos». En el iPhone, primero pon la app en la pantalla de inicio. Llegan solo cosas del programa: un servicio nuevo, tu canal de sonido y lo que te toca en el culto. Los manda un líder.'],
   ['Pendientes de los líderes', 'En «Yo», cada líder ve lo que falta antes del próximo culto: multimedia, el sonido y el programa; músicos, acordes y partituras; voces, las guías. El líder del ministerio ve todo.'],
   ['¿Cómo paso un culto a mi calendario?', 'En el servicio, toca «Calendario»: se abre el evento en el calendario de tu teléfono y lo agregas.'],

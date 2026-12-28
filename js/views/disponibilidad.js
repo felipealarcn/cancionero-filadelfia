@@ -42,3 +42,17 @@ export function disponibilidadView(app) {
   draw(); app.onCleanup(store.on(draw));
   return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => history.length > 1 ? history.back() : app.nav('/yo')), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, '¿Qué domingos puedes?'))), h('div', { class: 'cn-scroll' }, page));
 }
+
+/** Los próximos domingos con lo que marqué, a la vista: en la portada y en Servicios. */
+export function tiraDomingos(app) {
+  const yo = app.store.yo(); if (!yo) return null;
+  const dias = fechasPorMarcar(localISO(), app.store.setlists(), 4); if (!dias.length) return null;
+  const faltan = dias.filter((f) => !puede(yo, f)).length;
+  const dia = (f) => {
+    const v = puede(yo, f), d = new Date(`${f}T12:00:00`);
+    return h('span', { class: 'cn-dia' + (v ? ` ${v}` : '') }, h('b', {}, String(d.getDate())), h('small', {}, d.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '')), h('i', {}, v === 'si' ? 'Puedo' : v === 'no' ? 'No' : '?'));
+  };
+  return h('button', { class: 'cn-domingos', onclick: () => app.nav('/disponibilidad') },
+    h('span', { class: 'cn-domingos-t' }, h('span', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', {}, faltan ? `Te falta marcar ${faltan}` : 'Todo marcado. Toca para cambiar')), icon('chevR', 18)),
+    h('span', { class: 'cn-domingos-d' }, dias.map(dia)));
+}
