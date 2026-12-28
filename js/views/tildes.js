@@ -22,6 +22,8 @@ export function tildesSheet(app, song, alCambiar = () => {}) {
   const lista = h('div', { class: 'cn-stack' });
   let hoja = null;
   const ahora = () => store.song(song.id) || song; // lo que hayan cambiado otros mientras la hoja está abierta se respeta
+  // Si alguien la borró mientras tanto, no se revive.
+  const sigue = () => { if (store.song(song.id)) return true; app.toast('Esa canción ya no está'); hoja?.close(); return false; };
   function pintar() {
     const s = sugerencias(ahora());
     if (!s.length) { hoja?.close(); return; }
@@ -30,9 +32,9 @@ export function tildesSheet(app, song, alCambiar = () => {}) {
       ...s.map((x) => h('div', { class: 'cn-tilde' },
         h('div', {}, h('b', {}, h('s', {}, x.de), ' → ', x.a), h('small', {}, `«${x.linea}»${x.veces > 1 ? ` · ${x.veces} veces` : ''}`)),
         h('div', { class: 'cn-row' },
-          h('button', { class: 'cn-btn sm', onclick: () => { const c = ahora(); c.tildesNo = [...new Set([...(c.tildesNo || []), x.clave])]; store.saveSong(c); pintar(); alCambiar(); } }, 'Dejar así'),
-          h('button', { class: 'cn-btn sm primary', onclick: () => { corregir(app, ahora(), [x]); pintar(); alCambiar(); } }, 'Corregir')))),
-      s.length > 1 ? h('button', { class: 'cn-btn primary', onclick: () => { corregir(app, ahora(), s); app.toast('Tildes corregidas'); pintar(); alCambiar(); } }, `Corregir las ${s.length}`) : null);
+          h('button', { class: 'cn-btn sm', onclick: () => { if (!sigue()) return; const c = ahora(); c.tildesNo = [...new Set([...(c.tildesNo || []), x.clave])]; store.saveSong(c); pintar(); alCambiar(); } }, 'Dejar así'),
+          h('button', { class: 'cn-btn sm primary', onclick: () => { if (!sigue()) return; corregir(app, ahora(), [x]); pintar(); alCambiar(); } }, 'Corregir')))),
+      s.length > 1 ? h('button', { class: 'cn-btn primary', onclick: () => { if (!sigue()) return; corregir(app, ahora(), s); app.toast('Tildes corregidas'); pintar(); alCambiar(); } }, `Corregir las ${s.length}`) : null);
   }
   pintar();
   hoja = sheet(app.root, { title: 'Tildes', content: lista });

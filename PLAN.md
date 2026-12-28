@@ -585,3 +585,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 12.6)
 - Tildes: «en el» o «en mi» al final de un renglón cortado ya no se proponen como «él» o «mí».
 - `supabase/restaurar-respaldo.sql`: cómo recuperar algo del respaldo semanal.
+
+## 28/12/2026 (versión 12.7)
+- Sin errores si alguien borra un servicio o una canción mientras está abierta su ficha de sonido o de tildes (y la canción borrada no revive).

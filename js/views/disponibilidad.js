@@ -9,17 +9,17 @@ export function disponibilidadView(app) {
   let modo = 'yo';
   const fechas = () => fechasPorMarcar(localISO(), store.setlists(), 13); // unos tres meses
   const nombreMes = (k) => { const t = new Date(`${k}-15T12:00:00`).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
-  const guardar = (disp) => { const p = store.yo(); p.disp = disp; store.savePerson(p); app.sync?.schedule(0); draw(); };
+  const guardar = (disp) => { const p = store.yo(); if (!p) return; p.disp = disp; store.savePerson(p); app.sync?.schedule(0); draw(); };
   const titulo = (f) => { const l = store.setlists().find((x) => x.date === f); return h('div', {}, h('b', {}, fmtDate(f)), l ? h('small', {}, l.name || 'Servicio') : null); };
   const nombres = (l) => l.map((p) => p.name.split(' ')[0]).join(', ');
   function mias() {
     const yo = store.yo();
     if (!yo) return [h('p', { class: 'cn-muted' }, 'Primero dinos quién eres.'), h('button', { class: 'cn-btn primary', onclick: () => app.nav('/entrar') }, 'Entrar')];
-    const boton = (f, v, t) => h('button', { class: 'cn-pill' + (puede(yo, f) === v ? ' on' : ''), 'aria-pressed': String(puede(yo, f) === v), onclick: () => guardar(marcar(store.yo().disp, f, v, localISO())) }, t);
+    const boton = (f, v, t) => h('button', { class: 'cn-pill' + (puede(yo, f) === v ? ' on' : ''), 'aria-pressed': String(puede(yo, f) === v), onclick: () => guardar(marcar(store.yo()?.disp, f, v, localISO())) }, t);
     return [h('p', { class: 'cn-muted' }, 'Marca los días que vienen. El líder arma los equipos con esto.'),
       ...porMes(fechas()).flatMap(([mes, dias]) => [
         h('div', { class: 'cn-row between' }, h('h3', { class: 'cn-h3' }, nombreMes(mes)),
-          dias.some((f) => !puede(yo, f)) ? h('button', { class: 'cn-btn sm', onclick: () => guardar(marcarLibres(store.yo().disp, dias, localISO())) }, 'Puedo todo el mes') : null),
+          dias.some((f) => !puede(yo, f)) ? h('button', { class: 'cn-btn sm', onclick: () => guardar(marcarLibres(store.yo()?.disp, dias, localISO())) }, 'Puedo todo el mes') : null),
         h('div', { class: 'cn-list' }, dias.map((f) => h('div', { class: 'cn-disp' }, titulo(f), h('div', { class: 'cn-row' }, boton(f, 'si', 'Puedo'), boton(f, 'no', 'No puedo')))))])];
   }
   function equipo() {

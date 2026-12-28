@@ -16,17 +16,19 @@ export function sonidoView(app, id) {
   const quien = (x) => (store.person(x.pid) ? corto(store.person(x.pid), store.people()) : x.nombre || '');
   function guardar(lista, que = 'cambió la distribución del sonido') {
     if (app.sync && !store.settings().yo) { app.toast('Antes dinos quién eres: así queda quién hizo cada cambio'); app.nav('/entrar'); return false; }
-    const s = l(); s.sonido = lista; s.sonidoAt = Math.max(Date.now(), (s.sonidoAt || 0) + 1);
+    const s = l(); if (!s) { app.toast('Ese servicio ya no está'); return true; }
+    s.sonido = lista; s.sonidoAt = Math.max(Date.now(), (s.sonidoAt || 0) + 1);
     store.anotar(s, 'sonido', que); store.saveSetlist(s); app.sync?.schedule(0); draw(); return true;
   }
   function editar(x) {
-    const nuevo = !x, d = { ...(x || { id: uid(), pid: '', nombre: '', que: CONEXIONES[0], detalle: '', canal: String(porCanal(l().sonido).filter((y) => /^\d+$/.test(y.canal)).reduce((m, y) => Math.max(m, +y.canal), 0) + 1), lugar: 'dc' }) };
+    if (!l()) { app.toast('Ese servicio ya no está'); return; }
+    const nuevo = !x, d = { ...(x || { id: uid(), pid: '', nombre: '', que: CONEXIONES[0], detalle: '', canal: String(porCanal(l().sonido || []).filter((y) => /^\d+$/.test(y.canal)).reduce((m, y) => Math.max(m, +y.canal), 0) + 1), lugar: 'dc' }) };
     const otro = h('input', { value: d.nombre || '', placeholder: 'Ej. Pista, predicador, batería', oninput: (e) => { d.nombre = e.target.value; } });
     const campoOtro = field('Nombre', otro); campoOtro.hidden = !!d.pid;
     const s = sheet(app.root, { title: nuevo ? 'Agregar conexión' : `Canal ${d.canal || '?'}`, content: h('form', { class: 'cn-stack', novalidate: true, onsubmit: (e) => {
       e.preventDefault();
       if (!d.pid && !d.nombre.trim()) { app.toast('Falta quién o qué va en este canal'); return; }
-      const lista = l().sonido || [];
+      const lista = l()?.sonido || [];
       if (guardar(nuevo ? [...lista, d] : lista.map((y) => (y.id === d.id ? d : y)))) s.close();
     } },
       field('Quién', h('select', { onchange: (e) => { d.pid = e.target.value; campoOtro.hidden = !!d.pid; } }, h('option', { value: '' }, 'Otra cosa (escribir)'), porNombre(store.people()).map((p) => h('option', { value: p.id, selected: d.pid === p.id }, p.name)))),
@@ -36,10 +38,11 @@ export function sonidoView(app, id) {
       field('Detalle', h('input', { value: d.detalle || '', placeholder: 'Ej. Guitarra, soprano, micrófono azul', maxlength: 60, oninput: (e) => { d.detalle = e.target.value; } })),
       field('Dónde se pone', h('select', { onchange: (e) => { d.lugar = e.target.value; } }, LUGARES.map(([v, t]) => h('option', { value: v, selected: d.lugar === v }, t)))),
       h('button', { type: 'submit', class: 'cn-btn primary' }, 'Guardar'),
-      nuevo ? null : h('button', { type: 'button', class: 'cn-btn danger', onclick: () => { if (guardar(l().sonido.filter((y) => y.id !== d.id))) s.close(); } }, 'Quitar')) });
+      nuevo ? null : h('button', { type: 'button', class: 'cn-btn danger', onclick: () => { if (guardar((l()?.sonido || []).filter((y) => y.id !== d.id))) s.close(); } }, 'Quitar')) });
   }
   function draw() {
-    const s = l(); if (!s) return;
+    const s = l();
+    if (!s) { page.replaceChildren(h('div', { class: 'cn-empty' }, 'Este servicio ya no está.', h('button', { class: 'cn-btn', onclick: () => app.nav('/sets') }, 'Volver'))); return; }
     const lista = s.sonido || [], previo = anterior(store.setlists(), s), rep = repetidos(lista), yo = store.settings().yo;
     const mios = porCanal(lista).filter((x) => x.pid && x.pid === yo);
     const vacio = !lista.length, faltan = noVan(s, (p) => store.person(p)).map((pid) => store.person(pid) && corto(store.person(pid), store.people())).filter(Boolean);
