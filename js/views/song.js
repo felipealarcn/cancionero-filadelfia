@@ -18,6 +18,9 @@ import { videosDe, idYouTube } from '../videos.js';
 import { videosSheet } from './videos.js';
 import { historiaSheet } from './historia.js';
 import { corto } from '../roles.js';
+import { anotaciones, cuando } from '../memoria.js';
+import { nombreDe, frase } from './novedades.js';
+import { avatar } from './persona.js';
 import { afinadorSheet } from './afinador.js';
 
 /** ctx: {setlist, index} cuando se abre desde un servicio (modo presentar). */
@@ -43,10 +46,11 @@ export function songView(app, id, ctx = {}) {
     const desde = Date.now() < antesHasta ? antes : deTodos();
     key = k;
     if (!follows()) {
+      const sabia = knowsKey(song);
       antes = desde; antesHasta = Date.now() + 7000;
       guardarTono();
       const sinSenal = navigator.onLine === false;
-      app.toast(sinSenal ? `Tono ${formatKey(k, notation())}: le llega a todos al volver la señal` : `Tono ${formatKey(k, notation())} para todos`, { texto: 'Deshacer', fn: () => { antesHasta = 0; key = desde; guardarTono(); draw(); } });
+      app.toast(sinSenal ? `Tono ${formatKey(k, notation())}: le llega a todos al volver la señal` : `Tono ${formatKey(k, notation())} para todos`, { texto: 'Deshacer', fn: () => { antesHasta = 0; key = desde; guardarTono(); if (!sabia && !item && !prox()) { delete song.keyOk; store.saveSong(song); } draw(); } });
     }
     draw();
   };
@@ -67,7 +71,8 @@ export function songView(app, id, ctx = {}) {
   const keyChip = h('button', { class: 'cn-chip-btn', onclick: () => openKey(), 'aria-label': 'Elegir tono' });
   const capoChip = h('button', { class: 'cn-chip-btn', onclick: () => openKey(), 'aria-label': 'Cejilla' });
   const sigue = h('div', { class: 'cn-sigue' });
-  const scroller = h('div', { class: 'cn-scroll' }, info, chartHost, sigue, h('div', { class: 'cn-endpad' }));
+  const firma = h('button', { class: 'cn-firma', type: 'button', onclick: () => historiaSheet(app, song) });
+  const scroller = h('div', { class: 'cn-scroll' }, info, chartHost, firma, sigue, h('div', { class: 'cn-endpad' }));
   const scrollBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Scroll automático', onclick: () => toggleScroll() }, icon('play'));
   const toolsBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Metrónomo y pad', onclick: () => openTools() }, icon('metro'));
   const view = h('div', { class: 'cn-view cn-songview' });
@@ -131,7 +136,7 @@ export function songView(app, id, ctx = {}) {
     if (mia) info.append(h('button', { class: 'cn-notebox cn-minota', 'aria-label': 'Editar mi nota', onclick: () => openNota() }, h('small', {}, 'Mi nota · solo en este teléfono'), h('p', {}, mia)));
     if (app.pad.on) app.pad.start(key);
     posLabel();
-    drawMap(chart); drawSigue(); acomodar();
+    drawMap(chart); drawFirma(); drawSigue(); acomodar();
     if (inLive('dirige') && (live.estado?.item !== item.id || live.estado.key !== key)) live.publicar({ item: item.id, key, sec });
   }
 
@@ -173,6 +178,13 @@ export function songView(app, id, ctx = {}) {
   }
 
   /** Al terminar la canción: cuál viene y en qué tono, para prepararse. */
+  /** Quién tocó por última vez la canción: lo ve todo el equipo. */
+  function drawFirma() {
+    const e = anotaciones(song).filter((x) => store.person(x.p)).pop();
+    firma.hidden = !e;
+    if (e) firma.replaceChildren(avatar(store.person(e.p), 'mini'), h('span', {}, `${nombreDe(store, e.p)} ${frase(store, { ...e, tipo: 'song' })[1]} · ${cuando(e.a)}`));
+  }
+
   function drawSigue() {
     sigue.innerHTML = '';
     const it = ctx.setlist?.items[vecina(1)], s = it && store.song(it.songId);
@@ -219,6 +231,13 @@ export function songView(app, id, ctx = {}) {
   scroller.addEventListener('touchstart', () => { if (scrolling) toggleScroll(false); }, { passive: true });
 
   // ---- Hojas
+  /** «Lo puso Ana · ayer»: el último cambio de tono del servicio o de la canción. */
+  function quienPuso() {
+    const p = prox(), it = item || p?.item, l = item ? ctx.setlist : p?.l;
+    const e = anotaciones(it ? l : song).filter((x) => x.k === (it ? `tono:${it.id}` : 'tono') && store.person(x.p)).pop();
+    return e ? `Último cambio de tono: ${nombreDe(store, e.p)}, ${cuando(e.a)}.` : '';
+  }
+
   function openKey() {
     const minor = keyInfo(song.key)?.minor;
     const list = minor ? KEYS_MINOR : KEYS_MAJOR;
@@ -237,6 +256,7 @@ export function songView(app, id, ctx = {}) {
         h('p', { class: 'cn-muted' }, `${knowsKey(song) ? `Original en ${formatKey(song.key, s.notation)}. ` : ''}Tocas en ${formatKey(key, s.notation)}${capo ? ` con cejilla ${capo} (formas en ${formatKey(shapes, s.notation)})` : ''}.`),
         grid, capoRow,
         h('div', {}, h('b', {}, `Escala de ${formatKey(key, s.notation)}`), h('p', { class: 'cn-muted' }, scaleNotes(key, s.notation).join(' · ')), scale),
+        quienPuso() ? h('p', { class: 'cn-muted' }, quienPuso()) : null,
         h('p', { class: 'cn-muted' }, follows() ? 'Estás siguiendo a quien dirige: este cambio es solo para ti.' : 'El tono se guarda para todo el equipo. La cejilla es solo tuya.'));
     };
     render();
@@ -262,7 +282,7 @@ export function songView(app, id, ctx = {}) {
   }
 
   function openVersions() {
-    const s = sheet(root, { title: 'Versiones', content: h('div', { class: 'cn-list' }, song.arrangements.map((a) => h('button', { class: 'cn-rowbtn' + (a.id === arr.id ? ' on' : ''), onclick: () => { arr = a; if (!item) capo = a.capo || 0; setKey(a.key || song.key); s.close(); } },
+    const s = sheet(root, { title: 'Versiones', content: h('div', { class: 'cn-list' }, song.arrangements.map((a) => h('button', { class: 'cn-rowbtn' + (a.id === arr.id ? ' on' : ''), onclick: () => { arr = a; if (!item) capo = a.capo || 0; key = compartido = deTodos(); draw(); s.close(); } },
       h('div', {}, h('b', {}, a.name), h('small', {}, [formatKey(a.key || song.key, notation()), a.lead].filter(Boolean).join(' · '))), a.id === arr.id ? icon('check') : null))) });
   }
 

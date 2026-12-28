@@ -860,3 +860,5 @@ button.cn-novedad { cursor: pointer; }
 .cn-caras { display: flex; margin-top: 8px; } .cn-caras .cn-avatar { width: 30px; height: 30px; font-size: 11px; border: 2px solid var(--terra); margin-right: -8px; }
 .cn-app .cn-compartido { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto; background: none; border: 0; padding: 6px 10px; font: inherit; font-size: 13px; color: inherit; opacity: .75; cursor: pointer; }
 .cn-compartido i { width: 8px; height: 8px; border-radius: 50%; background: #2f9e6a; } .cn-compartido[data-estado="espera"] i { background: #d99a1f; } .cn-compartido[data-estado="mal"] i { background: var(--danger); }
+.cn-app .cn-firma { display: flex; align-items: center; gap: 10px; margin: 18px 20px 0; padding: 8px 0; background: none; border: 0; font: inherit; font-size: 13px; color: inherit; opacity: .7; text-align: left; cursor: pointer; }
+.cn-app .cn-firma[hidden] { display: none; }

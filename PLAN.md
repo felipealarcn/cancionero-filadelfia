@@ -486,3 +486,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 9.4)
 - Una sola forma de anotarse (la nueva). Ayuda al día. Aviso para poner foto, caras de quienes van, estado «compartido con el equipo» en «Yo».
+
+## 28/12/2026 (versión 9.5)
+- Elegir otra versión de una canción ya no cambia el tono del equipo.
+- Se ve quién hizo el último cambio de la canción y del tono.
