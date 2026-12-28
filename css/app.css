@@ -881,3 +881,4 @@ button.cn-novedad { cursor: pointer; }
 .cn-disp > div:first-child, .cn-cargo > div:first-child { display: flex; flex-direction: column; min-width: 0; }
 .cn-disp small { color: var(--muted); } .cn-disp.col { flex-direction: column; align-items: flex-start; gap: 4px; }
 .cn-app .cn-cargo select { width: auto; }
+.cn-perfil h2, .cn-ficha h2 { max-width: 100%; overflow-wrap: anywhere; }
