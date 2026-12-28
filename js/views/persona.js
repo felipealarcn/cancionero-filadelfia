@@ -1,4 +1,5 @@
 // Quién usa este teléfono, las fichas del equipo y los turnos de cada uno. Para esto no hace falta cuenta; la cuenta es para los números (ver cuenta.js).
+import { filaAvisos } from './avisos.js';
 import { AREAS, cargoDe } from '../cuenta.js';
 import { sugerencias } from '../tildes.js';
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
@@ -160,6 +161,7 @@ export function personaView(app, id) {
       conTildes ? fila(conTildes === 1 ? '1 canción con tildes por revisar' : `${conTildes} canciones con tildes por revisar`, 'En Canciones, toca «Tildes»') : null)] : []));
   };
   sellar(null); if (app.cuenta?.sesion()) sello.textContent = 'Cuenta';
+  let avisosUI = null;
   let todos = false, cuentaUI = null; // una sola: redibujarla borraría lo que se está escribiendo
   function draw() {
     const p = quien(); if (!p) { app.recargar(); return; }
@@ -176,6 +178,7 @@ export function personaView(app, id) {
         : h('div', { class: 'cn-ficha' }, avatar(p, 'grande'), h('div', { class: 'cn-songinfo' }, h('h2', {}, p.name), h('p', { class: 'cn-muted' }, enLista(p.roles) || 'Sin rol todavía'))),
       !p.updatedAt ? h('div', { class: 'cn-miturno' }, h('span', {}, 'Solo está en este teléfono'), h('button', { class: 'cn-btn sm', onclick: () => { store.savePerson(p); app.toast('Ahora está en todos los teléfonos'); } }, 'Compartir')) : null,
       soyYo ? pendientes : null,
+      soyYo && app.sync ? (avisosUI ||= filaAvisos(app)) : null,
       soyYo ? h('button', { class: 'cn-rowbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal'), h('div', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', { class: 'cn-wraptext' }, 'Márcalos para que armen los equipos contigo')), icon('chevR', 18)) : null,
       h('h3', { class: 'cn-h3' }, 'Lo que viene'),
       vienen.length ? h('div', { class: 'cn-list' }, vienen.map(soyYo ? mio : fila)) : h('p', { class: 'cn-muted' }, soyYo ? 'No tienes turnos por ahora.' : 'Sin turnos por ahora.'),

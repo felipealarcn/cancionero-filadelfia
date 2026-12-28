@@ -69,7 +69,7 @@ export function cuentaBox(app, alSaber = () => {}) {
   const texto = (t) => h('p', { class: 'cn-muted' }, t);
   const fila = (ic, label, valor, fn, cls = '') => h(fn ? 'button' : 'div', { class: 'cn-opcion ' + cls, ...(fn ? { onclick: fn, type: 'button' } : {}) }, icon(ic, 20), h('div', {}, h('b', {}, label), valor ? h('small', {}, valor) : null), fn ? icon('chevR', 18) : null);
   function pintar(m, piden = []) {
-    alSaber(m);
+    alSaber(m); app.cargo = null;
     const responder = (x, si) => async (e) => {
       if (si && !(await app.confirm({ title: `Aceptar a ${x.nombre}`, text: `Pregúntale antes si creó la cuenta: cualquiera puede decir que es ${x.nombre}. Al aceptarla podrá escribirles a quienes sirven en cada servicio.`, ok: 'Aceptar' }))) return;
       esperar(app, e.target, '…', async () => { const ok = await cuenta.responder(x.cuenta, si); app.piden = null; app.toast(ok ? (si ? 'Cuenta aceptada' : 'Solicitud quitada') : 'No se pudo: esa persona ya tiene cuenta, o ya la respondieron'); traer(); });

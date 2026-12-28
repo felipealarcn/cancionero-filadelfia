@@ -533,3 +533,14 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 11.0)
 - Tildes: la app propone correcciones en cada canción y se aceptan o se dejan así; filtro «Tildes» en la portada.
 - Encabezado de la portada un 5% más chico.
+
+## 28/12/2026 (versión 11.5)
+- Líderes por área (multimedia, músicos, voces): los nombra solo el líder del ministerio; aceptan cuentas y mandan avisos.
+- «¿Qué domingos puedes?»: disponibilidad del mes, sin motivos; al armar el equipo van primero quienes pueden.
+- «Púlpito y sonido» en cada servicio: lugar y canal de la mesa de cada uno.
+- Guías de voz por canción y parte (grabar o subir; depósito «audios»).
+- Archivo de FreeShow con las canciones del servicio (2 líneas, asterisco al final).
+- Avisos al teléfono (solo servicio abierto y sonido; función «avisar»). El texto lo arma el servidor.
+- Respaldo semanal dentro de la base (lunes, 12 copias, tabla cancionero_respaldos). Falta una copia fuera de Supabase.
+- Pendientes del líder en «Yo»: canciones sin acordes y con tildes por revisar.
+- Sin probar en un teléfono real: llegada de un aviso, grabación en iPhone y abrir el archivo en FreeShow.

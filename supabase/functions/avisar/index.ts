@@ -1,0 +1,84 @@
+// Avisos al teléfono (Web Push). Solo dos: se abrió un servicio, o está la distribución del sonido.
+// Los manda un líder; el texto lo arma esta función con lo que hay en la base: nadie puede escribir un mensaje propio.
+import webpush from 'npm:web-push@3.6.7';
+
+const LLAVE = 'sb_publishable_OPh9pTO63yURfJ7Qt66wFA_aE8WBn6w'; // la misma llave pública de la app
+const SITIOS = ['https://iglesia-filadelfia.github.io', 'https://felipealarcn.github.io'];
+const base = Deno.env.get('SUPABASE_URL')!, clave = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!).default;
+const rest = async (ruta: string, init: RequestInit = {}) => {
+  const r = await fetch(`${base}/rest/v1/${ruta}`, { ...init, headers: { apikey: clave, 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
+  if (!r.ok) throw new Error(`base ${r.status}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+};
+
+async function llaves() {
+  let [k] = await rest('cancionero_push_llaves?select=publica,privada');
+  if (!k) {
+    const n = webpush.generateVAPIDKeys();
+    await rest('cancionero_push_llaves?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ id: 1, publica: n.publicKey, privada: { k: n.privateKey } }) });
+    [k] = await rest('cancionero_push_llaves?select=publica,privada');
+  }
+  return k;
+}
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const fecha = (s: string) => { const d = new Date(`${s}T12:00:00Z`); return Number.isNaN(+d) ? '' : `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`; };
+const LUGAR: Record<string, string> = { ai: 'atrás izquierda', ac: 'atrás al centro', ad: 'atrás derecha', di: 'adelante izquierda', dc: 'adelante al centro', dd: 'adelante derecha' };
+
+Deno.serve(async (req: Request) => {
+  const origen = req.headers.get('origin') ?? '';
+  const cors = { 'Access-Control-Allow-Origin': SITIOS.includes(origen) ? origen : SITIOS[0], 'Access-Control-Allow-Headers': 'apikey, content-type, authorization', 'Access-Control-Allow-Methods': 'GET, POST', Vary: 'Origin' };
+  const di = (status: number, cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+  if (req.headers.get('apikey') !== LLAVE) return di(401, { codigo: 'no' });
+  try {
+    if (req.method === 'GET') return di(200, { publica: (await llaves()).publica });
+    if (req.method !== 'POST') return di(405, { codigo: 'no' });
+
+    // Quién lo pide: tiene que ser un líder con su sesión.
+    const u = await fetch(`${base}/auth/v1/user`, { headers: { apikey: clave, Authorization: req.headers.get('authorization') ?? '' } });
+    if (!u.ok) return di(401, { codigo: 'sesion' });
+    const { id: usuario } = await u.json();
+    const [c] = await rest(`cancionero_cuentas?select=aprobada,lider,area&usuario=eq.${encodeURIComponent(usuario)}`);
+    if (!c?.aprobada || !(c.lider || c.area)) return di(403, { codigo: 'no' });
+
+    const d = await req.json();
+    const tipo = d?.tipo === 'sonido' ? 'sonido' : d?.tipo === 'servicio' ? 'servicio' : '';
+    const id = String(d?.servicio ?? '');
+    if (!tipo || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return di(400, { codigo: 'datos' });
+    const [fila] = await rest(`cancionero_items?select=data&tipo=eq.setlist&id=eq.${id}&deleted=eq.false`);
+    if (!fila) return di(404, { codigo: 'falta' });
+    const l = fila.data, nombre = String(l.name || 'Servicio').slice(0, 60);
+
+    // Un mismo aviso, a lo más cada 10 minutos.
+    const [previo] = await rest(`cancionero_avisos?select=enviado&servicio=eq.${id}&tipo=eq.${tipo}`);
+    if (previo && Date.now() - Date.parse(previo.enviado) < 600000) return di(429, { codigo: 'espera' });
+    await rest('cancionero_avisos?on_conflict=servicio,tipo', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ servicio: id, tipo, enviado: new Date().toISOString() }) });
+
+    const k = await llaves();
+    webpush.setVapidDetails('https://iglesia-filadelfia.github.io/cancionero-filadelfia/', k.publica, k.privada.k);
+    const canales = new Map<string, string>();
+    for (const x of Array.isArray(l.sonido) ? l.sonido : []) {
+      if (x.pid) canales.set(x.pid, [`Tu canal: ${String(x.canal || '?').slice(0, 6)}`, String(x.que || '').slice(0, 40), LUGAR[x.lugar] ?? ''].filter(Boolean).join(' · '));
+    }
+    const subs = await rest('cancionero_push?select=endpoint,p256dh,auth,persona&limit=600');
+    let enviados = 0;
+    await Promise.all(subs.filter((s: any) => tipo === 'servicio' || canales.has(s.persona)).map(async (s: any) => {
+      const aviso = tipo === 'servicio'
+        ? { titulo: `Se abrió: ${nombre}`, texto: `${fecha(l.date)}. Si puedes servir, anótate.` }
+        : { titulo: `Sonido del ${fecha(l.date)}`, texto: canales.get(s.persona) };
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...aviso, ruta: tipo === 'sonido' ? `#/set/${id}/sonido` : `#/set/${id}` }), { TTL: 259200 });
+        enviados++;
+      } catch (e: any) {
+        if (e?.statusCode === 404 || e?.statusCode === 410) await rest(`cancionero_push?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE' });
+      }
+    }));
+    return di(200, { enviados });
+  } catch (e) {
+    console.error(String((e as Error)?.message ?? e));
+    return di(500, { codigo: 'error' });
+  }
+});

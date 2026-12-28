@@ -5,6 +5,7 @@ import { LUGARES, CONEXIONES, nombreLugar, desdeEquipo, anterior, copiarDe, porC
 import { convocado } from '../historial.js';
 import { porNombre } from './persona.js';
 import { corto } from '../roles.js';
+import { botonAvisar } from './avisos.js';
 
 const fechaCorta = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 
@@ -53,7 +54,7 @@ export function sonidoView(app, id) {
       vacio && previo ? h('button', { class: 'cn-btn', onclick: () => guardar(copiarDe(previo), 'copió la distribución del sonido') }, `Copiar la del ${fechaCorta(previo.date)}`) : null,
       h('button', { class: 'cn-btn' + (vacio && !(s.team || []).length && !previo ? ' primary' : ''), onclick: () => editar(null) }, icon('plus', 16), 'Agregar canal'),
       vacio ? null : h('button', { class: 'cn-btn', onclick: () => compartir(app, { text: texto(l(), quien) }, 'Distribución copiada') }, icon('share', 18), 'Compartir por mensaje'),
-      vacio ? null : app.botonAvisar?.(s.id, 'sonido') || null].filter(Boolean));
+      vacio ? null : botonAvisar(app, s.id, 'sonido')].filter(Boolean));
   }
   draw(); app.onCleanup(store.on(draw));
   return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => history.length > 1 ? history.back() : app.nav(`/set/${id}`)), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Púlpito y sonido'), h('div', { class: 'cn-sub' }, l().name || 'Servicio'))), h('div', { class: 'cn-scroll' }, page));

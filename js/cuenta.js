@@ -71,6 +71,13 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
       if (!r.ok || !Array.isArray(r.d)) throw falla('red');
       return r.d;
     },
+    /** La sesión vigente, para pedirle algo a una función del servidor. */
+    async token() {
+      if (!s) throw falla('sesion');
+      if (s.vence - ahora() < 60000) await renovar();
+      if (!s) throw falla('sesion');
+      return s.token;
+    },
     async borrar() { await rpc('borrar_cuenta'); guardar(null); },
   };
 }
