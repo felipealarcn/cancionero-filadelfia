@@ -1,6 +1,7 @@
 // Prepara y dibuja una canción lista para tocar.
 import { h } from './ui.js';
 import { parseLines, sectionKind } from './chordpro.js';
+import { sigueA, heredado, conAcordes } from './gemelas.js';
 import { parseChord, renderChord, keyInfo, semisBetween, transposeKey } from './chords.js';
 
 export const KIND_LABEL = { intro: 'Intro', verse: 'Verso', pre: 'Pre-coro', chorus: 'Coro', bridge: 'Puente', inst: 'Instrumental', outro: 'Final', other: '' };
@@ -27,7 +28,9 @@ export function buildChart(song, arr, opts = {}) {
     if (!sec) return;
     const collapsed = seen.has(sec.id) && (opts.repeats || 'label') === 'label';
     seen.add(sec.id);
-    const lines = collapsed ? [] : parseLines(sec.text).map((l) => (l.segs ? { ...l, segs: l.segs.map((s) => ({ ...s, chord: s.chord == null ? null : fmt(s.chord) })) } : l));
+    // Una repetida sin acordes escritos se toca con los de la que tiene la misma letra.
+    const de = conAcordes(sec) ? null : sigueA(song, sec);
+    const lines = collapsed ? [] : parseLines(de ? heredado(de, sec) : sec.text).map((l) => (l.segs ? { ...l, segs: l.segs.map((s) => ({ ...s, chord: s.chord == null ? null : fmt(s.chord) })) } : l));
     sections.push({ id: sec.id, idx, label: sec.name, kind: sectionKind(sec.name), note: o.note || '', collapsed, lines });
   });
   return { playKey, shapesKey, capo, shift, sections };

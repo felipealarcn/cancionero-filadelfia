@@ -677,3 +677,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 16.4)
 - Lo que se agrega en el campamento queda también en Filadelfia (supabase/campamento.sql). La copia sigue los cambios del campamento hasta que alguien la edita o borra en la iglesia.
 - «Traer de Filadelfia» en la lista del campamento, solo para el administrador.
+
+## 28/12/2026 (versión 16.5)
+Partes repetidas (`js/gemelas.js`): mismo tipo y misma letra llevan los mismos acordes. La vista los muestra aunque no estén escritos; en «Acordes» la repetida dice de cuál los toma, con «Cambiar solo en esta», y si queda distinta toma otro nombre («Coro 2», o «Coro 1*»). No cambia las que ya tenían acordes distintos.

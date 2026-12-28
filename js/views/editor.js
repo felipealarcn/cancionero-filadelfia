@@ -2,6 +2,7 @@ import { h, icon, iconBtn, field, debounce, sheet, segmented } from '../ui.js';
 import { tapEditor, copiarAcordes, separar, corregirLetra, sinIndicacion, conIndicacion, filasDeAcordes, escribirFilas, BORRAR } from '../tocar-acordes.js';
 import { sonarAcorde } from '../audio.js';
 import { uid, importPlainText, sectionKind } from '../chordpro.js';
+import { sigueA, heredado, cambiarTexto, rellenar, conAcordes } from '../gemelas.js';
 import { fotoCancion, cambios } from '../memoria.js';
 import { letraDe } from '../versiones.js';
 import { agregarPegado, marcarDato, marcarParte, quitarSeccion, duplicarSeccion, moverSeccion, setSongKey } from '../store.js';
@@ -27,7 +28,6 @@ export function editorView(app, id, startTab) {
   let filaNueva = ''; // parte que espera el primer acorde de una línea nueva
   let curArr = song.arrangements.find((a) => a.id === song.defaultArr) || song.arrangements[0];
   let pincel = ''; // acorde elegido abajo: cada sílaba que se toca lo recibe
-  let copyDraws = [];
   // Solo se guarda si algo cambió: entrar y salir no debe pisar lo que otro haya hecho.
   let sucio = false;
   const foto = fotoCancion(song); // para anotar al guardar qué se cambió
@@ -37,6 +37,8 @@ export function editorView(app, id, startTab) {
   const save = () => { sucio = true; store.tocar(song); luego(); };
   const dato = (campo) => { marcarDato(song, campo); save(); };
   app.editando = () => sucio;
+  // Las partes repetidas quedan con sus acordes escritos: así corregir la letra de una no se los quita.
+  rellenar(song).forEach(marcarParte);
   const nueva = !song.title.trim() && !song.sections.some((s) => s.text.trim());
   // Se abrió directo en el editor y recién llegó la canción de la base: se muestra lo nuevo.
   app.onCleanup(store.onRemote((claves) => { if (claves.has(`song:${id}`) && !sucio) setTimeout(() => app.recargar()); }));
@@ -210,25 +212,63 @@ export function editorView(app, id, startTab) {
     const wrap = h('div', { class: 'cn-page cn-stack' }, h('div', { class: 'cn-row between' },
       h('label', { class: 'cn-row' }, h('span', { class: 'cn-muted' }, 'Tono'), h('select', { onchange: (e) => { setSongKey(song, e.target.value); pincel = ''; save(); render(); } }, keys.map((k) => h('option', { value: k, selected: k === song.key }, formatKey(k, n()))))),
       hayVideo ? h('button', { class: 'cn-btn sm', onclick: () => videosSheet(app, song) }, icon('play', 16), 'Escucharla') : song.title ? h('a', { class: 'cn-btn sm', href: urlBuscar(song, 'general'), target: '_blank', rel: 'noopener' }, icon('play', 16), 'Escucharla') : null));
-    const recientes = [...new Set(song.sections.flatMap((s) => [...s.text.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1])))].slice(0, 8);
+    const pintores = [];
     editores = song.sections.filter((s) => s.text.trim() || esSinLetra(s)).map((sec) => {
-      const titulo = h('span', { class: 'cn-chip k-' + sectionKind(sec.name) }, sec.name);
-      if (esSinLetra(sec)) { wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id }, titulo, parteSinLetra(sec))); return { cerrar() {} }; }
-      // La indicación tiene su campo arriba: al editor va solo lo demás.
-      const sin = () => sinIndicacion(sec.text).resto;
-      const ed = tapEditor({ text: sin(), key: song.key, notation: n(), recientes, pincel: () => pincel, onAbrir: (si) => { muelle.classList.toggle('fuera', si); },
-        onChange: (t) => { sec.text = conIndicacion(sinIndicacion(sec.text).indicacion, t); song.keyOk = true; marcarParte(sec); save(); copyDraws.forEach((f) => f()); dibujarMuelle(); } });
-      const copy = h('div', { class: 'cn-chips wrap' });
-      const drawCopy = () => {
-        copy.innerHTML = '';
-        const from = song.sections.filter((s) => s !== sec && hasChord(s.text) && sectionKind(s.name) === sectionKind(sec.name));
-        if (!hasChord(sec.text)) from.slice(0, 2).forEach((s) => copy.append(h('button', { class: 'cn-pill', onclick: () => { sec.text = copiarAcordes(s.text, sec.text); marcarParte(sec); ed.setText(sin()); save(); drawCopy(); app.toast('Acordes copiados. Revisa que calcen'); } }, `Los mismos de ${s.name}`)));
-      };
-      drawCopy(); copyDraws.push(drawCopy);
-      wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id }, titulo, campoIndicacion(sec), copy, ed.el));
-      return ed;
+      if (esSinLetra(sec)) { wrap.append(h('section', { class: 'cn-card sec', 'data-sec': sec.id }, h('span', { class: 'cn-chip k-' + sectionKind(sec.name) }, sec.name), parteSinLetra(sec))); return { cerrar() {} }; }
+      const caja = h('section', { class: 'cn-card sec', 'data-sec': sec.id });
+      wrap.append(caja);
+      const p = tarjetaConLetra(sec, caja, (otras) => pintores.forEach((q) => { if (q !== p) q.refrescar(otras); }));
+      pintores.push(p);
+      return p;
     });
     body.append(wrap);
+  }
+  /** Los acordes de una parte, en una línea, para reconocerlos sin abrirla. */
+  const resumen = (sec) => [...sec.text.matchAll(/\[([^\]]+)\]/g)].map((m) => mostrar(m[1])).join(' · ');
+  /** Una parte con letra: se le ponen acordes, o dice de cuál los toma si es una repetida. */
+  function tarjetaConLetra(sec, caja, avisar) {
+    // Se cambió aparte pero quedó igual que la original: vuelve a seguirla.
+    if (sec.propia) { delete sec.propia; if (!sigueA(song, sec)) sec.propia = true; }
+    let ed = null, de = null;
+    const titulo = h('span', { class: 'cn-chip k-' + sectionKind(sec.name) }, sec.name);
+    // La indicación tiene su campo arriba: al editor va solo lo demás.
+    const sin = () => sinIndicacion(sec.text).resto;
+    const copy = h('div', { class: 'cn-chips wrap' });
+    const drawCopy = () => {
+      copy.innerHTML = '';
+      const from = song.sections.filter((s) => s !== sec && hasChord(s.text) && sectionKind(s.name) === sectionKind(sec.name));
+      if (ed && !hasChord(sec.text)) from.slice(0, 2).forEach((s) => copy.append(h('button', { class: 'cn-pill', onclick: () => { poner(copiarAcordes(s.text, sec.text)); ed.setText(sin()); app.toast('Acordes copiados. Revisa que calcen'); } }, `Los mismos de ${s.name}`)));
+    };
+    function poner(texto) {
+      const otras = cambiarTexto(song, sec, texto);
+      [sec, ...otras].forEach(marcarParte);
+      titulo.textContent = sec.name;
+      song.keyOk = true; save(); avisar(otras); drawCopy(); dibujarMuelle();
+    }
+    function pintar() {
+      de = sigueA(song, sec);
+      titulo.textContent = sec.name;
+      if (de) {
+        ed = null;
+        caja.replaceChildren(titulo, campoIndicacion(sec),
+          h('p', { class: 'cn-muted' }, `Mismos acordes que ${de.name === sec.name ? 'la primera vez' : de.name}: ${resumen(conAcordes(sec) ? sec : { text: heredado(de, sec) })}`),
+          h('button', { type: 'button', class: 'cn-btn sm cn-otralinea', onclick: () => { if (!conAcordes(sec)) sec.text = heredado(de, sec); sec.propia = true; marcarParte(sec); save(); pintar(); dibujarMuelle(); } }, 'Cambiar solo en esta'));
+        return;
+      }
+      ed = tapEditor({ text: sin(), key: song.key, notation: n(), recientes: [...new Set(song.sections.flatMap((s) => [...s.text.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1])))].slice(0, 8), pincel: () => pincel, onAbrir: (si) => { muelle.classList.toggle('fuera', si); },
+        onChange: (t) => poner(conIndicacion(sinIndicacion(sec.text).indicacion, t)) });
+      drawCopy();
+      caja.replaceChildren(titulo, campoIndicacion(sec), ...(sec.propia ? [h('p', { class: 'cn-muted cn-pista' }, 'Esta tiene sus propios acordes.')] : []), copy, ed.el);
+    }
+    pintar();
+    return {
+      cerrar: () => ed?.cerrar(),
+      // Otra parte cambió: puede que esta la siga, o que haya recibido sus acordes.
+      refrescar(otras) {
+        if (!!sigueA(song, sec) !== !!de || de) pintar();
+        else { if (otras.includes(sec)) ed?.setText(sin()); drawCopy(); }
+      },
+    };
   }
   /** Cada cuadro mide lo que su letra: las líneas largas bajan en vez de cortarse. */
   function crecer(cuales = body.querySelectorAll('.cn-card.sec textarea')) {
@@ -286,7 +326,7 @@ export function editorView(app, id, startTab) {
   }
   function mv(i, d) { const j = i + d, o = curArr.order; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; save(); render(); }
 
-  function render() { copyDraws = []; editores = []; muelle.classList.remove('fuera'); drawTabs(); body.innerHTML = ''; ({ datos: renderDatos, letra: renderLetra, acordes: renderAcordes, orden: renderOrden })[tab](); dibujarMuelle(); }
+  function render() {  editores = []; muelle.classList.remove('fuera'); drawTabs(); body.innerHTML = ''; ({ datos: renderDatos, letra: renderLetra, acordes: renderAcordes, orden: renderOrden })[tab](); dibujarMuelle(); }
   const view = h('div', { class: 'cn-view cn-editor' }, top, tabs, body, muelle);
   render();
   const alGirar = () => crecer();
