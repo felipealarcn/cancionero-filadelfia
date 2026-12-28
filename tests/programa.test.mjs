@@ -61,3 +61,9 @@ test('se señala a quien tiene algo asignado y no va', async () => {
   const l = { date: '2027-01-03', team: [{ pid: 'b', status: 'no' }], programa: [{ id: '1', pid: 'a' }, { id: '2', pid: 'b' }, { id: '3', pid: 'c' }] };
   assert.deepEqual(noVan(l, (id) => ({ disp: id === 'c' ? { '2027-01-03': 'no' } : {} })), ['b', 'c']);
 });
+
+test('la última vez que cada uno hizo un momento, sin contar lo que viene', async () => {
+  const { ultimaVez } = await import('../js/programa.js');
+  const s = (date, pid, que = 'Oración') => ({ date, programa: [{ id: date, que, pid }] });
+  assert.deepEqual([...ultimaVez([s('2027-01-10', 'a'), s('2027-01-03', 'a'), s('2027-01-24', 'b'), s('2027-01-03', 'c', 'Ofrenda')], 'Oración', '2027-01-17')], [['a', '2027-01-10']]);
+});

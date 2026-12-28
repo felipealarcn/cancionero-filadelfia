@@ -2,8 +2,9 @@
 import { h, icon, iconBtn, sheet, field, compartir } from '../ui.js';
 import { porNombre } from './persona.js';
 import { corto } from '../roles.js';
-import { MOMENTOS, momentos, orden, mover, habitual, nuevoMomento, anterior, copiarDe, quien, mios, noVan, texto } from '../programa.js';
+import { MOMENTOS, momentos, orden, mover, habitual, nuevoMomento, anterior, copiarDe, quien, mios, noVan, ultimaVez, texto } from '../programa.js';
 import { botonAvisar } from './avisos.js';
+import { haceCuanto } from '../historial.js';
 
 const fechaCorta = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 
@@ -26,15 +27,23 @@ export function programaView(app, id) {
     const campoQue = field('Nombre del momento', otroQue); campoQue.hidden = MOMENTOS.includes(d.que);
     const otro = h('input', { value: d.nombre || '', placeholder: 'Ej. Pr. invitado', maxlength: 60, oninput: (e) => { d.nombre = e.target.value; } });
     const campoOtro = field('Nombre', otro); campoOtro.hidden = !!d.pid;
+    // Junto a cada nombre, cuándo lo hizo por última vez y si no puede ese día: para repartir.
+    const gente = h('select', { onchange: (e) => { d.pid = e.target.value; campoOtro.hidden = !!d.pid; } });
+    const llenar = () => {
+      const fecha = l()?.date || '', hecho = ultimaVez(store.setlists(), d.que, fecha);
+      gente.replaceChildren(h('option', { value: '' }, 'Otra persona o nadie'), ...porNombre(store.people()).map((p) => h('option', { value: p.id, selected: d.pid === p.id },
+        [p.name, p.disp?.[fecha] === 'no' ? 'no puede ese día' : hecho.has(p.id) ? haceCuanto(hecho.get(p.id), fecha).replace('ayer', 'el día anterior') : ''].filter(Boolean).join(' · '))));
+    };
+    llenar();
     const s = sheet(app.root, { title: nuevo ? 'Agregar al programa' : d.que, content: h('form', { class: 'cn-stack', novalidate: true, onsubmit: (e) => {
       e.preventDefault();
       if (!d.que.trim()) { app.toast('Falta el nombre del momento'); return; }
       const lista = momentos(l() || {});
       if (guardar(nuevo || !lista.some((y) => y.id === d.id) ? [...lista, d] : lista.map((y) => (y.id === d.id ? { ...d, tras: y.tras } : y)))) s.close();
     } },
-      field('Qué', h('select', { onchange: (e) => { d.que = e.target.value; campoQue.hidden = !!d.que; if (!d.que) otroQue.focus(); } }, MOMENTOS.map((m) => h('option', { value: m, selected: d.que === m }, m)), h('option', { value: '', selected: !MOMENTOS.includes(d.que) }, 'Otra cosa (escribir)'))),
+      field('Qué', h('select', { onchange: (e) => { d.que = e.target.value; campoQue.hidden = !!d.que; llenar(); if (!d.que) otroQue.focus(); } }, MOMENTOS.map((m) => h('option', { value: m, selected: d.que === m }, m)), h('option', { value: '', selected: !MOMENTOS.includes(d.que) }, 'Otra cosa (escribir)'))),
       campoQue,
-      field('Quién', h('select', { onchange: (e) => { d.pid = e.target.value; campoOtro.hidden = !!d.pid; } }, h('option', { value: '' }, 'Otra persona o nadie'), porNombre(store.people()).map((p) => h('option', { value: p.id, selected: d.pid === p.id }, p.name)))),
+      field('Quién', gente),
       campoOtro,
       field('Detalle', h('input', { value: d.detalle || '', placeholder: 'Ej. Salmo 100, dura 10 minutos', maxlength: 120, oninput: (e) => { d.detalle = e.target.value; } })),
       h('button', { type: 'submit', class: 'cn-btn primary' }, 'Guardar'),

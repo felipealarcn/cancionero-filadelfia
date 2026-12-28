@@ -607,3 +607,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 13.2)
 - «Pendientes» por área: cada líder ve lo suyo antes del próximo culto (sonido, programa, partituras, guías de voz, acordes, tildes).
 - «Te toca» del programa también en cada turno.
+
+## 28/12/2026 (versión 13.3)
+- Al elegir quién hace un momento se ve cuándo lo hizo por última vez y si no puede ese día.
+- El día del culto, en el inicio, «Ver el programa de hoy».

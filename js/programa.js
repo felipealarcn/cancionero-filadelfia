@@ -41,6 +41,13 @@ export function mover(l, id, dir, canciones = l.items || []) {
 export const quien = (m, persona) => (m.pid && persona(m.pid)) || m.nombre || '';
 export const mios = (l, yo) => (yo ? momentos(l).filter((m) => m.pid === yo) : []);
 
+/** La última fecha anterior a `hasta` en que cada persona hizo ese momento, para repartir: Map(pid → fecha). */
+export function ultimaVez(setlists, que, hasta) {
+  const r = new Map();
+  for (const l of setlists) if (l.date < hasta) for (const m of momentos(l)) if (m.que === que && m.pid && !(r.get(m.pid) >= l.date)) r.set(m.pid, l.date);
+  return r;
+}
+
 /** Quienes tienen algo asignado pero avisaron que no van, o marcaron que no pueden ese día. */
 export function noVan(l, persona) {
   return [...new Set(momentos(l).map((m) => m.pid).filter(Boolean))].filter((pid) => {

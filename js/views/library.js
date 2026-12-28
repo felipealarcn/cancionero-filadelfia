@@ -2,7 +2,7 @@ import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
 import { delCulto } from '../partituras.js';
 import { nombreLugar } from '../sonido.js';
-import { mios as miParte } from '../programa.js';
+import { mios as miParte, momentos } from '../programa.js';
 import { fechasPorMarcar, puede } from '../disponibilidad.js';
 import { sugerencias } from '../tildes.js';
 import { avatar } from './persona.js';
@@ -109,6 +109,7 @@ export function libraryView(app) {
     const primera = next.items.findIndex((x) => store.song(x.songId)), turno = store.settings().yo ? store.turno(next, store.settings().yo) : null;
     const atajo = primera < 0 ? null : next.date === t ? ['play', 'Presentar las canciones', `/set/${next.id}/play/${primera}`] : turno && turno.status !== 'no' ? ['play', 'Ensayar para este culto', `/set/${next.id}/ensayar`] : null;
     if (atajo) nextBox.append(h('button', { class: 'cn-btn primary cn-atajo', onclick: () => app.nav(atajo[2]) }, icon(atajo[0], 18), atajo[1]));
+    if (next.date === t && momentos(next).length) nextBox.append(h('button', { class: 'cn-btn cn-atajo', onclick: () => app.nav(`/set/${next.id}/programa`) }, icon('texto', 18), 'Ver el programa de hoy'));
     // A quien lee partitura, las suyas a un toque.
     const partes = delCulto(next, store.scores(), store.yo()?.roles);
     if (partes.mias && (!turno || turno.status !== 'no')) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/score/${partes.lista[0].id}`) }, icon('book', 18),
