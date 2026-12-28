@@ -4,6 +4,7 @@ import { GRUPOS, ROLES, enLista, iniciales, parteDeRoles } from '../roles.js';
 import { turnosDe, porRol, loQueCanta } from '../historial.js';
 import { formatKey } from '../chords.js';
 import { cuentaBox } from './cuenta.js';
+import { crearView } from './perfil.js';
 import { fotoValida } from '../foto.js';
 import { localISO } from '../dates.js';
 import { icsDeServicio } from '../calendario.js';
@@ -48,10 +49,27 @@ export function serYo(app, p) {
   const parte = parteDeRoles(p.roles); if (parte && !store.settings().miParte) store.setSetting('miParte', parte);
 }
 
+/** Una línea que dice si lo de este teléfono ya lo ven los demás; tocarla sincroniza. */
+let linea = null, soltar = null;
+function estadoCompartido(app) {
+  if (linea) return linea;
+  const texto = h('span');
+  linea = h('button', { class: 'cn-compartido', type: 'button', onclick: () => app.sync.now() }, h('i'), texto);
+  const pintar = ({ state, at }) => {
+    const n = app.store.pending().length, hora = at ? at.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
+    linea.dataset.estado = state === 'error' ? 'mal' : n ? 'espera' : 'bien';
+    texto.textContent = state === 'sync' ? 'Sincronizando…' : state === 'error' ? `Sin conexión${n ? ` · ${cuantos(n, 'cambio', 'cambios')} por subir` : ''}` : n ? `${cuantos(n, 'cambio', 'cambios')} por subir` : `Todo compartido con el equipo${hora ? ` · ${hora}` : ''}`;
+  };
+  pintar(app.sync.status); soltar = app.sync.on(pintar);
+  app.onCleanup(() => { soltar?.(); linea = null; });
+  return linea;
+}
+
 // ---------------- Entrar
 export function entrarView(app) {
   const { store } = app;
-  let nombre = '', roles = [];
+  // Sin nadie anotado todavía no hay de dónde elegir: directo a crear el perfil.
+  if (!store.people().length) return crearView(app);
   const page = h('div', { class: 'cn-page cn-entrar' });
   const listo = (p) => { serYo(app, p); app.toast(`Hola, ${p.name.split(' ')[0]}`); if (/^\/(set|song)\//.test(app.anterior || '')) app.reemplazar(app.anterior); else app.reemplazar('/yo'); };
   const enlaceBtn = (t, fn) => h('button', { class: 'cn-btn cn-texto', onclick: fn }, t);
@@ -63,29 +81,11 @@ export function entrarView(app) {
       listo(p);
     } }, avatar(p), h('div', {}, h('b', {}, p.name), h('small', {}, enLista(p.roles))));
     page.replaceChildren(...[h('h2', {}, '¿Quién eres?'), h('p', { class: 'cn-muted' }, 'La app te muestra tus turnos, tus canciones y los videos de tu parte.'), h('div', { class: 'cn-list' }, porNombre(store.people()).map(fila)),
-      h('button', { class: 'cn-btn primary', onclick: datos }, 'No estoy, soy nuevo'), conCuenta()].filter(Boolean));
+      h('button', { class: 'cn-btn primary', onclick: () => { if (store.yo()) store.setSetting('yo', ''); app.nav('/crear'); } }, 'No estoy, soy nuevo'), conCuenta()].filter(Boolean));
     app.root.querySelector('.cn-scroll')?.scrollTo(0, 0);
   }
 
-  function datos() {
-    const input = h('input', { value: nombre, autocomplete: 'name', maxlength: 80, placeholder: 'Nombre y apellido', oninput: () => { nombre = input.value; } });
-    page.replaceChildren(...[h('h2', {}, 'Cuéntanos de ti'), field('Tu nombre', input),
-      h('div', {}, h('b', {}, '¿En qué sirves?'), h('p', { class: 'cn-muted' }, 'Marca todo lo que haces. El primero es el principal.'), elegirRoles(roles, (r) => { roles = r; })),
-      h('button', { class: 'cn-btn primary', onclick: async () => {
-        if (!nombre.trim()) { app.toast('Falta tu nombre'); input.focus(); return; }
-        const ya = mismoNombre(store, nombre);
-        if (ya) {
-          const soy = await app.confirm({ title: `Ya hay una ficha de ${ya.name}`, text: 'Si eres tú, sigue con esa: ahí están tus turnos y lo que ya serviste.', ok: 'Soy yo', cancel: 'Es otra persona' });
-          if (soy === null) return; // cerró sin contestar: no se crea nada
-          if (soy) { if (!ya.updatedAt) store.savePerson(ya); listo(ya); return; }
-        }
-        if (!roles.length) { app.toast('Marca al menos un rol'); return; }
-        const p = store.savePerson({ name: nombre.trim(), roles });
-        listo(p);
-      } }, 'Listo'), store.people().length ? enlaceBtn('Volver', eligeNombre) : conCuenta()].filter(Boolean));
-    app.root.querySelector('.cn-scroll')?.scrollTo(0, 0);
-  }
-  store.people().length ? eligeNombre() : datos();
+  eligeNombre();
   return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (app.anterior ? history.back() : app.nav('/'))), h('div', { class: 'cn-titlewrap' })), h('div', { class: 'cn-scroll' }, page));
 }
 
@@ -158,6 +158,7 @@ export function personaView(app, id) {
     const mio = ({ l }) => h('div', { class: 'cn-turno' }, h('a', { class: 'cn-songrow', href: `#/set/${l.id}`, onclick: abrir(l) }, fechaGrande(l.date), h('div', { class: 'cn-songinfo' }, h('b', {}, l.name || 'Servicio'), h('small', {}, [fmtDate(l.date).split(',')[0], l.time, l.items.length ? cuantos(l.items.length, 'canción', 'canciones') : 'sin canciones'].filter(Boolean).join(' · '))), icon('chevR', 18)), miTurno(app, l));
     const abiertos = soyYo ? store.setlists().filter((l) => l.date >= hoy && !store.turno(l, p.id)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4) : [];
     page.replaceChildren(...[
+      soyYo && app.sync ? estadoCompartido(app) : null,
       soyYo ? h('div', { class: 'cn-perfil' }, h('button', { class: 'cn-fotobtn', 'aria-label': 'Editar perfil y foto', onclick: () => app.nav('/perfil') }, avatar(p, 'enorme'), h('span', { class: 'cn-camara' }, icon('edit', 16))),
         h('h2', {}, p.name), h('p', { class: 'cn-muted' }, enLista(p.roles) || 'Sin rol todavía'), app.cuenta ? sello : null,
         h('div', { class: 'cn-row center wrap' }, h('button', { class: 'cn-btn sm', onclick: () => app.nav('/perfil') }, 'Editar perfil'), app.cuenta && !app.cuenta.sesion() ? h('button', { class: 'cn-btn sm primary', onclick: () => app.nav('/crear') }, 'Crear mi cuenta') : null))

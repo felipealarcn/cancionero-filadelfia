@@ -483,3 +483,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 9.3)
 - Las versiones anteriores de la letra viajan con la canción y dicen quién la cambió.
 - Para editar o cambiar el tono hay que decir quién es uno.
+
+## 28/12/2026 (versión 9.4)
+- Una sola forma de anotarse (la nueva). Ayuda al día. Aviso para poner foto, caras de quienes van, estado «compartido con el equipo» en «Yo».

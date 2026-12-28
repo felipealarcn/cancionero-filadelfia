@@ -856,3 +856,7 @@ button.cn-novedad { cursor: pointer; }
 .cn-scorenav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); flex: none; }
 .cn-app .cn-scorenav .cn-btn:disabled { opacity: .35; }
 .cn-app .cn-scoretag.mia { background: var(--terra); color: #fff; border-radius: 999px; padding: 4px 12px; }
+.cn-aviso-foto { display: flex; align-items: center; gap: 4px; } .cn-aviso-foto > .cn-aviso-nov { flex: 1; margin: 0; }
+.cn-caras { display: flex; margin-top: 8px; } .cn-caras .cn-avatar { width: 30px; height: 30px; font-size: 11px; border: 2px solid var(--terra); margin-right: -8px; }
+.cn-app .cn-compartido { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto; background: none; border: 0; padding: 6px 10px; font: inherit; font-size: 13px; color: inherit; opacity: .75; cursor: pointer; }
+.cn-compartido i { width: 8px; height: 8px; border-radius: 50%; background: #2f9e6a; } .cn-compartido[data-estado="espera"] i { background: #d99a1f; } .cn-compartido[data-estado="mal"] i { background: var(--danger); }

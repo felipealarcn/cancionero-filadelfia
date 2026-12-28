@@ -1,6 +1,7 @@
 import { enDireccionVieja, avisoMudanza } from '../mudanza.js';
 import { avisoInstalar } from '../instalar.js';
 import { delCulto } from '../partituras.js';
+import { avatar } from './persona.js';
 import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
 import { formatKey } from '../chords.js';
 import { sampleSongs } from '../seed.js';
@@ -68,6 +69,21 @@ export function libraryView(app) {
     h('option', { value: 'title' }, 'A–Z'), h('option', { value: 'recent' }, 'Recientes'), h('option', { value: 'key' }, 'Tono'), h('option', { value: 'rest' }, 'Menos cantadas'));
   sortSel.value = sort;
 
+  // A quien todavía no tiene foto se le propone una sola vez: con fotos el equipo se reconoce de un vistazo.
+  const fotoBox = h('div', { class: 'cn-nextwrap' });
+  function drawFoto() {
+    const yo = store.yo();
+    fotoBox.replaceChildren();
+    if (!yo || yo.foto || store.settings().sinAvisoFoto) return;
+    fotoBox.append(h('div', { class: 'cn-aviso-foto' }, h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/perfil') }, icon('user', 18), h('span', {}, h('b', {}, 'Pon tu foto'), h('small', {}, 'Para que el equipo te reconozca')), icon('chevR', 18)),
+      iconBtn('x', 'No mostrar más', () => { store.setSetting('sinAvisoFoto', true); drawFoto(); })));
+  }
+
+  /** Las caras de quienes van. */
+  const caras = (team) => {
+    const van = team.filter((x) => x.status !== 'no').map((x) => store.person(x.pid)).filter(Boolean);
+    return van.length ? h('div', { class: 'cn-caras', 'aria-hidden': 'true' }, van.slice(0, 6).map((p) => avatar(p)), van.length > 6 ? h('span', { class: 'cn-avatar' }, `+${van.length - 6}`) : null) : null;
+  };
   function drawNext() {
     const t = localISO();
     const next = [...store.setlists()].filter((l) => l.date >= t).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))[0];
@@ -81,7 +97,7 @@ export function libraryView(app) {
       fechaGrande(next.date),
       h('div', { class: 'cn-songinfo' }, h('b', {}, next.name || 'Servicio'),
         h('small', {}, [next.date === t ? 'Hoy' : fmtDate(next.date).split(',')[0], next.time].filter(Boolean).join(' · ')),
-        h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')))), miTurno(app, next)));
+        h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')), caras(team))), miTurno(app, next)));
     // El atajo de cada momento: el día del culto, las canciones; antes, ensayar lo que me toca.
     const primera = next.items.findIndex((x) => store.song(x.songId)), turno = store.settings().yo ? store.turno(next, store.settings().yo) : null;
     const atajo = primera < 0 ? null : next.date === t ? ['play', 'Presentar las canciones', `/set/${next.id}/play/${primera}`] : turno && turno.status !== 'no' ? ['play', 'Ensayar para este culto', `/set/${next.id}/ensayar`] : null;
@@ -108,7 +124,7 @@ export function libraryView(app) {
   }
   function draw() {
     memoria = { q, tag, sort };
-    drawNext(); drawNov();
+    drawNext(); drawNov(); drawFoto();
     const all = store.songs();
     const today = localISO(), uso = usoDeCanciones(store.setlists(), today);
     const sin = all.filter((s) => !tieneAcordes(s)).length;
@@ -158,7 +174,7 @@ export function libraryView(app) {
   const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, 'Ministerio de Alabanza'));
   const top = h('header', { class: 'cn-top marca' }, barra, campana, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
   const titulo = h('h1', { class: 'cn-portada' }, 'Ministerio de Alabanza');
-  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, redBox, pidenBox, novBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
+  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, redBox, pidenBox, novBox, fotoBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.classList.toggle('buscando', !!q);
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
   const view = h('div', { class: 'cn-view' }, top, scroller);
