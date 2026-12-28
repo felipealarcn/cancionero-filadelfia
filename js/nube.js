@@ -25,6 +25,7 @@ const archivo = (url, opts, leer = (r) => r) => pedir(url, opts, 60000, (r) => {
 
 export const remoto = (cfg = NUBE) => ({
   subirArchivo: (path, blob) => archivo(`${cfg.url}/storage/v1/object/partituras/${path}`, { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': blob.type }, body: blob }),
+  subirAudio: (path, blob) => archivo(`${cfg.url}/storage/v1/object/audios/${path}`, { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': blob.type }, body: blob }),
   bajarArchivo: (path) => archivo(`${cfg.url}/storage/v1/object/public/partituras/${path}`, {}, (r) => r.blob()),
   leer: (desde) => rpc(cfg, 'leer_cancionero', { p_desde: desde }),
   subir: (items) => rpc(cfg, 'subir_cancionero', { p_items: items }),

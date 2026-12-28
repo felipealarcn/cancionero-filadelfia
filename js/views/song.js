@@ -16,6 +16,7 @@ import { tieneAcordes, vecesCantada, tonosPorVoz, haceCuanto, tonoDelProximo } f
 import { durTexto, leerDur } from '../duracion.js';
 import { videosDe, idYouTube } from '../videos.js';
 import { videosSheet } from './videos.js';
+import { audiosDe } from '../audios.js';
 import { historiaSheet } from './historia.js';
 import { tildesSheet } from './tildes.js';
 import { sugerencias } from '../tildes.js';
@@ -123,8 +124,8 @@ export function songView(app, id, ctx = {}) {
     const bpm = arr.bpm || song.bpm;
     if (bpm) bits.push(h('span', { class: 'cn-tag' }, `♩ ${bpm}`));
     if (/^https?:\/\//i.test(song.link || '') && !idYouTube(song.link)) bits.push(h('a', { class: 'cn-tag', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 14), 'Escuchar'));
-    const nv = videosDe(song).length;
-    if (nv || !ctx.setlist) bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Videos · ${nv}` : 'Agregar video'));
+    const nv = videosDe(song).length + audiosDe(song).length;
+    if (nv || !ctx.setlist) bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Para ensayar · ${nv}` : 'Video o audio'));
     // La memoria de la canción a la vista: hace cuánto se cantó y en qué tono la canta cada voz.
     if (!ctx.setlist) {
       const veces = vecesCantada(store.setlists(), song.id);

@@ -5,6 +5,8 @@ import { ensayo, firmaEnsayo } from '../calendario.js';
 import { corto } from '../roles.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { PARTES, parte, idYouTube, videosDe, videoPara, agregarVideo, quitarVideo, urlLista, urlBuscar, tituloDe } from '../videos.js';
+import { audiosPara } from '../audios.js';
+import { seccionAudios, reproductor, agregarAudioSheet } from './audios.js';
 
 const miniatura = (vid) => h('img', { class: 'cn-vid-thumb', src: `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`, alt: '', loading: 'lazy' });
 const verEnYouTube = (vid) => `https://www.youtube.com/watch?v=${vid}`;
@@ -17,7 +19,7 @@ const atras = (s, si) => s.box.classList.toggle('cn-vid-atras', si);
 export function videosSheet(app, song, { parteId } = {}) {
   const { store } = app;
   const body = h('div', { class: 'cn-stack' });
-  const s = sheet(app.root, { title: `Videos · ${song.title || 'Sin título'}`, content: body });
+  const s = sheet(app.root, { title: `Ensayar · ${song.title || 'Sin título'}`, content: body });
 
   async function quitar(v) {
     atras(s, true);
@@ -50,6 +52,7 @@ export function videosSheet(app, song, { parteId } = {}) {
             h('span', { class: 'cn-vid-info' }, h('b', {}, v.titulo || 'Video de referencia'), v.key ? h('small', {}, `Video en ${formatKey(v.key, notation)}`) : null)),
           iconBtn('trash', 'Quitar video', () => quitar(v), 'danger'))))),
       h('button', { class: 'cn-btn primary', onclick: agregar }, icon('plus', 18), 'Agregar video'),
+      seccionAudios(app, song, { parteId, alCambiar: draw }),
     ].filter(Boolean));
   }
   draw();
@@ -195,9 +198,11 @@ export function ensayarView(app, setlistId) {
       v ? h('button', { class: 'cn-vid-tocar', 'aria-label': `Reproducir desde ${song.title}`, onclick: () => reproducir(i) }, info) : h('div', { class: 'cn-vid-tocar' }, info),
       otroTono ? h('p', { class: 'cn-vid-tono' }, `Video en ${formatKey(v.key, notation)} · ensayamos en ${formatKey(tono, notation)}`) : null,
       ajeno ? h('p', { class: 'cn-muted' }, `Sin video de ${p.nombre}: se usa ${toca.de === 'general' ? 'el General' : `el de ${parte(toca.de).nombre}`}`) : null,
-      v ? null : h('p', { class: 'cn-vid-falta' }, 'Falta video'),
+      ...audiosPara(song, p.id).map((a) => reproductor(app, a)),
+      v || audiosPara(song, p.id).length ? null : h('p', { class: 'cn-vid-falta' }, 'Falta video'),
       h('div', { class: 'cn-row wrap cn-vid-botones' },
         v ? null : [buscar(song, p.id, 'Buscar en YouTube', 'cn-btn sm'), agregar('Pegar enlace')],
+        h('button', { class: 'cn-btn sm', onclick: () => agregarAudioSheet(app, song, { parteId: p.id, alCambiar: draw }) }, icon('mic', 16), 'Grabar guía'),
         ajeno ? agregar(`Agregar el de ${p.nombre}`) : null,
         v ? h('button', { class: 'cn-btn sm', onclick: () => videosSheet(app, song, { parteId: p.id }) }, icon('list', 16), 'Ver videos') : null));
   }
@@ -234,7 +239,7 @@ export function ensayarView(app, setlistId) {
       pastillas.scrollLeft = x;
     }
 
-    const fl = JSON.stringify([parteId, notation, l.items.length, filas.map((f) => [f.song.id, f.song.title, f.item.lead, tonoServicio(f.song, f.item), f.toca?.de, f.toca?.video.vid, f.toca?.video.titulo, f.toca?.video.key])]);
+    const fl = JSON.stringify([parteId, notation, l.items.length, filas.map((f) => [f.song.id, f.song.title, f.item.lead, tonoServicio(f.song, f.item), f.toca?.de, f.toca?.video.vid, f.toca?.video.titulo, f.toca?.video.key, audiosPara(f.song, parteId).map((a) => a.id)])]);
     if (fl === firmaLista) return;
     firmaLista = fl;
     const y = scroller.scrollTop;

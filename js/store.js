@@ -1,6 +1,7 @@
 // Datos del cancionero. El almacenamiento es un adaptador: {load(): db|null|Promise, save(db)}.
 // Hoy: localStorage. Mañana: Supabase u otro, sin tocar las vistas.
 import { fotoValida } from './foto.js';
+import { juntarAudios } from './audios.js';
 import { uid } from './chordpro.js';
 import { localISO } from './dates.js';
 import { keyInfo } from './chords.js';
@@ -138,9 +139,10 @@ export function combinar(tipo, gana, otra) {
   if (tipo === 'song') {
     const videos = juntarVideos(gana.videos, otra.videos), partes = juntarPartes(gana, otra);
     const log = juntarLog(gana.log, otra.log);
+    const audios = juntarAudios(gana.audios, otra.audios);
     const antes = juntarVersiones(gana.antes, otra.antes);
     const tildesNo = [...new Set([...(gana.tildesNo || []), ...(otra.tildesNo || [])])];
-    return { ...juntarDatos(tipo, gana, otra), ...partes, ...(videos.length ? { videos } : {}), ...(log.length ? { log } : {}), ...(antes.length ? { antes } : {}), ...(tildesNo.length ? { tildesNo } : {}) };
+    return { ...juntarDatos(tipo, gana, otra), ...partes, ...(videos.length ? { videos } : {}), ...(audios.length ? { audios } : {}), ...(log.length ? { log } : {}), ...(antes.length ? { antes } : {}), ...(tildesNo.length ? { tildesNo } : {}) };
   }
   if (tipo === 'setlist') {
     const o = new Map((otra.items || []).map((x) => [x.id, x]));
@@ -170,7 +172,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log', 'antes', 'tildesNo', 'sonido'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log', 'antes', 'tildesNo', 'sonido', 'audios'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {
