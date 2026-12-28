@@ -115,6 +115,8 @@ export function crearView(app) {
     }
   }
   pintar();
+  // Quien llega por la invitación abre esto antes de que baje el equipo: al llegar se muestra la lista, sin interrumpir a quien escribe.
+  app.onCleanup(store.onRemote(() => { if (paso === 0 && !page.querySelector('.cn-yaestoy') && !page.contains(document.activeElement)) pintar(); }));
   return marco(() => (paso ? ir(paso - 1) : atras(app)()), page);
 }
 

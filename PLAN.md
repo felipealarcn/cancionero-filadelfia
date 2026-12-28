@@ -502,3 +502,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 9.9)
 - «Yo» sin identificar ofrece crear cuenta, entrar o elegir el nombre.
+
+## 28/12/2026 (versión 10.0)
+- «Invitar al equipo» en la pestaña Equipo: comparte el enlace para crear la cuenta.
