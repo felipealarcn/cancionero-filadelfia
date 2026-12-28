@@ -2,7 +2,7 @@
 import { h, icon, iconBtn, sheet, field, compartir } from '../ui.js';
 import { porNombre } from './persona.js';
 import { corto } from '../roles.js';
-import { MOMENTOS, momentos, orden, mover, habitual, nuevoMomento, anterior, copiarDe, quien, mios, texto } from '../programa.js';
+import { MOMENTOS, momentos, orden, mover, habitual, nuevoMomento, anterior, copiarDe, quien, mios, noVan, texto } from '../programa.js';
 import { botonAvisar } from './avisos.js';
 
 const fechaCorta = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
@@ -51,12 +51,13 @@ export function programaView(app, id) {
   function draw() {
     const s = l();
     if (!s) { page.replaceChildren(h('div', { class: 'cn-empty' }, 'Este servicio ya no está.', h('button', { class: 'cn-btn', onclick: () => app.nav('/sets') }, 'Volver'))); return; }
-    const vacio = !momentos(s).length, previo = anterior(store.setlists(), s), r = orden(s), mias = mios(s, store.settings().yo);
+    const vacio = !momentos(s).length, previo = anterior(store.setlists(), s), r = orden(s), mias = mios(s, store.settings().yo), faltan = noVan(s, (pid) => store.person(pid)).map(persona).filter(Boolean);
     page.replaceChildren(...[
       h('p', { class: 'cn-muted' }, vacio ? 'Aquí queda el culto de corrido: qué viene antes y después de las canciones, y quién lo hace.' : 'Toca un momento para cambiarlo. Las canciones se ordenan en el servicio.'),
       mias.length ? h('div', { class: 'cn-tuyo' }, ...mias.map((m) => h('div', {}, h('b', {}, `Te toca: ${m.que}`), m.detalle ? h('small', {}, m.detalle) : null))) : null,
       vacio ? h('button', { class: 'cn-btn primary', onclick: () => guardar(habitual(), 'armó el programa del culto') }, 'Partir con el orden habitual') : null,
       vacio && previo ? h('button', { class: 'cn-btn', onclick: () => guardar(copiarDe(previo), 'copió el programa del culto') }, `Copiar el del ${fechaCorta(previo.date)}`) : null,
+      faltan.length ? h('p', { class: 'cn-faltan' }, `Ojo: ${faltan.join(', ')} ${faltan.length === 1 ? 'no va' : 'no van'} ese día.`) : null,
       vacio ? null : h('div', { class: 'cn-stack cn-proglista' }, r.map((x, i) => fila(x, i, r.length))),
       h('button', { class: 'cn-btn', onclick: () => editar(null) }, icon('plus', 16), 'Agregar momento'),
       vacio ? null : h('button', { class: 'cn-btn', onclick: () => { if (l()) compartir(app, { text: texto(l(), persona, titulo) }, 'Programa copiado'); } }, icon('share', 18), 'Compartir por mensaje'),

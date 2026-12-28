@@ -36,3 +36,13 @@ test('una intro solo con acordes no deja barras ni guiones en las pantallas', ()
   assert.deepEqual(sec('[G] | [C] | [D] |\n[G]  -  [C]\n(x2)\n3x'), []);
   assert.deepEqual(sec('[C]Santo | [D]santo\nx2'), [['Santo santo *']]);
 });
+
+test('los momentos del programa van como una diapositiva con su nombre, sin asterisco', () => {
+  const p = proyecto('Culto', [{ momento: 'Lectura bíblica', detalle: 'Salmo 100' }, { song, arr }], 1000);
+  const [m, c] = p.project.shows.map((x) => p.shows[x.id]);
+  assert.equal(m.name, 'Lectura bíblica');
+  const texto = JSON.stringify(m.slides);
+  assert.equal(Object.keys(m.slides).length, 1);
+  assert.ok(texto.includes('Salmo 100') && !texto.includes(' *'));
+  assert.ok(JSON.stringify(c.slides).includes(' *'));
+});

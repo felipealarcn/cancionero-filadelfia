@@ -55,3 +55,9 @@ test('el programa viaja entre teléfonos y no sale en el enlace compartido', asy
   for (const s of [a, b]) assert.equal(s.setlist('z').programa.length, 6);
   assert.equal(a.exportSetlist('z').setlists[0].programa, undefined);
 });
+
+test('se señala a quien tiene algo asignado y no va', async () => {
+  const { noVan } = await import('../js/programa.js');
+  const l = { date: '2027-01-03', team: [{ pid: 'b', status: 'no' }], programa: [{ id: '1', pid: 'a' }, { id: '2', pid: 'b' }, { id: '3', pid: 'c' }] };
+  assert.deepEqual(noVan(l, (id) => ({ disp: id === 'c' ? { '2027-01-03': 'no' } : {} })), ['b', 'c']);
+});

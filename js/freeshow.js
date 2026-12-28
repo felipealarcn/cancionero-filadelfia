@@ -42,14 +42,17 @@ const caja = (filas, px, extra = '') => ({
 });
 const diapo = (grupo, items) => ({ group: grupo, color: null, settings: {}, notes: '', items });
 
-/** canciones: [{song, arr}]. Devuelve el contenido de data.json del proyecto. */
+/** canciones: [{song, arr}], y entre ellas {momento, detalle} del programa del culto. Devuelve el contenido de data.json del proyecto. */
 export function proyecto(nombre, canciones, ahora = Date.now(), base = `alabanza-${ahora.toString(36)}`) {
   const shows = {}, lista = [];
-  canciones.forEach(({ song, arr }, i) => {
+  canciones.forEach(({ song: cancion, arr, momento, detalle }, i) => {
     const sid = `${base}-${i}`, slides = {}, orden = [];
+    // Un momento del culto es una sola diapositiva con su nombre; sin asterisco, que es el fin de una canción.
+    const song = cancion || { title: momento, sections: [] };
     const sumar = (d) => { const k = `${sid}-${orden.length}`; slides[k] = d; orden.push({ id: k }); };
     const titulo = (song.title || 'Sin título').toUpperCase();
     sumar(diapo('Título', [caja(partirLinea(titulo, Math.max(12, Math.ceil(titulo.length / 2) + 2)), 130, 'letter-spacing: 3px;')]));
+    if (!cancion && detalle) slides[`${sid}-0`].items.push({ ...caja(partirLinea(detalle), 70), style: 'top: 760px;left: 40px;width: 1840px;height: 260px;font-size: 70px;line-height: 1.3;text-wrap: balance;' });
     for (const d of diapositivas(song, arr)) sumar(diapo(d.grupo, [caja(d.lineas, letraPx(d.lineas))]));
     shows[sid] = {
       name: song.title || 'Sin título', category: 'presentation', settings: { activeLayout: 'default' },

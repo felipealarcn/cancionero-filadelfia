@@ -395,7 +395,11 @@ export function setlistView(app, id) {
 
   /** El proyecto de FreeShow con las canciones en orden, para abrirlo en el computador de la iglesia. */
   async function paraPantallas() {
-    const canciones = l.items.map((it) => ({ song: store.song(it.songId), it })).filter((x) => x.song).map((x) => ({ song: x.song, arr: resolveArr(x.song, x.it.arrId) }));
+    // Las canciones y, entre ellas, los momentos del programa en su orden.
+    const canciones = orden(l).map((x) => {
+      if (x.m) return { momento: x.m.que, detalle: x.m.detalle || '' };
+      const song = store.song(x.it.songId); return song && { song, arr: resolveArr(song, x.it.arrId) };
+    }).filter(Boolean);
     const nombre = `${l.name || 'Culto'} ${l.date || ''}`.trim(), limpio = nombre.replace(/[^\p{L}\p{N} .-]+/gu, '').slice(0, 60) || 'Culto';
     const f = new File([archivo(nombre, canciones)], `${limpio}.project`, { type: 'application/zip' });
     // En el teléfono se manda por AirDrop o WhatsApp; en el computador se descarga.

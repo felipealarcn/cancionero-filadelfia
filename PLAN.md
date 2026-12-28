@@ -598,3 +598,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 13.0)
 - Programa del culto dentro de cada servicio: momentos (bienvenida, lectura, ofrenda, prédica…) entre las canciones, con quién hace cada cosa. Se puede partir del orden habitual o copiar el anterior, compartir e imprimir.
 - Aviso al teléfono «lo que te toca» (función `avisar` actualizada).
+
+## 28/12/2026 (versión 13.1)
+- El archivo para FreeShow incluye los momentos del programa en su orden (una diapositiva con el nombre y el detalle).
+- El programa avisa si algo quedó asignado a alguien que no va.
+- Recordatorio mensual en el inicio para quien no ha marcado sus domingos.

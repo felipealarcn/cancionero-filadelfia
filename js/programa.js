@@ -41,6 +41,14 @@ export function mover(l, id, dir, canciones = l.items || []) {
 export const quien = (m, persona) => (m.pid && persona(m.pid)) || m.nombre || '';
 export const mios = (l, yo) => (yo ? momentos(l).filter((m) => m.pid === yo) : []);
 
+/** Quienes tienen algo asignado pero avisaron que no van, o marcaron que no pueden ese día. */
+export function noVan(l, persona) {
+  return [...new Set(momentos(l).map((m) => m.pid).filter(Boolean))].filter((pid) => {
+    const t = (l.team || []).find((y) => y.pid === pid);
+    return t?.status === 'no' || (t?.status !== 'yes' && persona(pid)?.disp?.[l.date] === 'no');
+  });
+}
+
 /** El último programa de un servicio anterior, para copiarlo. */
 export const anterior = (setlists, l) => setlists.filter((x) => x.id !== l.id && momentos(x).length && x.date <= (l.date || '9999')).sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 /** Se copia el orden; quién hace cada cosa cambia cada domingo. */
