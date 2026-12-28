@@ -12,6 +12,7 @@ const PASOS = [
   ['Qué domingos puedes', 'En «Yo», «¿Qué domingos puedes?»: marca «Puedo» o «No puedo», o «Puedo todo el mes». Al armar el equipo aparecen primero quienes pueden.'],
   ['Avisos al teléfono', 'En «Yo», «Activar avisos». En el iPhone, primero pon la app en la pantalla de inicio. Llegan solo cosas del programa: un servicio nuevo, tu canal de sonido y lo que te toca en el culto. Los manda un líder.'],
   ['Pendientes de los líderes', 'En «Yo», cada líder ve lo que falta antes del próximo culto: multimedia, el sonido y el programa; músicos, acordes y partituras; voces, las guías. El líder del ministerio ve todo.'],
+  ['¿Cómo paso un culto a mi calendario?', 'En el servicio, «Calendario». «Calendario del teléfono» abre el evento para elegir en cuál de tus calendarios queda; si usas el de Google, toca «Google Calendar».'],
   ['Programa del culto', 'Dentro de cada servicio: el culto de corrido (bienvenida, lectura, ofrenda, prédica y las canciones) y quién hace cada cosa. Si te toca algo, lo ves en el inicio.'],
   ['Púlpito y sonido', 'Dentro de cada servicio: dónde se pone cada uno y en qué canal de la mesa se conecta. Se puede copiar la del domingo anterior.'],
   ['Guías de voz', 'En una canción, «Video o audio», o en «Para ensayar»: graba o sube la línea de cada voz.'],

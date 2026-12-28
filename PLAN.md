@@ -625,3 +625,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 13.7)
 - Barra de secciones flotante como la de Instagram, solo íconos.
 - «Calendario» deja elegir: el del teléfono (en iPhone se abre el evento y se escoge el calendario; función `calendario`) o Google Calendar.
+
+## 28/12/2026 (versión 13.8)
+- Ayuda sobre el calendario.

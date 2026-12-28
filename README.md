@@ -34,7 +34,7 @@ El micrófono clásico (`icons/icon-v4-*.png`, `icons/ios-v4.png`), en el ícono
 - `js/views/nueva.js` agregar una alabanza.
 - `js/memoria.js` + `js/views/novedades.js` quién hizo qué (`log[]` en cada canción y servicio, tope 30) y la pantalla «Qué ha pasado».
 - `js/versiones.js` cómo estaba antes la letra: hasta 3 versiones por canción, guardadas solo en cada teléfono.
-- `js/calendario.js` el servicio como evento `.ics` y la marca «ya ensayé».
+- `js/calendario.js` el servicio como evento `.ics` y la marca «ya ensayé». La función `supabase/functions/calendario` usa una copia exacta de este archivo (un test lo exige).
 - `js/views/resumen.js` quién ha servido y qué se ha cantado · `js/views/historia.js` historia de una canción · `js/views/ayuda.js` «Cómo se usa».
 - `js/historial.js` cuándo se cantó cada canción, cuáles no tienen acordes, búsqueda por letra.
 - `js/envivo.js` modo en vivo: mensajes entre teléfonos por Supabase Realtime, no guarda nada en la base.
