@@ -882,3 +882,14 @@ button.cn-novedad { cursor: pointer; }
 .cn-disp small { color: var(--muted); } .cn-disp.col { flex-direction: column; align-items: flex-start; gap: 4px; }
 .cn-app .cn-cargo select { width: auto; }
 .cn-perfil h2, .cn-ficha h2 { max-width: 100%; overflow-wrap: anywhere; }
+/* Púlpito y sonido */
+.cn-pulpito { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cn-lugar { display: flex; flex-direction: column; gap: 6px; min-height: 84px; padding: 8px 6px; border-radius: 14px; background: var(--soft); }
+.cn-lugar > small { font-size: 11px; line-height: 1.2; color: var(--muted); }
+.cn-app .cn-puesto { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.cn-puesto b, .cn-canal { flex: none; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 12px; }
+.cn-puesto span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-app .cn-puesto.yo { border-color: var(--text); border-width: 2px; }
+.cn-bancas { display: block; text-align: center; padding-top: 6px; border-top: 2px solid var(--line); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+.cn-tuyo { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--text); } .cn-tuyo > div { display: flex; flex-direction: column; } .cn-tuyo small { color: var(--muted); }
+.cn-app [hidden] { display: none !important; }

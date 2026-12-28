@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { desdeEquipo, porCanal, repetidos, anterior, texto } from '../js/sonido.js';
+import { combinar } from '../js/store.js';
+
+const l = { id: 'a', name: 'Culto', date: '2027-01-10', team: [{ pid: 'g', role: 'Guitarra' }, { pid: 's', role: 'Soprano' }, { pid: 'p', role: 'Proyección' }] };
+test('propone voces adelante e instrumentos atrás, sin quien no se conecta', () => {
+  const r = desdeEquipo(l, () => ({}));
+  assert.deepEqual(r.map((x) => [x.pid, x.canal, x.lugar]), [['s', '1', 'dc'], ['g', '2', 'ac']]);
+});
+test('ordena por número de canal y avisa los repetidos', () => {
+  const x = [{ canal: '10' }, { canal: '2' }, { canal: '' }, { canal: '2' }];
+  assert.deepEqual(porCanal(x).map((y) => y.canal), ['2', '2', '10', '']);
+  assert.deepEqual(repetidos(x), ['2']);
+});
+test('el anterior es el último que la tenía', () => {
+  const s = [{ id: 'b', date: '2027-01-03', sonido: [{}] }, { id: 'c', date: '2026-12-27', sonido: [{}] }, { id: 'd', date: '2027-01-17', sonido: [{}] }];
+  assert.equal(anterior(s, l).id, 'b');
+});
+test('entre dos teléfonos gana la distribución que se cambió al último', () => {
+  const base = { id: 'a', items: [], team: [] };
+  const r = combinar('setlist', { ...base, sonido: [{ canal: '1' }], sonidoAt: 1 }, { ...base, sonido: [{ canal: '9' }], sonidoAt: 2 });
+  assert.equal(r.sonido[0].canal, '9'); assert.equal(r.sonidoAt, 2);
+  assert.match(texto({ name: 'C', sonido: [{ canal: '1', que: 'Micrófono y cable', lugar: 'dc' }] }, () => 'Ana'), /Canal 1: Ana · Micrófono y cable · adelante al centro/);
+});

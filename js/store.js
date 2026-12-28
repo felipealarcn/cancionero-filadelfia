@@ -159,7 +159,8 @@ export function combinar(tipo, gana, otra) {
       junta.sort((a, b) => (pos.get(a.id) ?? 1e6) - (pos.get(b.id) ?? 1e6));
     }
     const log = juntarLog(gana.log, otra.log);
-    return { ...juntarDatos(tipo, gana, otra), ...juntarTurnos(gana, otra), ...(log.length ? { log } : {}), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
+    const son = (otra.sonidoAt || 0) > (gana.sonidoAt || 0) ? otra : gana;
+    return { ...juntarDatos(tipo, gana, otra), ...juntarTurnos(gana, otra), ...(son.sonidoAt ? { sonido: son.sonido || [], sonidoAt: son.sonidoAt } : {}), ...(log.length ? { log } : {}), items: junta, ...(orden ? { orderAt: orden } : {}), ...(Object.keys(quitados).length ? { quitados } : {}) };
   }
   return gana;
 }
@@ -169,7 +170,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log', 'antes', 'tildesNo'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log', 'antes', 'tildesNo', 'sonido'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {

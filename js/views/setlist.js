@@ -4,6 +4,7 @@ import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primera
 import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../store.js';
 import { delCulto, sinPartitura } from '../partituras.js';
 import { addScoreSheet } from './scores.js';
+import { nombreLugar } from '../sonido.js';
 import { puede, porDisponibilidad } from '../disponibilidad.js';
 import { AREAS } from '../cuenta.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
@@ -272,6 +273,9 @@ export function setlistView(app, id) {
         h('div', { class: 'cn-row wrap' }, cuales.map((s) => h('button', { class: 'cn-btn sm', onclick: () => addScoreSheet(app, { songId: s.id, instrumento: x.instrumento }) }, icon('plus', 14), s.title || 'Sin título')))));
     }
     if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/ensayar`) }, icon('play'), h('div', {}, h('b', {}, 'Para ensayar'), h('small', { class: 'cn-wraptext' }, 'Los videos de estas canciones para voces, guitarra, bajo, batería y teclado')), icon('chevR', 18)));
+
+    const mio = (l.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
+    page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/sonido`) }, icon('live'), h('div', {}, h('b', {}, 'Púlpito y sonido'), h('small', { class: 'cn-wraptext' }, mio ? `Te toca el canal ${mio.canal || '?'} · ${nombreLugar(mio.lugar).toLowerCase()}` : l.sonido?.length ? `${l.sonido.length} conexiones armadas` : 'Dónde va cada uno y en qué canal se conecta')), icon('chevR', 18)));
 
     const team = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Equipo'), h('button', { class: 'cn-btn sm', onclick: () => addMember() }, icon('plus', 16), 'Agregar')));
     l.team ||= [];
