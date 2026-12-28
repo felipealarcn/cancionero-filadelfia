@@ -24,10 +24,3 @@ const ABIERTOS = 'cancionero.abiertos';
 /** Los que se pueden elegir en la primera pantalla: [{id, nombre, publico}]. */
 export const abiertosGuardados = () => { try { const l = JSON.parse(leer(ABIERTOS)); return Array.isArray(l) ? l.filter((x) => idValido(x?.id)) : []; } catch { return []; } };
 export const guardarAbiertos = (l) => poner(ABIERTOS, JSON.stringify(l));
-/** En un espacio que aún no se abrió en este teléfono, que no vuelva a saludar. */
-export function yaSaludado(e) {
-  try {
-    const d = JSON.parse(leer(llaveDatos(e))) || { v: 1, songs: [], settings: {}, sync: { cursor: 0, sent: {}, v: 3 } };
-    d.settings = { ...d.settings, bienvenida: true }; poner(llaveDatos(e), JSON.stringify(d));
-  } catch { /* datos dañados: los resuelve el almacén */ }
-}

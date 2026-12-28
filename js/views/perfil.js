@@ -5,7 +5,7 @@ import { telWhatsApp } from '../telefono.js';
 import { textoDeError } from '../cuenta.js';
 import { fotoValida, hacerFoto } from '../foto.js';
 import { avatar, serYo, elegirRoles } from './persona.js';
-import { CASA, nombreDe, guardarLista, abiertosGuardados, guardarAbiertos, marcarAcceso, yaSaludado } from '../espacio.js';
+import { CASA, nombreDe, guardarLista, abiertosGuardados, guardarAbiertos, marcarAcceso } from '../espacio.js';
 import { irA } from './acceso.js';
 
 const logo = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: '' });
@@ -32,7 +32,7 @@ function fotoPicker(app, d) {
 
 /** La primera pantalla: se elige a qué grupo se entra y después se crea la cuenta o se entra. */
 export function bienvenidaView(app) {
-  const { store, cuenta } = app, casa = { id: CASA, nombre: 'Filadelfia', publico: true };
+  const { store, cuenta } = app, casa = { id: CASA, nombre: 'Filadelfia', publico: false };
   let abiertos = abiertosGuardados(), elegido = app.espacio || CASA;
   const page = h('div', { class: 'cn-page cn-hola' });
   const punto = (ic, t, s) => h('li', {}, icon(ic, 22), h('div', {}, h('b', {}, t), h('small', {}, s)));
@@ -44,12 +44,8 @@ export function bienvenidaView(app) {
   const publico = () => !!grupos().find((x) => x.id === elegido)?.publico;
   /** Si se eligió otro grupo, la app se abre de nuevo ya dentro de él. */
   function ir(ruta) {
-    if (elegido === app.espacio || !app.espacio) {
-      if (ruta !== '/') { app.nav(ruta); return; }
-      store.setSetting('bienvenida', true); app.reemplazar('/'); return;
-    }
+    if (elegido === app.espacio || !app.espacio) { app.nav(ruta); return; }
     marcarAcceso(elegido, publico());
-    if (ruta === '/') yaSaludado(elegido);
     irA(app, elegido, ruta);
   }
   /** Cada grupo se presenta a su manera: el de la iglesia como siempre, los otros como actividad aparte. */
@@ -67,7 +63,6 @@ export function bienvenidaView(app) {
       h('div', { class: 'cn-stack' },
         h('button', { class: 'cn-btn primary', onclick: () => ir('/crear') }, 'Crear mi cuenta'),
         ...[cuenta ? h('button', { class: 'cn-btn', onclick: () => ir('/ingresar') }, 'Ya tengo cuenta') : null,
-          publico() ? h('button', { class: 'cn-btn cn-texto', onclick: () => ir('/') }, 'Mirar sin cuenta') : null,
           ...otros.map((g) => h('button', { class: 'cn-btn cn-texto cn-otrogrupo', onclick: () => { elegido = g.id; pintar(); page.parentElement?.scrollTo(0, 0); } },
             g.id === CASA ? 'Volver al ministerio de Filadelfia' : `Ir al ${g.nombre}`, icon('chevR', 16)))].filter(Boolean)));
   }
@@ -111,7 +106,7 @@ export function crearView(app) {
   }
   function final(conAcceso, aprobada) {
     page.replaceChildren(h('div', { class: 'cn-listo' }, avatar(store.yo(), 'enorme'), h('h2', {}, `Listo, ${d.name.split(' ')[0]}`), h('p', { class: 'cn-muted' }, enLista(d.roles)),
-      conAcceso ? h('p', { class: 'cn-estadocuenta' }, aprobada ? 'Tu cuenta está activa.' : app.bloqueado() ? `Tu cuenta quedó creada. Cuando un líder la acepte vas a ver ${nombreDe(app.espacio)}.` : 'Tu cuenta quedó creada. Falta que el líder la acepte; mientras tanto puedes usar toda la app.') : null,
+      conAcceso ? h('p', { class: 'cn-estadocuenta' }, aprobada ? 'Tu cuenta está activa.' : `Tu cuenta quedó creada. Cuando un líder la acepte vas a ver ${nombreDe(app.espacio)}.`) : null,
       h('button', { class: 'cn-btn primary', onclick: () => app.reemplazar('/') }, 'Ir al inicio'))); arriba(); // ya es alguien: el inicio le muestra sus turnos
   }
   async function terminar(btn) {
@@ -150,8 +145,7 @@ export function crearView(app) {
         campo('clave', 'Contraseña', { type: ver ? 'text' : 'password', 'data-clave': '', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', autocomplete: 'new-password', maxlength: 72 }, 'Al menos 8. La app no puede mandarte otra por correo.'),
         toggle('Ver la contraseña', ver, (v) => { ver = v; page.querySelector('[data-clave]').type = v ? 'text' : 'password'; }),
         campo('numero', 'Tu WhatsApp', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '9 1234 5678' }, 'Solo lo usan las cuentas aceptadas del equipo.'),
-        btn, h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); app.reemplazar('/ingresar'); } }, 'Ya tengo cuenta: entrar'),
-        h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); final(false); } }, 'Guardar mi perfil sin cuenta')));
+        btn, h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); app.reemplazar('/ingresar'); } }, 'Ya tengo cuenta: entrar')));
     }
   }
   pintar();

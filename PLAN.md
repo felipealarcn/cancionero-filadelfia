@@ -655,3 +655,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 15.2)
 - La primera pantalla vuelve a ser la de antes; abajo un enlace cambia a «Campamento de Niños», con su propio título y textos (jóvenes de distintas iglesias), y otro para volver.
+
+## 28/12/2026 (versión 15.3)
+- Felipe: no se ve nada sin cuenta. Filadelfia quedó cerrada (publico=false) y se quitaron «Mirar sin cuenta» y «Guardar mi perfil sin cuenta».
