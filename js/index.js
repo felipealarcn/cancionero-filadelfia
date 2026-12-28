@@ -5,7 +5,7 @@ import { Store, LocalStorageAdapter, decodeShare } from './store.js';
 import { Metronome, Pad, reanudarAudio } from './audio.js';
 import { startSync } from './sync.js';
 import { remoto } from './nube.js';
-import { h, icon, toast, sheet, confirmDialog } from './ui.js';
+import { h, icon, toast, sheet, confirmDialog, destrabar } from './ui.js';
 import { libraryView } from './views/library.js';
 import { songView } from './views/song.js';
 import { editorView } from './views/editor.js';
@@ -300,6 +300,7 @@ export function mountCancionero(container, opts = {}) {
     if (!busy() && esLista(currentPath())) route();
   };
   document.addEventListener('visibilitychange', alVolver);
+  const noMasPegada = destrabar(root, getComputedStyle(container).position === 'fixed');
   // Doble toque: el segundo no cuenta si la pantalla ya está cambiando o si se abrió una hoja encima. Sin esto se creaba todo dos veces.
   root.addEventListener('click', (e) => {
     const hoja = root.querySelector('.cn-sheet:not(.fuera)'), encima = e.target.closest?.('.cn-sheet, .cn-backdrop, .cn-toast');
@@ -319,7 +320,7 @@ export function mountCancionero(container, opts = {}) {
   route();
   function destroy() {
     routeSeq++; cleanups.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); cleanups = [];
-    app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop();
+    noMasPegada(); app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop();
     document.removeEventListener('visibilitychange', sonar); document.removeEventListener('pointerdown', sonar); document.removeEventListener('visibilitychange', alVolver);
     window.removeEventListener('hashchange', alCambiarHash); window.removeEventListener('hashchange', alNavegar); window.removeEventListener('pagehide', alCerrar); tema.removeEventListener?.('change', alTema);
     // Lo que llegue tarde ya no se guarda: pisaría lo que escriba la app recién abierta.

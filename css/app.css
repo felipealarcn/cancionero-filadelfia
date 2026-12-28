@@ -3,7 +3,9 @@
 @font-face { font-family: 'Inter Tight'; src: url('../fonts/InterTight-Medium.woff2') format('woff2'); font-weight: 500 600; font-display: swap; }
 @font-face { font-family: 'Inter Tight'; src: url('../fonts/InterTight-Bold.woff2') format('woff2'); font-weight: 700 900; font-display: swap; }
 html, body { margin: 0; height: 100%; }
-body { background: #ffffff; overscroll-behavior: none; }
+body { background: #ffffff; }
+/* La página nunca se mueve: solo las listas de adentro. Sin esto, en el iPhone un deslizamiento al borde la agarra y la pantalla queda pegada. */
+html, body { overflow: hidden; overscroll-behavior: none; }
 #app { position: fixed; inset: 0; }
 
 .cn-app {
@@ -25,7 +27,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-app a { color: inherit; text-decoration: none; }
 .cn-main { flex: 1; min-height: 0; position: relative; }
 .cn-view { height: 100%; display: flex; flex-direction: column; min-height: 0; }
-.cn-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 28px; }
+.cn-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 28px; }
 .cn-page { max-width: 760px; margin: 0 auto; padding: 14px 16px 24px; }
 .cn-stack { display: flex; flex-direction: column; gap: 14px; }
 .cn-row { display: flex; gap: 10px; align-items: center; }
@@ -108,7 +110,7 @@ body { background: #ffffff; overscroll-behavior: none; }
 .cn-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--bg); border-radius: 22px 22px 0 0; max-height: 88%; display: flex; flex-direction: column; transform: translateY(100%); transition: transform .22s ease; max-width: 640px; margin: 0 auto; border-top: 1px solid var(--line); box-shadow: none; }
 .cn-sheet.in { transform: none; } .cn-sheet.wide { max-width: 760px; }
 .cn-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0 20px; } .cn-sheet-head b { font-size: 17px; }
-.cn-sheet-body { padding: 8px 16px calc(env(safe-area-inset-bottom) * .35 + 20px); overflow-y: auto; }
+.cn-sheet-body { padding: 8px 16px calc(env(safe-area-inset-bottom) * .35 + 20px); overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .cn-toast { position: absolute; left: 50%; bottom: 90px; transform: translate(-50%, 20px); background: #241619; color: #fff; padding: 10px 18px; border-radius: 999px; opacity: 0; transition: .25s; z-index: 40; font-size: 14px; max-width: 90%; }
 .cn-toast.in { opacity: 1; transform: translate(-50%, 0); }
 

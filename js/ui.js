@@ -75,6 +75,34 @@ export function borrar(app, tipo, id, nombre, ir) {
   setTimeout(() => app.toast(`Eliminaste «${nombre}»`, { texto: 'Deshacer', fn: volver }), 50);
 }
 
+/**
+ * El iPhone a veces deja la pantalla pegada (sin poder subir ni bajar) al cerrar el teclado o al volver a la app.
+ * Aquí se suelta sola. `pagina`: la app ocupa toda la página y se puede devolver la ventana a su lugar.
+ */
+export function destrabar(root, pagina) {
+  const escribiendo = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  const soltar = () => {
+    if (escribiendo()) return; // con el teclado abierto no se mueve nada
+    if (pagina) window.scrollTo(0, 0);
+    root.querySelectorAll('.cn-scroll, .cn-sheet-body').forEach((s) => {
+      const y = s.scrollTop;
+      s.style.overflowY = 'hidden'; void s.offsetHeight; s.style.overflowY = ''; s.scrollTop = y;
+    });
+  };
+  const luego = () => setTimeout(soltar, 250);
+  const volvio = () => { if (document.visibilityState === 'visible') luego(); };
+  // Un fondo oscuro que quedó sin su hoja taparía toda la pantalla.
+  const huerfanos = () => { if (!root.querySelector('.cn-sheet')) root.querySelectorAll('.cn-backdrop').forEach((b) => b.remove()); };
+  document.addEventListener('focusout', luego); document.addEventListener('visibilitychange', volvio);
+  window.addEventListener('pageshow', luego); window.addEventListener('orientationchange', luego);
+  document.addEventListener('touchstart', huerfanos, { capture: true, passive: true });
+  return () => {
+    document.removeEventListener('focusout', luego); document.removeEventListener('visibilitychange', volvio);
+    window.removeEventListener('pageshow', luego); window.removeEventListener('orientationchange', luego);
+    document.removeEventListener('touchstart', huerfanos, { capture: true });
+  };
+}
+
 /** Hoja inferior. content: nodo. Devuelve {close}. */
 export function sheet(root, { title, content, wide = false, onClose }) {
   const back = h('div', { class: 'cn-backdrop' });

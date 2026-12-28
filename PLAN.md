@@ -670,3 +670,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 16.2)
 - Editor: intro, instrumental y finales sin letra aparecen en «Acordes», con sus acordes en fila («+ Acorde», «Otra línea») y un campo de indicación en cada parte.
+
+## 28/12/2026 (versión 16.3)
+- Pantalla pegada en el iPhone (no subía ni bajaba): la página ya no se puede mover, las listas no arrastran a la página, y al cerrar el teclado o volver a la app se sueltan solas.
