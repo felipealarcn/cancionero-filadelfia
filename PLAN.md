@@ -508,3 +508,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 10.1)
 - En un culto pasado, probar otro tono ya no reescribe la historia.
+
+## 28/12/2026 (versión 10.2)
+- Cada partitura muestra quién la subió; para subir hay que decir quién eres.
