@@ -27,7 +27,7 @@ import { corto } from './roles.js';
 import { novedadesView } from './views/novedades.js';
 import { resumenView } from './views/resumen.js';
 import { adminView } from './views/admin.js';
-import { accesoView, irA } from './views/acceso.js';
+import { accesoView } from './views/acceso.js';
 import { CASA, actual as espacioElegido, elegir, llaveDatos, lista, guardarLista, nombreDe, sinAcceso, marcarAcceso } from './espacio.js';
 import { uid } from './chordpro.js';
 
@@ -143,7 +143,7 @@ export function mountCancionero(container, opts = {}) {
     if (espacio !== CASA && !l.some((x) => x.espacio === espacio)) l.push({ espacio, nombre: nombreDe(espacio), aprobada: true });
     if (!RAICES.includes(currentPath()) || (l.length < 2 && espacio === CASA)) return;
     main.querySelector('.cn-scroll')?.prepend(h('div', { class: 'cn-espacios', role: 'group', 'aria-label': 'Espacio' },
-      l.map((x) => h('button', { type: 'button', class: x.espacio === espacio ? 'on' : '', 'aria-pressed': String(x.espacio === espacio), onclick: () => { if (x.espacio !== espacio) irA(app, x.espacio); } }, x.nombre))));
+      l.map((x) => h('button', { type: 'button', class: x.espacio === espacio ? 'on' : '', 'aria-pressed': String(x.espacio === espacio), onclick: () => { if (x.espacio !== espacio) app.cambiarEspacio(x.espacio, currentPath()); } }, x.nombre))));
   }
   let pedidosEspacios = 0;
   app.refrescarEspacios = async (ya) => {
@@ -306,17 +306,35 @@ export function mountCancionero(container, opts = {}) {
     if ((propia && Date.now() - propia < 1000) || (hoja && !encima)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   window.addEventListener('hashchange', alCambiarHash);
-  window.addEventListener('hashchange', () => app.sync?.schedule(300));
+  const alNavegar = () => app.sync?.schedule(300), alCerrar = () => store.flush(), tema = matchMedia('(prefers-color-scheme: dark)'), alTema = () => app.applyTheme();
+  window.addEventListener('hashchange', alNavegar);
   app.applyTheme(); store.on(() => app.applyTheme());
   let miFicha = ''; store.on(() => { const f = store.yo()?.name || ''; if (f !== miFicha) { miFicha = f; drawTabs(currentPath()); } });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => app.applyTheme());
-  window.addEventListener('pagehide', () => store.flush());
+  tema.addEventListener?.('change', alTema);
+  window.addEventListener('pagehide', alCerrar);
   // Tras una llamada o bloquear el teléfono, iOS deja el audio en pausa.
   const sonar = () => { if (document.visibilityState === 'visible' && (app.metro.running || app.pad.on)) reanudarAudio(); };
   document.addEventListener('visibilitychange', sonar); document.addEventListener('pointerdown', sonar);
   store.ready.then(() => store.quitarEnBlanco(currentPath().match(/^\/song\/([^/]+)\/edit/)?.[1]));
   route();
-  return { app, store, navigate: app.nav, destroy() { app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop(); document.removeEventListener('visibilitychange', sonar); document.removeEventListener('pointerdown', sonar); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('hashchange', alCambiarHash); root.remove(); } };
+  function destroy() {
+    routeSeq++; cleanups.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); cleanups = [];
+    app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop();
+    document.removeEventListener('visibilitychange', sonar); document.removeEventListener('pointerdown', sonar); document.removeEventListener('visibilitychange', alVolver);
+    window.removeEventListener('hashchange', alCambiarHash); window.removeEventListener('hashchange', alNavegar); window.removeEventListener('pagehide', alCerrar); tema.removeEventListener?.('change', alTema);
+    // Lo que llegue tarde ya no se guarda: pisaría lo que escriba la app recién abierta.
+    store.flush(); store.adapter = { load: () => null, save() {} };
+    root.remove();
+  }
+  /** Pasa a otro espacio en el mismo lugar, sin recargar la página ni perder la sección en la que se está. */
+  app.cambiarEspacio = (e, ruta = '/') => {
+    if (opts.storage) return;
+    store.flush(); elegir(e); destroy();
+    history.replaceState(null, '', prefix + ruta);
+    const nueva = mountCancionero(container, opts); // fuera de la llamada: sin alCambiar, `?.()` no la evaluaría
+    opts.alCambiar?.(nueva);
+  };
+  return { app, store, navigate: (ruta) => app.nav(ruta), destroy };
 }
 
 async function importView(app, code) {

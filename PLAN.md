@@ -664,3 +664,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 16.0)
 - Fuera de Filadelfia (campamento): sin «¿Qué domingos puedes?», todos en todos los servicios (sin confirmar ni quitar), un solo cargo «Líder de …» y el administrador no figura como líder.
+
+## 28/12/2026 (versión 16.1)
+- Cambiar entre Filadelfia y Campamento ya no recarga ni manda al inicio: queda en la misma sección.

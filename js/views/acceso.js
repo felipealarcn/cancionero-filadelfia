@@ -2,11 +2,11 @@
 import { h, icon, field } from '../ui.js';
 import { telWhatsApp } from '../telefono.js';
 import { textoDeError } from '../cuenta.js';
-import { CASA, nombreDe, elegir } from '../espacio.js';
+import { CASA, nombreDe } from '../espacio.js';
 import { elegirRoles } from './persona.js';
 
 const logo = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: '' });
-export const irA = (app, e, ruta = '/') => { app.store.flush(); elegir(e); location.hash = `${app.prefix}${ruta}`; location.reload(); };
+export const irA = (app, e, ruta = '/') => app.cambiarEspacio(e, ruta);
 
 export function accesoView(app) {
   const { cuenta, store } = app, nombre = nombreDe(app.espacio);
