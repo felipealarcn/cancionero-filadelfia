@@ -819,6 +819,8 @@ button.cn-novedad { cursor: pointer; }
 .cn-version { border-top: 1px solid var(--line); padding: 4px 0; } .cn-version summary { padding: 10px 0; cursor: pointer; }
 .cn-version pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; color: var(--muted); max-height: 220px; overflow: auto; margin: 0 0 8px; }
 .cn-app .cn-atajo { display: flex; justify-content: center; width: 100%; margin: 8px 0 0; }
+.cn-app .cn-nextwrap .cn-aviso-nov { width: 100%; margin: 8px 0 0; }
+.cn-nextwrap:has(.cn-aviso-nov) { margin-bottom: 8px; }
 @media (max-height: 500px) { .cn-app .cn-atajo { display: none; } }
 
 /* Perfil, bienvenida y cuenta (28/12) */
