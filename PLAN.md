@@ -641,3 +641,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 14.1)
 - iPhone: «Calendario» abre el evento directo (armado en el teléfono), sin el aviso de permitir ni la página en blanco.
 - Los domingos que vienen quedan a la vista en Servicios, y en la portada mientras falte marcarlos.
+
+## 28/12/2026 (versión 14.2)
+- La primera sección se llama «Inicio» (casita); la lista lleva el título «Canciones».

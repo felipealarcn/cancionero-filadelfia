@@ -196,7 +196,7 @@ export function libraryView(app) {
   const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, 'Ministerio de Alabanza'));
   const top = h('header', { class: 'cn-top marca' }, barra, campana, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
   const titulo = h('h1', { class: 'cn-portada' }, 'Ministerio de Alabanza');
-  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, redBox, pidenBox, novBox, fotoBox, h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
+  const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, redBox, pidenBox, novBox, fotoBox, h('h2', { class: 'cn-h3 cn-titcanciones' }, 'Canciones'), h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.classList.toggle('buscando', !!q);
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });
   const view = h('div', { class: 'cn-view' }, top, scroller);

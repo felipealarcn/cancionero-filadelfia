@@ -48,7 +48,7 @@ export function mountCancionero(container, opts = {}) {
     applyTheme() { const t = store.settings().theme; root.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; },
   };
 
-  const TABS = [['/', 'Canciones', 'music'], ['/sets', 'Servicios', 'cal'], ['/team', 'Equipo', 'users'], ['/yo', 'Yo', 'user']];
+  const TABS = [['/', 'Inicio', 'home'], ['/sets', 'Servicios', 'cal'], ['/team', 'Equipo', 'users'], ['/yo', 'Yo', 'user']];
   const currentPath = () => (location.hash.startsWith(prefix) ? location.hash.slice(prefix.length) : '') || '/';
 
   // La barra se arma una sola vez: así el óvalo puede deslizarse de una sección a otra.

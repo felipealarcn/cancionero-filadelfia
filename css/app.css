@@ -963,3 +963,4 @@ button.cn-novedad { cursor: pointer; }
 .cn-dia.si { border: 1.5px solid var(--terra); background: var(--terra); color: #fff; }
 .cn-dia.no { border: 1.5px solid var(--muted); color: var(--muted); }
 .cn-domingos-host { max-width: 980px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; width: 100%; }
+.cn-titcanciones { max-width: 980px; margin: 18px auto 4px; padding: 0 16px; width: 100%; box-sizing: border-box; }
