@@ -29,7 +29,7 @@ function comoEstaba(de, a) {
 }
 
 /** La corrección para una palabra dentro de su línea, o ''. */
-function corregida(palabra, antes, despues, resto) {
+function corregida(palabra, antes, despues, resto, sigue) {
   const p = palabra.toLowerCase(), ant = antes.toLowerCase(), sig = despues.toLowerCase();
   let r = SOBRAN.get(p) || DIC.get(p) || '';
   if (p === 'veras' && ant === 'de') return '';
@@ -38,8 +38,8 @@ function corregida(palabra, antes, despues, resto) {
   if (!r && p === 'cuan' && sig) r = 'cuán';
   if (!r && p === 'tu' && /^(eres|estás|estas|reinas|reinarás|serás|seras|puedes|sabes|harás)$/.test(sig)) r = 'tú';
   if (!r && p === 'se' && ant === 'yo' && !/^(la|lo|las|los|le|les)$/.test(sig)) r = 'sé';
-  // «para mí», «en él»: solo cuando ahí termina la frase.
-  if (!r && (p === 'mi' || p === 'el') && /^(a|de|en|por|para|con|sin)$/.test(ant) && /^\s*([.,;:!?)]|$)/.test(resto)) {
+  // «para mí», «en él»: solo cuando ahí termina la frase. Un renglón cortado («en el / pesebre») no cuenta.
+  if (!r && (p === 'mi' || p === 'el') && /^(a|de|en|por|para|con|sin)$/.test(ant) && (sigue ? /^\s*[.,;:!?)]/ : /^\s*([.,;:!?)]|$)/).test(resto)) {
     r = p === 'mi' ? (ant === 'con' ? '' : 'mí') : 'él';
   }
   if (!r) return '';
@@ -50,7 +50,7 @@ function corregida(palabra, antes, despues, resto) {
 const LETRAS = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g;
 
 /** Las correcciones de una línea, con la posición de cada una en el texto original (los [acordes] se saltan). */
-function deLinea(linea) {
+function deLinea(linea, sigue = false) {
   let plano = ''; const pos = [];
   for (let i = 0; i < linea.length; i++) {
     if (linea[i] === '[') { const fin = linea.indexOf(']', i); if (fin > i) { i = fin; continue; } }
@@ -58,7 +58,7 @@ function deLinea(linea) {
   }
   const palabras = [...plano.matchAll(LETRAS)];
   return palabras.map((m, i) => {
-    const a = corregida(m[0], palabras[i - 1]?.[0] || '', palabras[i + 1]?.[0] || '', plano.slice(m.index + m[0].length));
+    const a = corregida(m[0], palabras[i - 1]?.[0] || '', palabras[i + 1]?.[0] || '', plano.slice(m.index + m[0].length), sigue);
     return a ? { de: m[0], a, en: [...m[0]].map((_, k) => pos[m.index + k]), linea: plano.trim() } : null;
   }).filter(Boolean);
 }
@@ -76,11 +76,13 @@ export function sugerencias(song) {
   if (firma) hechas.set(song, { firma, r });
   return r;
 }
+/** Cada renglón y si la frase puede seguir en el de abajo. */
+const renglones = (t) => t.split('\n').map((l, i, a) => [l, !!a[i + 1]?.trim()]);
 function buscar(song) {
   const no = new Set(song.tildesNo || []), m = new Map();
   for (const t of textos(song)) {
-    for (const l of t.split('\n')) {
-      for (const x of deLinea(l)) {
+    for (const [l, sigue] of renglones(t)) {
+      for (const x of deLinea(l, sigue)) {
         const k = clave(x); if (no.has(k)) continue;
         const y = m.get(k); if (y) y.veces++; else m.set(k, { clave: k, de: x.de, a: x.a, linea: x.linea, veces: 1 });
       }
@@ -91,9 +93,9 @@ function buscar(song) {
 
 /** El texto con las correcciones aceptadas puestas. Las letras cambian una por una: los acordes no se mueven. */
 export function corregirTexto(texto, aceptadas) {
-  return String(texto || '').split('\n').map((l) => {
+  return renglones(String(texto || '')).map(([l, sigue]) => {
     const c = [...l];
-    for (const x of deLinea(l)) if (aceptadas.has(clave(x))) x.en.forEach((i, k) => { l[i] !== undefined && (c[i] = x.a[k]); });
+    for (const x of deLinea(l, sigue)) if (aceptadas.has(clave(x))) x.en.forEach((i, k) => { l[i] !== undefined && (c[i] = x.a[k]); });
     return c.join('');
   }).join('\n');
 }

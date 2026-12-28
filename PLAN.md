@@ -581,3 +581,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 12.5)
 - «¿Qué domingos puedes?» va por mes (unos tres meses), con «Puedo todo el mes».
+
+## 28/12/2026 (versión 12.6)
+- Tildes: «en el» o «en mi» al final de un renglón cortado ya no se proponen como «él» o «mí».
+- `supabase/restaurar-respaldo.sql`: cómo recuperar algo del respaldo semanal.

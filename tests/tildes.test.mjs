@@ -31,3 +31,8 @@ test('lo que está bien escrito en la Biblia no se toca', () => {
 test('palabras de la Biblia y de los himnos que no tienen otra lectura', () => {
   assert.deepEqual(pares('Jehova es mi pastor\nllename y usame\nel nacio en Belen'), ['Jehova>Jehová', 'llename>lléname', 'usame>úsame', 'nacio>nació', 'Belen>Belén']);
 });
+test('un renglón cortado no se toma como final de frase', () => {
+  assert.deepEqual(pares('Y al que está en el\ntrono'), []);
+  assert.deepEqual(pares('yo confío en el'), ['el>él']);
+  assert.deepEqual(pares('todo lo dio por mi.\nAmén'), ['mi>mí']);
+});
