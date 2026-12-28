@@ -4,6 +4,7 @@ import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primera
 import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../store.js';
 import { delCulto, sinPartitura } from '../partituras.js';
 import { addScoreSheet } from './scores.js';
+import { archivo } from '../freeshow.js';
 import { nombreLugar } from '../sonido.js';
 import { puede, porDisponibilidad } from '../disponibilidad.js';
 import { AREAS } from '../cuenta.js';
@@ -386,11 +387,23 @@ export function setlistView(app, id) {
     pintar();
   }
 
+  /** El proyecto de FreeShow con las canciones en orden, para abrirlo en el computador de la iglesia. */
+  async function paraPantallas() {
+    const canciones = l.items.map((it) => ({ song: store.song(it.songId), it })).filter((x) => x.song).map((x) => ({ song: x.song, arr: resolveArr(x.song, x.it.arrId) }));
+    const nombre = `${l.name || 'Culto'} ${l.date || ''}`.trim(), limpio = nombre.replace(/[^\p{L}\p{N} .-]+/gu, '').slice(0, 60) || 'Culto';
+    const f = new File([archivo(nombre, canciones)], `${limpio}.project`, { type: 'application/zip' });
+    // En el teléfono se manda por AirDrop o WhatsApp; en el computador se descarga.
+    try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: nombre }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+    const a = h('a', { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    app.toast('Descargado. En FreeShow: Archivo → Importar → Proyecto de FreeShow');
+  }
+
   const menu = () => {
     const s = sheet(app.root, { title: l.name, content: h('div', { class: 'cn-list' },
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
       row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: l.name, url }, 'Enlace copiado'); }),
       row('print', 'Imprimir o guardar PDF', () => printSet(app, l)),
+      l.items.length ? row('play', 'Archivo para las pantallas (FreeShow)', () => paraPantallas()) : null,
       l.date >= todayISO() ? row('cal', 'Agregar a mi calendario', () => alCalendario(app, l)) : null,
       row('copy', 'Duplicar servicio', () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid(); delete c.quitados; c.name += ' (copia)'; const cej = { ...(store.settings().cejillas || {}) }; c.items.forEach((x) => { const viejo = x.id; x.id = uid(); if (viejo in cej) cej[x.id] = cej[viejo]; }); store.setSetting('cejillas', cej); c.team = c.team.filter(convocado); c.team.forEach((t) => { t.status = 'pending'; delete t.listo; }); c.createdAt = Date.now(); c.date = proximaIgual(l.date); c.log = []; store.anotar(c, 'creado', 'copió el servicio'); store.saveSetlist(c); app.nav(`/set/${c.id}`); if (c.date !== l.date) app.toast(`Copia con fecha ${fmtDate(c.date)}`); }),
       row('trash', 'Eliminar servicio', async () => { if (await app.confirm({ title: 'Eliminar servicio', text: `Se eliminará «${l.name || 'Servicio'}» para todo el equipo.`, ok: 'Eliminar', danger: true })) borrar(app, 'setlist', l.id, l.name || 'Servicio', '/sets'); }, true)) });

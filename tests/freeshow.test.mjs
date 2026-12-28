@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { partirLinea, diapositivas, proyecto, archivo, LARGO } from '../js/freeshow.js';
+
+const song = { title: 'Ángeles cantando están', sections: [{ id: 'v', name: 'Verso', text: '[G]Ángeles cantando están tan dulcísima canción\n[C]las montañas su eco dan' }, { id: 'c', name: 'Coro', text: '[D]Gloria\n[G D]\n{c: suave}' }] };
+const arr = { order: [{ s: 'v' }, { s: 'c' }] };
+
+test('las líneas largas se parten y ninguna queda muy larga', () => {
+  const r = partirLinea('Ángeles cantando están tan dulcísima canción');
+  assert.ok(r.length >= 2 && r.every((x) => x.length <= LARGO));
+  assert.equal(r.join(' '), 'Ángeles cantando están tan dulcísima canción');
+});
+test('2 líneas por diapositiva, sin acordes ni notas, asterisco solo al final', () => {
+  const d = diapositivas(song, arr);
+  assert.ok(d.every((x) => x.lineas.length <= 2));
+  const todo = d.flatMap((x) => x.lineas).join('\n');
+  assert.doesNotMatch(todo, /\[|suave/);
+  assert.equal(todo.split('*').length, 2); assert.ok(todo.endsWith('Gloria *'));
+});
+test('el proyecto lleva las canciones en orden y el zip se abre', () => {
+  const p = proyecto('Culto', [{ song, arr }, { song: { ...song, title: 'Santo' }, arr }], 1000);
+  assert.deepEqual(p.project.shows.map((s) => p.shows[s.id].name), ['Ángeles cantando están', 'Santo']);
+  const f = join(mkdtempSync(join(tmpdir(), 'fs-')), 'a.project'); writeFileSync(f, archivo('Culto', [{ song, arr }]));
+  const data = JSON.parse(execFileSync('unzip', ['-p', f, 'data.json']).toString());
+  assert.equal(data.project.name, 'Culto');
+  execFileSync('unzip', ['-t', f]);
+});
