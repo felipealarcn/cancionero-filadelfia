@@ -123,6 +123,7 @@ export function mountCancionero(container, opts = {}) {
   app.bloqueado = () => !!cloud && sinAcceso(espacio);
   /** Quién es uno en Filadelfia, para no volver a preguntarlo en otro espacio. */
   app.miFicha = () => { const d = guardadoDe(CASA); return d?.people?.find((p) => p.id === d.settings?.yo) || null; };
+  app.cancionesDe = (e) => guardadoDe(e)?.songs || [];
   app.tieneCasa = () => lista().some((x) => x.espacio === CASA) || !!guardadoDe(CASA)?.settings?.yo;
   app.pedirEntrar = async (ficha, numero) => {
     const id = ficha.id || uid();

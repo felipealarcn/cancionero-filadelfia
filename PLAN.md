@@ -673,3 +673,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 16.3)
 - Pantalla pegada en el iPhone (no subía ni bajaba): la página ya no se puede mover, las listas no arrastran a la página, y al cerrar el teclado o volver a la app se sueltan solas.
+
+## 28/12/2026 (versión 16.4)
+- Lo que se agrega en el campamento queda también en Filadelfia (supabase/campamento.sql). La copia sigue los cambios del campamento hasta que alguien la edita o borra en la iglesia.
+- «Traer de Filadelfia» en la lista del campamento, solo para el administrador.

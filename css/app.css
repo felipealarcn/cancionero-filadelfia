@@ -988,3 +988,8 @@ button.cn-novedad { cursor: pointer; }
 .cn-fac i { font-style: normal; font-weight: 400; color: var(--muted); }
 .cn-fac.mas { background: none; border-style: dashed; }
 .cn-otralinea { align-self: flex-start; }
+
+.cn-traer { display: flex; align-items: center; gap: 14px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.cn-traer input { width: 24px; height: 24px; flex: none; accent-color: var(--terra); }
+.cn-traer span { display: flex; flex-direction: column; min-width: 0; } .cn-traer small { color: var(--muted); }
+.cn-traer-caja:empty { display: none; } .cn-traer-caja { padding: 0 20px 8px; }

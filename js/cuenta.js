@@ -66,6 +66,7 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
     pedir: (persona, nombre, roles, numero) => rpc('pedir_entrar', { p_espacio: espacio, p_persona: persona, p_nombre: nombre, p_roles: roles, p_numero: numero }),
     espacios: () => rpc('mis_espacios'),
     soyAdmin: () => rpc('admin_soy'),
+    copiarCanciones: (ids, destino) => rpc('cancionero_copiar_canciones', { p_ids: ids, p_destino: destino }),
     adminEspacios: () => rpc('admin_espacios'),
     adminGuardar: (x) => rpc('admin_guardar_espacio', { p_id: x.id, p_nombre: x.nombre, p_abierto: x.abierto, p_recibe: x.recibe, p_publico: x.publico, p_abre: x.abre || null, p_cierra: x.cierra || null }),
     adminBorrar: (id) => rpc('admin_borrar_espacio', { p_id: id }),
