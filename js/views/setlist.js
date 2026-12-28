@@ -2,7 +2,8 @@ import { direccion } from '../mudanza.js';
 import { h, icon, iconBtn, sheet, field, segmented, debounce, fmtDate, compartir, calza, cuantos, borrar } from '../ui.js';
 import { alTerminarBajada, bajando, brandHeader, esperando, fechaGrande, primeraBajada } from './library.js';
 import { resolveArr, encodeShare, knowsKey, marcarDato, quitarItems } from '../store.js';
-import { delCulto } from '../partituras.js';
+import { delCulto, sinPartitura } from '../partituras.js';
+import { addScoreSheet } from './scores.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
 import { ensayo } from '../calendario.js';
 import { enLista, corto } from '../roles.js';
@@ -262,6 +263,12 @@ export function setlistView(app, id) {
     page.append(songs);
     const partes = delCulto(l, store.scores(), store.yo()?.roles);
     if (partes.lista.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/score/${partes.lista[0].id}`) }, icon('book'), h('div', {}, h('b', {}, partes.mias ? 'Mis partituras' : 'Partituras'), h('small', { class: 'cn-wraptext' }, partes.lista.map((p) => `${p.title} (${p.instrument})`).join(' · '))), icon('chevR', 18)));
+    // Para que nadie llegue el domingo sin su partitura: se sube desde aquí mismo.
+    if (!(l.date && l.date < localISO())) for (const x of sinPartitura(l, store.scores(), store.people())) {
+      const cuales = x.faltan.map((id) => store.song(id)).filter(Boolean);
+      if (cuales.length) page.append(h('div', { class: 'cn-sinpart' }, h('p', { class: 'cn-faltan' }, `Falta partitura de ${x.instrumento.toLowerCase()}:`),
+        h('div', { class: 'cn-row wrap' }, cuales.map((s) => h('button', { class: 'cn-btn sm', onclick: () => addScoreSheet(app, { songId: s.id, instrumento: x.instrumento }) }, icon('plus', 14), s.title || 'Sin título')))));
+    }
     if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/ensayar`) }, icon('play'), h('div', {}, h('b', {}, 'Para ensayar'), h('small', { class: 'cn-wraptext' }, 'Los videos de estas canciones para voces, guitarra, bajo, batería y teclado')), icon('chevR', 18)));
 
     const team = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Equipo'), h('button', { class: 'cn-btn sm', onclick: () => addMember() }, icon('plus', 16), 'Agregar')));

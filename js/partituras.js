@@ -14,6 +14,14 @@ export function delCulto(servicio, partituras, roles = []) {
   return { lista: mias.length ? mias : unicas, mias: mias.length };
 }
 
+/** Quienes leen partitura y van a este culto, con las canciones que todavía no tienen la suya. */
+const LEEN = ['Violín', 'Flauta'];
+export function sinPartitura(servicio, partituras, personas = []) {
+  const van = (servicio?.team || []).filter((t) => t.status !== 'no').map((t) => (t.role ? [t.role] : personas.find((p) => p.id === t.pid)?.roles || [])).flat();
+  const canciones = [...new Set((servicio?.items || []).map((i) => i.songId))];
+  return LEEN.filter((i) => van.includes(i)).map((instrumento) => ({ instrumento, faltan: canciones.filter((id) => !partituras.some((p) => p.songId === id && p.instrument === instrumento)) })).filter((x) => x.faltan.length);
+}
+
 const clave = (path) => new URL(`partituras-local/${path}`, location.href).href;
 const abrir = () => (globalThis.caches ? caches.open(CACHE_PARTITURAS) : null);
 

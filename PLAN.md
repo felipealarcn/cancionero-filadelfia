@@ -514,3 +514,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 10.3)
 - En Novedades, una canción sin título ya no aparece como «».
+
+## 28/12/2026 (versión 10.4)
+- El culto avisa qué canciones no tienen partitura para violín o flauta, con botón para subirla.

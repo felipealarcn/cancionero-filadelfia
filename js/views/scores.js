@@ -74,13 +74,13 @@ function editScoreSheet(app, id, onDone) {
       } }, 'Guardar'))) });
 }
 
-export function addScoreSheet(app, { songId = '' }) {
+export function addScoreSheet(app, { songId = '', instrumento = '' }) {
   const { store } = app;
   if (app.sync && !store.settings().yo) { app.toast('Antes dinos quién eres: así queda quién subió cada partitura'); app.nav('/entrar'); return; }
   const linked = store.song(songId);
   const title = h('input', { placeholder: 'Ej. Noche de Paz', autocomplete: 'off', value: linked?.title || '' });
   const inst = instrumentos();
-  const miInst = INSTRUMENTOS.find((i) => esDeMiRol(i, store.yo()?.roles)); if (miInst) inst.value = miInst;
+  const miInst = INSTRUMENTOS.find((i) => esDeMiRol(i, store.yo()?.roles)); if (instrumento || miInst) inst.value = instrumento || miInst;
   const songSel = canciones(store, songId);
   const file = h('input', { type: 'file', accept: 'application/pdf,image/jpeg,image/png', onchange: () => {
     const f = file.files[0];
