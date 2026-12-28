@@ -31,6 +31,19 @@ export function marcar(disp, fecha, valor, hoy) {
   return r;
 }
 
+/** Los puestos que casi siempre van (en la mitad o más de los últimos 6 cultos) y que nadie de los que pueden cubre. */
+export function sinCubrir(servicios, pueden, fecha) {
+  const antes = servicios.filter((l) => l.date && l.date < fecha && l.team?.some((t) => t.role)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  if (antes.length < 2 || !pueden.length) return [];
+  const n = new Map();
+  for (const l of antes) for (const r of new Set(l.team.filter((t) => t.status !== 'no').map((t) => t.role).filter(Boolean))) n.set(r, (n.get(r) || 0) + 1);
+  const hay = new Set(pueden.flatMap((p) => p.roles || []));
+  return [...n].filter(([r, c]) => c * 2 >= antes.length && !hay.has(r)).sort((a, b) => b[1] - a[1]).map(([r]) => r);
+}
+
+/** Quienes no han dicho nada de ninguna de esas fechas. */
+export const sinResponder = (gente, fechas) => gente.filter((p) => !fechas.some((f) => puede(p, f)));
+
 /** Primero quienes pueden, después quienes no han dicho, al final quienes no pueden. */
 export const porDisponibilidad = (gente, fecha) => [...gente].sort((a, b) => peso(a, fecha) - peso(b, fecha));
 const peso = (p, f) => ({ si: 0, no: 2 })[puede(p, f)] ?? 1;

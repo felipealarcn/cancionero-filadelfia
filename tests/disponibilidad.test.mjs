@@ -26,3 +26,13 @@ test('por mes, y «puedo todo el mes» no cambia lo que ya se dijo', async () =>
   assert.deepEqual(porMes(['2027-01-24', '2027-01-31', '2027-02-07']), [['2027-01', ['2027-01-24', '2027-01-31']], ['2027-02', ['2027-02-07']]]);
   assert.deepEqual(marcarLibres({ '2027-01-24': 'no' }, ['2027-01-24', '2027-01-31'], '2027-01-01'), { '2027-01-24': 'no', '2027-01-31': 'si' });
 });
+
+test('avisa qué puesto de siempre no cubre nadie de los que pueden, y quién no ha respondido', async () => {
+  const { sinCubrir, sinResponder } = await import('../js/disponibilidad.js');
+  const s = (date) => ({ date, team: [{ role: 'Batería', status: 'yes' }, { role: 'Guitarra', status: 'yes' }] });
+  const hist = [s('2027-01-03'), s('2027-01-10')];
+  assert.deepEqual(sinCubrir(hist, [{ roles: ['Guitarra'] }], '2027-01-17'), ['Batería']);
+  assert.deepEqual(sinCubrir(hist, [], '2027-01-17'), []);
+  assert.deepEqual(sinCubrir(hist.slice(1), [{ roles: [] }], '2027-01-17'), []);
+  assert.deepEqual(sinResponder([{ id: 1, disp: { '2027-01-17': 'no' } }, { id: 2 }], ['2027-01-17']).map((p) => p.id), [2]);
+});

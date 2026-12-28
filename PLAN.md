@@ -614,3 +614,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 13.4)
 - El evento que se guarda en el calendario dice también lo que te toca en el programa.
+
+## 28/12/2026 (versión 13.5)
+- Disponibilidad del equipo: cada domingo dice qué puesto de siempre no cubre nadie de los que pueden.
+- «Pedir que respondan»: mensaje listo para mandar con quienes faltan.

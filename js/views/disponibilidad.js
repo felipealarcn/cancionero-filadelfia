@@ -1,6 +1,6 @@
 // «¿Qué domingos puedes?»: cada uno marca los suyos; en «Equipo» se ve quién puede cada día.
-import { h, icon, iconBtn, segmented, fmtDate } from '../ui.js';
-import { fechasPorMarcar, porMes, marcar, marcarLibres, puede } from '../disponibilidad.js';
+import { h, icon, iconBtn, segmented, fmtDate, compartir } from '../ui.js';
+import { fechasPorMarcar, porMes, marcar, marcarLibres, puede, sinCubrir, sinResponder } from '../disponibilidad.js';
 import { localISO } from '../dates.js';
 import { porNombre } from './persona.js';
 
@@ -24,13 +24,17 @@ export function disponibilidadView(app) {
   }
   function equipo() {
     const gente = porNombre(store.people());
-    return porMes(fechas()).flatMap(([mes, dias]) => [h('h3', { class: 'cn-h3' }, nombreMes(mes)), h('div', { class: 'cn-list' }, dias.map((f) => {
+    const [mes, dias] = porMes(fechas())[0] || ['', []], faltan = sinResponder(gente, dias);
+    const pedir = () => compartir(app, { text: `¿Qué domingos de ${nombreMes(mes).split(' ')[0].toLowerCase()} puedes? Márcalos en la aplicación, en «Yo».\nFaltan: ${nombres(faltan)}\n${location.origin}${location.pathname}` }, 'Mensaje copiado');
+    return [faltan.length && dias.length ? h('button', { class: 'cn-btn', onclick: pedir }, icon('share', 18), `Pedir que respondan (${faltan.length})`) : null, ...porMes(fechas()).flatMap(([mes, dias]) => [h('h3', { class: 'cn-h3' }, nombreMes(mes)), h('div', { class: 'cn-list' }, dias.map((f) => {
       const si = gente.filter((p) => puede(p, f) === 'si'), no = gente.filter((p) => puede(p, f) === 'no'), sin = gente.length - si.length - no.length;
+      const falta = sinCubrir(store.setlists(), si, f);
       return h('div', { class: 'cn-disp col' }, titulo(f),
         h('small', {}, si.length ? `Pueden (${si.length}): ${nombres(si)}` : 'Nadie ha dicho que puede'),
         no.length ? h('small', { class: 'cn-faltan' }, `No pueden: ${nombres(no)}`) : null,
+        falta.length ? h('small', { class: 'cn-faltan' }, `Con esos falta: ${falta.join(', ')}`) : null,
         sin ? h('small', { class: 'cn-muted' }, `${sin} sin responder`) : null);
-    }))]);
+    }))])].filter(Boolean);
   }
   function draw() {
     page.replaceChildren(segmented([['yo', 'Mis días'], ['equipo', 'Equipo']], modo, (v) => { modo = v; draw(); }), ...(modo === 'yo' ? mias() : equipo()));
