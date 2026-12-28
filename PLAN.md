@@ -618,3 +618,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 ## 28/12/2026 (versión 13.5)
 - Disponibilidad del equipo: cada domingo dice qué puesto de siempre no cubre nadie de los que pueden.
 - «Pedir que respondan»: mensaje listo para mandar con quienes faltan.
+
+## 28/12/2026 (versión 13.6)
+- «Compartir todo»: lista, programa y sonido del culto en un solo mensaje.

@@ -6,8 +6,8 @@ import { delCulto, sinPartitura } from '../partituras.js';
 import { addScoreSheet } from './scores.js';
 import { botonAvisar } from './avisos.js';
 import { archivo } from '../freeshow.js';
-import { momentos, orden, quien, mios as miParte, copiarDe } from '../programa.js';
-import { nombreLugar } from '../sonido.js';
+import { momentos, orden, quien, mios as miParte, copiarDe, texto as textoPrograma } from '../programa.js';
+import { nombreLugar, texto as textoSonido } from '../sonido.js';
 import { puede, porDisponibilidad } from '../disponibilidad.js';
 import { AREAS } from '../cuenta.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
@@ -45,6 +45,15 @@ export function setlistText(app, l) {
   if (l.notes) lines.push('', l.notes);
   const enlace = enlaceServicio(app, l); if (enlace) lines.push('', enlace);
   return lines.filter((x, i) => x || i > 1).join('\n');
+}
+
+/** Todo el culto en un mensaje: la lista y, si están, el programa y el sonido. */
+function textoCompleto(app, l) {
+  const { store } = app, nombre = (pid) => (store.person(pid) ? corto(store.person(pid), store.people()) : '');
+  const sinTitulo = (t) => t.split('\n').slice(2).join('\n');
+  return [setlistText(app, l),
+    momentos(l).length ? `*Programa*\n${sinTitulo(textoPrograma(l, nombre, (it) => store.song(it.songId)?.title || 'Sin título'))}` : '',
+    l.sonido?.length ? `*Sonido y púlpito*\n${sinTitulo(textoSonido(l, (x) => nombre(x.pid) || x.nombre || ''))}` : ''].filter(Boolean).join('\n\n');
 }
 
 const shareText = (app, text, title) => compartir(app, { title, text }, 'Texto copiado');
@@ -411,6 +420,7 @@ export function setlistView(app, id) {
   const menu = () => {
     const s = sheet(app.root, { title: l.name, content: h('div', { class: 'cn-list' },
       row('share', 'Compartir lista (texto)', () => shareText(app, setlistText(app, l), l.name)),
+      momentos(l).length || l.sonido?.length ? row('share', 'Compartir todo: lista, programa y sonido', () => shareText(app, textoCompleto(app, l), l.name)) : null,
       row('link', 'Compartir enlace con las canciones', async () => { const code = await encodeShare(store.exportSetlist(l.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: l.name, url }, 'Enlace copiado'); }),
       row('print', 'Imprimir o guardar PDF', () => printSet(app, l)),
       l.items.length ? row('play', 'Archivo para las pantallas (FreeShow)', () => paraPantallas()) : null,
