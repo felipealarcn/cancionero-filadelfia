@@ -517,3 +517,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 10.4)
 - El culto avisa qué canciones no tienen partitura para violín o flauta, con botón para subirla.
+
+## 28/12/2026 (versión 10.5)
+- Ayuda al día: invitar al equipo, partituras que faltan y quién las subió.

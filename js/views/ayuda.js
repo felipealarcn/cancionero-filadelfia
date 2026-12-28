@@ -3,9 +3,10 @@ import { h, sheet } from '../ui.js';
 
 const PASOS = [
   ['Crea tu cuenta', 'En «Yo», «Crear mi cuenta»: tu foto, en qué sirves y tu correo. El líder la acepta. Para mirar la app no hace falta.'],
+  ['Invita al equipo', 'En «Equipo», «Invitar al equipo»: manda el enlace para que cada uno cree su cuenta.'],
   ['Tu perfil', 'En «Yo», «Editar perfil»: foto, nombre y lo que haces. Lo ve todo el equipo.'],
   ['Lo que ven todos', 'Canciones, letras, tonos, servicios, partituras y el equipo son iguales en todos los teléfonos. El tono se guarda al elegirlo (puedes deshacer). La cejilla y el tamaño de letra son solo tuyos.'],
-  ['Partituras', 'Súbelas en «Partituras» con su canción e instrumento. Quien toca ese instrumento las ve en la portada antes del culto.'],
+  ['Partituras', 'Súbelas en «Partituras» con su canción e instrumento. Quien toca ese instrumento las ve en la portada antes del culto. El servicio avisa qué canciones no tienen partitura de violín o flauta, y cada partitura dice quién la subió.'],
   ['Confirma tu turno', 'En la portada o en «Yo»: «Sí, voy» o «No puedo». Para avisar con tiempo, abre ese servicio y toca «No puedo», aunque todavía no te hayan convocado.'],
   ['Ensaya', 'Abre el servicio y toca «Para ensayar»: están los videos de tu parte. Al terminar marca «Ya ensayé».'],
   ['Agrega una canción', 'El + de la portada. Pega la letra; si trae los acordes encima, se reconocen solos.'],
