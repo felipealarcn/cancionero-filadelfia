@@ -61,8 +61,17 @@ function deLinea(linea) {
 export const clave = (x) => `${x.de}>${x.a}`;
 const textos = (song) => [song.title || '', ...(song.sections || []).map((s) => s.text || '')];
 
+const hechas = new WeakMap(); // la portada las pide en cada tecla: se recuerdan mientras la canción no cambie
+
 /** Lo que se propone en una canción, agrupado: {clave, de, a, veces, linea}. Lo descartado no vuelve. */
 export function sugerencias(song) {
+  const firma = song.updatedAt ? `${song.updatedAt}:${song.tildesNo?.length || 0}` : '', y = firma && hechas.get(song);
+  if (y && y.firma === firma) return y.r;
+  const r = buscar(song);
+  if (firma) hechas.set(song, { firma, r });
+  return r;
+}
+function buscar(song) {
   const no = new Set(song.tildesNo || []), m = new Map();
   for (const t of textos(song)) {
     for (const l of t.split('\n')) {
