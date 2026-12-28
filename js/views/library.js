@@ -10,6 +10,7 @@ import { avatar } from './persona.js';
 import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
 import { formatKey } from '../chords.js';
 import { sampleSongs } from '../seed.js';
+import { CASA, nombreDe } from '../espacio.js';
 import { localISO } from '../dates.js';
 import { afinadorSheet } from './afinador.js';
 import { knowsKey, resolveArr } from '../store.js';
@@ -193,9 +194,10 @@ export function libraryView(app) {
   }
 
   // El título grande se va con la lista; al bajar, su nombre queda en la barra y el buscador, a mano.
-  const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, 'Ministerio de Alabanza'));
+  const titular = !app.espacio || app.espacio === CASA ? 'Ministerio de Alabanza' : nombreDe(app.espacio);
+  const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, titular));
   const top = h('header', { class: 'cn-top marca' }, barra, campana, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
-  const titulo = h('h1', { class: 'cn-portada' }, 'Ministerio de Alabanza');
+  const titulo = h('h1', { class: 'cn-portada' }, titular);
   const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, redBox, pidenBox, novBox, fotoBox, h('h2', { class: 'cn-h3 cn-titcanciones' }, 'Canciones'), h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.classList.toggle('buscando', !!q);
   scroller.addEventListener('scroll', () => top.classList.toggle('bajo', scroller.scrollTop > titulo.offsetHeight), { passive: true });

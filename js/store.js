@@ -384,6 +384,8 @@ export class Store {
     if (nueva) this.db.setlists.forEach((l) => { const t = this.turno(l, p.id); if (t && !t.at) { t.at = Date.now(); this.tocar(l); } });
     this._persist(); return p;
   }
+  /** Saca de este teléfono una ficha que nunca llegó a la base, sin avisar nada. */
+  olvidar(id) { if (this.db.sync.sent[`person:${id}`]) return; this.db.people = this.db.people.filter((x) => x.id !== id); this._persist(); }
   removePerson(id) {
     const p = this.person(id); if (!p) return;
     if (p.updatedAt) this.db.deleted[`person:${id}`] = stamp(p.updatedAt);

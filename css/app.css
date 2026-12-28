@@ -964,3 +964,15 @@ button.cn-novedad { cursor: pointer; }
 .cn-dia.no { border: 1.5px solid var(--muted); color: var(--muted); }
 .cn-domingos-host { max-width: 980px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; width: 100%; }
 .cn-titcanciones { max-width: 980px; margin: 18px auto 4px; padding: 0 16px; width: 100%; box-sizing: border-box; }
+
+/* Espacios (Filadelfia, Campamento…) */
+.cn-espacios { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; justify-content: center; padding: 8px 14px 2px; }
+.cn-espacios button { flex: none; min-height: 34px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700; }
+.cn-espacios button.on { background: var(--brand); border-color: var(--brand); color: var(--sobre); }
+.cn-espacio h3 { margin: 0 0 2px; }
+.cn-espacio b, .cn-espacio small { display: block; }
+.cn-abierto { color: var(--terra); }
+.cn-cerrado { color: var(--muted); }
+.cn-elige { display: flex; align-items: center; gap: 12px; padding: 10px 2px; min-height: 44px; }
+.cn-elige input { width: 20px; height: 20px; flex: none; }
+.cn-elige small { display: block; }

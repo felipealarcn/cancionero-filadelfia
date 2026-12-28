@@ -56,8 +56,10 @@ export function startSync(store, api, { busy = () => false, escribiendo = () => 
       const changed = await syncOnce(store, api, { pull, canApply: libre, onPushed });
       if (first && changed) refresh();
       if (pull && libre()) avisado = false; else if (avisado) schedule(3000);
+      status.bajo = pull; // se comprobó contra la base que este teléfono puede leer
       fallas = 0; set('ok');
     } catch (e) {
+      if (e?.sinAcceso) { set('sinacceso'); schedule(60000); return; } // lo pendiente queda guardado para cuando lo acepten
       console.warn('No se pudo sincronizar', e);
       set('error');
       // Se cortó la señal: se intenta de nuevo solo, cada vez más espaciado.

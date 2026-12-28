@@ -52,7 +52,7 @@ export function addScoreSheet(app, { songId = '', instrumento = '' }) {
   } });
   const btn = h('button', { class: 'cn-btn primary', onclick: save }, 'Guardar');
   const s = sheet(app.root, { title: 'Agregar partitura', content: h('div', { class: 'cn-stack' },
-    field('Archivo', file, 'PDF o foto, hasta 5 MB. Lo puede ver cualquiera que tenga la app.'),
+    field('Archivo', file, 'PDF o foto, hasta 5 MB. Lo ve tu equipo.'),
     field('Título', title), field('Instrumento', inst), field('Canción', songSel, 'La partitura se ve al abrir esa canción'), btn) });
 
   async function save() {

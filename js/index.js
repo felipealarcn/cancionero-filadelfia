@@ -26,10 +26,24 @@ import { crearCuenta } from './cuenta.js';
 import { corto } from './roles.js';
 import { novedadesView } from './views/novedades.js';
 import { resumenView } from './views/resumen.js';
+import { adminView } from './views/admin.js';
+import { accesoView, irA } from './views/acceso.js';
+import { CASA, actual as espacioElegido, elegir, llaveDatos, lista, guardarLista, nombreDe, sinAcceso, marcarAcceso } from './espacio.js';
+import { uid } from './chordpro.js';
 
 export function mountCancionero(container, opts = {}) {
   const prefix = opts.hashPrefix ?? '#';
-  const store = new Store(opts.storage || new LocalStorageAdapter(opts.storageKey || 'cancionero.v1'));
+  const guardadoDe = (e) => { try { return JSON.parse(localStorage.getItem(llaveDatos(e))); } catch { return null; } };
+  // Un enlace de invitación o un aviso dicen de qué espacio son: #/e/campamento/…
+  const conEspacio = location.hash.startsWith(`${prefix}/e/`) && location.hash.slice(prefix.length).match(/^\/e\/([a-z0-9-]{2,30})(\/.*)?$/);
+  if (conEspacio) { elegir(conEspacio[1]); history.replaceState(null, '', prefix + (conEspacio[2] || '/')); }
+  const espacio = opts.storage ? CASA : espacioElegido();
+  // La primera vez en otro espacio se conservan el tema, el tamaño de letra y lo demás que se eligió en Filadelfia.
+  if (espacio !== CASA && !guardadoDe(espacio)) {
+    const { yo, ...ajustes } = guardadoDe(CASA)?.settings || {};
+    try { localStorage.setItem(llaveDatos(espacio), JSON.stringify({ v: 1, songs: [], settings: { ...ajustes, bienvenida: true }, sync: { cursor: 0, sent: {}, v: 3 } })); } catch {}
+  }
+  const store = new Store(opts.storage || new LocalStorageAdapter(opts.storageKey || llaveDatos(espacio)));
   const root = h('div', { class: 'cn-app' });
   const main = h('div', { class: 'cn-main' });
   const tabs = h('nav', { class: 'cn-tabbar', 'aria-label': 'Secciones' });
@@ -97,9 +111,45 @@ export function mountCancionero(container, opts = {}) {
 
   app.live.nombre = () => { const p = store.yo(); return p ? corto(p, store.people()) : ''; };
   // Con un almacenamiento propio (app anfitriona) no se usa la base de la app.
-  const cloud = opts.cloud !== undefined ? opts.cloud : opts.storage ? null : remoto();
+  app.espacio = espacio; app.prefix = prefix;
+  const propio = opts.cloud === undefined && !opts.storage;
+  app.cuenta = opts.cuenta !== undefined ? opts.cuenta : propio ? crearCuenta({ espacio }) : null;
+  const token = async () => { if (!app.cuenta?.sesion()) return null; try { return await app.cuenta.token(); } catch (e) { if (e.codigo === 'sesion') return null; throw e; } };
+  app.remotoDe = (e) => (propio ? remoto(undefined, { espacio: e, token }) : opts.cloud);
+  const cloud = opts.cloud !== undefined ? opts.cloud : opts.storage ? null : app.remotoDe(espacio);
   app.cloud = cloud;
-  app.cuenta = opts.cuenta !== undefined ? opts.cuenta : opts.cloud !== undefined || !cloud ? null : crearCuenta();
+
+  app.bloqueado = () => !!cloud && sinAcceso(espacio);
+  /** Quién es uno en Filadelfia, para no volver a preguntarlo en otro espacio. */
+  app.miFicha = () => { const d = guardadoDe(CASA); return d?.people?.find((p) => p.id === d.settings?.yo) || null; };
+  app.tieneCasa = () => lista().some((x) => x.espacio === CASA) || !!guardadoDe(CASA)?.settings?.yo;
+  app.pedirEntrar = async (ficha, numero) => {
+    const id = ficha.id || uid();
+    const m = await app.cuenta.pedir(id, ficha.name, ficha.roles, numero);
+    if (m.persona === id) { if (!ficha.id) store.savePerson({ id, name: ficha.name, roles: ficha.roles, ...(ficha.foto ? { foto: ficha.foto } : {}) }); }
+    else store.olvidar(id); // ya estaba anotado: se usa la ficha que hay allá
+    store.setSetting('yo', m.persona); store.setSetting('bienvenida', true);
+    app.refrescarEspacios(true);
+    return m;
+  };
+  app.alSalir = () => { guardarLista([]); app.piden = null; app.sync?.schedule(0); };
+
+  // Arriba de las secciones: en qué espacio se está. Solo lo ve quien pertenece a más de uno o está fuera de Filadelfia.
+  const RAICES = ['/', '/sets', '/team', '/yo'];
+  function pintarEspacios() {
+    main.querySelector('.cn-espacios')?.remove();
+    const l = lista();
+    if (espacio !== CASA && !l.some((x) => x.espacio === espacio)) l.push({ espacio, nombre: nombreDe(espacio), aprobada: true });
+    if (!RAICES.includes(currentPath()) || (l.length < 2 && espacio === CASA)) return;
+    main.querySelector('.cn-scroll')?.prepend(h('div', { class: 'cn-espacios', role: 'group', 'aria-label': 'Espacio' },
+      l.map((x) => h('button', { type: 'button', class: x.espacio === espacio ? 'on' : '', 'aria-pressed': String(x.espacio === espacio), onclick: () => { if (x.espacio !== espacio) irA(app, x.espacio); } }, x.nombre))));
+  }
+  let pedidosEspacios = 0;
+  app.refrescarEspacios = async (ya) => {
+    if (!app.cuenta?.sesion() || !app.cuenta.espacios || (!ya && Date.now() - pedidosEspacios < 120000)) return;
+    pedidosEspacios = Date.now();
+    try { const l = await app.cuenta.espacios(); if (Array.isArray(l) && JSON.stringify(l) !== JSON.stringify(lista())) { guardarLista(l); pintarEspacios(); } } catch { /* sin señal */ }
+  };
   store.onFallo = () => app.toast('Este teléfono no tiene espacio: tus cambios no se están guardando. Descarga un respaldo en Ajustes');
   // Se puede recibir cambios mirando una canción o un servicio, pero no mientras alguien escribe o elige algo.
   const enTexto = () => root.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'search';
@@ -111,6 +161,25 @@ export function mountCancionero(container, opts = {}) {
     app.sync = startSync(store, cloud, { busy, escribiendo, refresh: () => { if (main.querySelector('.cn-empty')) route(); }, onPushed: () => avisos?.enviar({ nuevo: true }) });
     // Quien guarda algo avisa por aquí, y los demás lo bajan al instante (sin esto tardaría hasta 2 minutos).
     avisos = (opts.canal || canalRealtime)('cancionero-cambios', { onMsg: () => app.sync.hayNuevo() });
+  }
+  app.sync?.on((st) => {
+    const antes = app.bloqueado();
+    if (st.state === 'sinacceso') marcarAcceso(espacio, false); else if (st.state === 'ok' && st.bajo) marcarAcceso(espacio, true);
+    if (antes !== app.bloqueado() && !escribiendo() && RAICES.includes(currentPath())) route();
+    if (st.state === 'ok' || st.state === 'sinacceso') app.refrescarEspacios();
+    if (st.state === 'ok' && st.bajo) reconocer();
+  });
+  // En un espacio nuevo en este teléfono, la cuenta ya sabe quién es uno.
+  let reconocido = false;
+  async function reconocer() {
+    if (reconocido || store.settings().yo || !app.cuenta?.sesion()) return;
+    reconocido = true;
+    try {
+      const m = await app.cuenta.mia();
+      if (!m || !store.person(m.persona) || store.settings().yo) { reconocido = false; return; }
+      store.setSetting('yo', m.persona); store.setSetting('bienvenida', true);
+      if (!escribiendo() && RAICES.includes(currentPath())) route();
+    } catch { reconocido = false; }
   }
   // Las partituras nuevas se bajan solas para tenerlas aunque después no haya señal.
   app.sync?.on((st) => { if (st.state === 'ok') { descargarTodas(store.scores(), cloud); } });
@@ -155,12 +224,22 @@ export function mountCancionero(container, opts = {}) {
     // Fuera de las canciones no hay cómo apagarlos.
     if (!/^\/(song\/|score\/|set\/[^/]+\/play)/.test(path)) { app.metro.stop(); if (app.pad.on) app.pad.stop(); }
     const seg = path.split('/').filter(Boolean);
+    if (seg[0] === 'e') { // un enlace o aviso de otro espacio con la app ya abierta
+      const resto = `/${seg.slice(2).join('/')}`;
+      if (!opts.storage && seg[1] !== espacio) { store.flush(); elegir(seg[1]); location.replace(prefix + resto); location.reload(); return; }
+      app.reemplazar(resto); return;
+    }
+    if (seg[0] === 'set' && !opts.storage && !store.setlist(seg[1])) {
+      const otro = [CASA, ...lista().map((x) => x.espacio)].find((e) => e !== espacio && guardadoDe(e)?.setlists?.some((l) => l.id === seg[1]));
+      if (otro) { store.flush(); elegir(otro); location.reload(); return; }
+    }
     // Lo que se cambia queda con nombre: antes de editar hay que decir quién es uno.
     if (app.sync && !store.settings().yo && seg[0] === 'song' && (seg[1] === 'new' || seg[2] === 'edit')) { app.toast('Antes dinos quién eres: así queda quién hizo cada cambio'); app.reemplazar('/entrar'); return; }
     let view;
     // La primera vez, en un teléfono que no sabe de quién es, se saluda y se pregunta.
     const saludar = !seg.length && app.cuenta && !app.cuenta.sesion() && !store.settings().yo && !store.settings().bienvenida;
-    if (saludar) view = bienvenidaView(app);
+    if (app.bloqueado() && !['crear', 'ingresar', 'yo', 'settings', 'perfil', 'admin', 'novedades'].includes(seg[0])) view = accesoView(app);
+    else if (saludar) view = bienvenidaView(app);
     else if (!seg.length) view = libraryView(app);
     else if (seg[0] === 'song' && seg[1] === 'new') view = nuevaView(app);
     else if (seg[0] === 'song' && seg[2] === 'edit') view = editorView(app, seg[1], seg[3]);
@@ -178,6 +257,7 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'yo') view = personaView(app, 'yo');
     else if (seg[0] === 'persona') view = personaView(app, seg[1]);
     else if (seg[0] === 'settings') view = settingsView(app);
+    else if (seg[0] === 'admin') view = adminView(app);
     else if (seg[0] === 'novedades') view = novedadesView(app);
     else if (seg[0] === 'bienvenida') view = bienvenidaView(app);
     else if (seg[0] === 'crear') view = crearView(app);
@@ -187,9 +267,10 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'import') { view = await importView(app, seg[1]); if (mine !== routeSeq) return; }
     else view = libraryView(app);
     main.innerHTML = ''; main.append(view);
+    pintarEspacios();
     // La portada parte de arriba, salvo al volver de una canción.
     if (esLista(path) && lugares.get(path) && (path !== '/' || /^\/song\//.test(app.anterior || ''))) { const s = main.querySelector('.cn-scroll'); if (s) s.scrollTop = lugares.get(path); }
-    const immersive = !['sets', 'team', 'yo', 'settings', 'novedades', 'resumen'].includes(seg[0]) && seg.length > 0 || saludar;
+    const immersive = !['sets', 'team', 'yo', 'settings', 'novedades', 'resumen', 'admin'].includes(seg[0]) && seg.length > 0 || saludar && !app.bloqueado();
     root.classList.toggle('immersive', immersive);
     drawTabs(path);
     opts.onNavigate?.(path);

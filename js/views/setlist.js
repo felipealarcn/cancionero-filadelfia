@@ -11,6 +11,7 @@ import { nombreLugar, texto as textoSonido } from '../sonido.js';
 import { puede, porDisponibilidad } from '../disponibilidad.js';
 import { tiraDomingos } from './disponibilidad.js';
 import { AREAS } from '../cuenta.js';
+import { ancla } from '../espacio.js';
 import { personSheet, miTurno, avatar, ESTADO, alCalendario } from './persona.js';
 import { ensayo } from '../calendario.js';
 import { enLista, corto } from '../roles.js';
@@ -37,7 +38,7 @@ const itemKeyText = (song, item, n) => (item.key || knowsKey(song) ? formatKey(i
 const isLink = (u) => /^https?:\/\//i.test(u || '');
 
 /** Dirección que abre este servicio en cualquier teléfono (solo si la base compartida está activa). */
-const enlaceServicio = (app, l, antes = '') => (app.sync ? `${antes}${direccion()}#/set/${l.id}` : '');
+const enlaceServicio = (app, l, antes = '') => (app.sync ? `${antes}${direccion()}${ancla(app.espacio)}/set/${l.id}` : '');
 
 export function setlistText(app, l) {
   const n = app.store.settings().notation;
@@ -481,7 +482,7 @@ export function teamView(app) {
       h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal', 18), 'Quién puede cada domingo'),
       h('div', { class: 'cn-list' }, todos.filter((p) => !rol || (p.roles || []).includes(rol)).map(fila)),
       h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => app.nav('/resumen') }, 'Ver el resumen del ministerio'),
-      app.sync && app.cuenta ? h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => { const url = `${direccion()}#/crear`; compartir(app, { text: `Esta es la app del Ministerio de Alabanza. Ábrela y crea tu cuenta: ${url}` }, 'Invitación copiada: pégala en el chat del equipo'); } }, icon('link', 18), 'Invitar al equipo') : null].filter(Boolean));
+      app.sync && app.cuenta ? h('button', { class: 'cn-btn cn-resumenbtn', onclick: () => { const url = `${direccion()}${ancla(app.espacio)}/crear`; compartir(app, { text: `Esta es la app del Ministerio de Alabanza. Ábrela y crea tu cuenta: ${url}` }, 'Invitación copiada: pégala en el chat del equipo'); } }, icon('link', 18), 'Invitar al equipo') : null].filter(Boolean));
   }
   const view = h('div', { class: 'cn-view' }, brandHeader('Equipo', '', iconBtn('plus', 'Agregar a alguien', () => personSheet(app, null))), h('div', { class: 'cn-scroll' }, page));
   draw(); app.onCleanup(store.on(draw)); alTerminarBajada(app, draw); return view;

@@ -63,14 +63,20 @@ Deno.serve(async (req: Request) => {
     const u = await fetch(`${base}/auth/v1/user`, { headers: { apikey: clave, Authorization: req.headers.get('authorization') ?? '' } });
     if (!u.ok) return di(401, { codigo: 'sesion' });
     const { id: usuario } = await u.json();
-    const [c] = await rest(`cancionero_cuentas?select=aprobada,lider,area&usuario=eq.${encodeURIComponent(usuario)}`);
-    if (!c?.aprobada || !(c.lider || c.area)) return di(403, { codigo: 'no' });
-
     const tipo = ['servicio', 'sonido', 'programa'].includes(d?.tipo) ? String(d.tipo) : '';
     const id = String(d?.servicio ?? '');
     if (!tipo || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return di(400, { codigo: 'datos' });
-    const [fila] = await rest(`cancionero_items?select=data&tipo=eq.setlist&id=eq.${id}&deleted=eq.false`);
+    const [fila] = await rest(`cancionero_items?select=data,espacio&tipo=eq.setlist&id=eq.${id}&deleted=eq.false`);
     if (!fila) return di(404, { codigo: 'falta' });
+    // Manda el líder del espacio de ese servicio, o el administrador.
+    const uid = encodeURIComponent(usuario), espacio = encodeURIComponent(fila.espacio);
+    const [admin] = await rest(`cancionero_admin?select=usuario&usuario=eq.${uid}`);
+    const [c] = await rest(`cancionero_cuentas?select=aprobada,lider,area&usuario=eq.${uid}&espacio=eq.${espacio}`);
+    const [e] = await rest(`cancionero_espacios?select=nombre,abierto,abre,cierra&id=eq.${espacio}`);
+    const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
+    const activo = !!e?.abierto && (!e.abre || hoy >= e.abre) && (!e.cierra || hoy <= e.cierra);
+    if (!admin && !(activo && c?.aprobada && (c.lider || c.area))) return di(403, { codigo: 'no' });
+    const casa = fila.espacio === 'filadelfia';
     const l = fila.data, nombre = String(l.name || 'Servicio').slice(0, 60);
 
     // Un mismo aviso, a lo más cada 10 minutos.
@@ -88,7 +94,8 @@ Deno.serve(async (req: Request) => {
     for (const x of Array.isArray(l.programa) ? l.programa : []) {
       if (x?.pid) partes.set(x.pid, [...(partes.get(x.pid) ?? []), String(x.que || '').slice(0, 60)]);
     }
-    const subs = await rest('cancionero_push?select=endpoint,p256dh,auth,persona&limit=600');
+    const gente = new Set((await rest(`cancionero_items?select=id&tipo=eq.person&deleted=eq.false&espacio=eq.${espacio}&limit=3000`)).map((x: any) => x.id));
+    const subs = (await rest('cancionero_push?select=endpoint,p256dh,auth,persona&limit=600')).filter((s: any) => gente.has(s.persona));
     let enviados = 0;
     await Promise.all(subs.filter((s: any) => tipo === 'servicio' || (tipo === 'sonido' ? canales : partes).has(s.persona)).map(async (s: any) => {
       const aviso = tipo === 'servicio'
@@ -97,7 +104,7 @@ Deno.serve(async (req: Request) => {
           ? { titulo: `Sonido del ${fecha(l.date)}`, texto: canales.get(s.persona) }
           : { titulo: `Culto del ${fecha(l.date)}`, texto: `Te toca: ${partes.get(s.persona)!.join(', ')}` };
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...aviso, ruta: tipo === 'servicio' ? `#/set/${id}` : `#/set/${id}/${tipo}` }), { TTL: 259200 });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...aviso, ruta: `#${casa ? '' : `/e/${fila.espacio}`}/set/${id}${tipo === 'servicio' ? '' : `/${tipo}`}`, ...(casa ? {} : { titulo: `${e.nombre} · ${aviso.titulo}` }) }), { TTL: 259200 });
         enviados++;
       } catch (e: any) {
         if (e?.statusCode === 404 || e?.statusCode === 410) await rest(`cancionero_push?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: 'DELETE' });

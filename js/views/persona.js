@@ -5,6 +5,7 @@ import { desactivar } from '../avisos.js';
 import { verPendiente } from './library.js';
 import { filaAvisos } from './avisos.js';
 import { AREAS, cargoDe } from '../cuenta.js';
+import { ancla } from '../espacio.js';
 import { sugerencias } from '../tildes.js';
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
 import { GRUPOS, ROLES, enLista, iniciales, parteDeRoles } from '../roles.js';
@@ -43,7 +44,7 @@ export function elegirRoles(roles, onChange) {
 // Directo al calendario del teléfono, sin preguntar nada.
 export function alCalendario(app, l) {
   const yo = app.store.yo(), t = yo && app.store.turno(l, yo.id);
-  const datos = { rol: t?.role, partes: miParte(l, yo?.id).map((m) => m.que), canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}#/set/${l.id}` : '' };
+  const datos = { rol: t?.role, partes: miParte(l, yo?.id).map((m) => m.que), canciones: l.items.map((i) => app.store.song(i.songId)?.title).filter(Boolean), enlace: app.sync ? `${direccion()}${ancla(app.espacio)}/set/${l.id}` : '' };
   const abrir = (href) => { const a = h('a', { href, target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); };
   // En el iPhone, el evento armado aquí mismo se abre directo con «Agregar al calendario», sin avisos (probado con la app instalada).
   if (esIOS()) {

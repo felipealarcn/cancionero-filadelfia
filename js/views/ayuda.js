@@ -2,7 +2,8 @@
 import { h, sheet } from '../ui.js';
 
 const PASOS = [
-  ['Crea tu cuenta', 'En «Yo», «Crear mi cuenta»: tu foto, en qué sirves y tu correo. El líder la acepta. Para mirar la app no hace falta.'],
+  ['Crea tu cuenta', 'En «Yo», «Crear mi cuenta»: tu foto, en qué sirves y tu correo. Un líder la acepta y desde ahí ves todo.'],
+  ['Espacios', 'Filadelfia, el Campamento y los que se creen son aparte: cada uno con sus canciones, servicios, equipo y avisos. Si estás en más de uno, se eligen arriba. Los abre, los cierra y les pone fechas solo el administrador, en «Yo», «Administrar la app».'],
   ['Invita al equipo', 'En «Equipo», «Invitar al equipo»: manda el enlace para que cada uno cree su cuenta.'],
   ['Tu perfil', 'En «Yo», «Editar perfil»: foto, nombre y lo que haces. Lo ve todo el equipo.'],
   ['Lo que ven todos', 'Canciones, letras, tonos, servicios, partituras y el equipo son iguales en todos los teléfonos. El tono se guarda al elegirlo (puedes deshacer). La cejilla y el tamaño de letra son solo tuyos.'],

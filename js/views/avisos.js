@@ -3,6 +3,9 @@ import { h, icon, sheet } from '../ui.js';
 import { cargoDe } from '../cuenta.js';
 import { soportados, faltaInstalar, activos, activar, desactivar, avisar, probar } from '../avisos.js';
 
+/** La sesión, si hay: con el acceso cerrado la base la pide para apuntar el teléfono. */
+const sesion = async (app) => (app.cuenta?.sesion() ? app.cuenta.token().catch(() => null) : null);
+
 export function filaAvisos(app) {
   const sub = h('small', { class: 'cn-wraptext' }, 'Servicios nuevos, sonido y lo que te toca en el culto');
   const titulo = h('b', {}, 'Avisos en este teléfono');
@@ -28,7 +31,7 @@ export function filaAvisos(app) {
         // El iPhone solo muestra la pregunta si se pide apenas se toca el botón.
         await Notification.requestPermission();
         const yo = app.store.yo(); if (!yo.updatedAt) app.store.savePerson(yo); await app.sync?.now();
-        const r = await activar(yo.id);
+        const r = await activar(yo.id, await sesion(app));
         prendidos = r === true;
         if (prendidos) { app.toast('Avisos activados. Va uno de prueba'); await mandarPrueba(); } else porQueNo(app, r);
       }
@@ -38,7 +41,7 @@ export function filaAvisos(app) {
   pintar(); activos().then((v) => {
     prendidos = v; pintar();
     // Si el teléfono cambió de persona, los avisos pasan a la nueva.
-    const yo = app.store.yo(); if (v && yo?.updatedAt) activar(yo.id).catch(() => {});
+    const yo = app.store.yo(); if (v && yo?.updatedAt) sesion(app).then((t) => activar(yo.id, t)).catch(() => {});
   }, () => {});
   return h('div', { class: 'cn-avisos' }, fila, ensayo);
 }

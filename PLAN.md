@@ -644,3 +644,8 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 14.2)
 - La primera sección se llama «Inicio» (casita); la lista lleva el título «Canciones».
+
+## 28/12/2026 (versión 15.0)
+- Espacios separados (Filadelfia, Campamento y los que se creen): canciones, servicios, equipo, líderes y avisos propios; la misma cuenta. La base decide quién ve cada uno (supabase/espacios.sql). Cambia la decisión del 20/12 de «cualquiera con la app puede ver y editar».
+- «Administrar la app» (solo el administrador): crear, abrir, cerrar, fechas, recibir gente nueva, invitar, copiar canciones y eliminar un espacio. Filadelfia no se cierra ni se elimina; solo se decide si se ve sin cuenta.
+- No se guardan datos de los niños del campamento: se anotan solo los adultos que sirven.

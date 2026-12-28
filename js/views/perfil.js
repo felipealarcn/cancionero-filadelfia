@@ -5,6 +5,8 @@ import { telWhatsApp } from '../telefono.js';
 import { textoDeError } from '../cuenta.js';
 import { fotoValida, hacerFoto } from '../foto.js';
 import { avatar, serYo, elegirRoles } from './persona.js';
+import { CASA, nombreDe, guardarLista } from '../espacio.js';
+import { irA } from './acceso.js';
 
 const logo = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: '' });
 const porNombre = (l) => [...l].sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -22,7 +24,7 @@ function fotoPicker(app, d) {
     const hay = fotoValida(d.foto);
     caja.replaceChildren(
       h('button', { type: 'button', class: 'cn-fotobtn', 'aria-label': hay ? 'Cambiar foto' : 'Poner foto', onclick: () => file.click() }, avatar({ name: d.name, foto: d.foto }, 'enorme'), h('span', { class: 'cn-camara' }, icon(hay ? 'edit' : 'plus', 16))),
-      h('div', {}, h('b', {}, 'Foto de perfil'), h('small', { class: 'cn-muted' }, 'La ve el equipo y cualquiera que tenga la app.'),
+      h('div', {}, h('b', {}, 'Foto de perfil'), h('small', { class: 'cn-muted' }, 'La ve tu equipo.'),
         hay ? h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { d.foto = ''; pintar(); } }, 'Quitar foto') : h('button', { type: 'button', class: 'cn-btn sm', onclick: () => file.click() }, 'Elegir foto')), file);
   }
   pintar(); return caja;
@@ -76,7 +78,7 @@ export function crearView(app) {
   }
   function final(conAcceso, aprobada) {
     page.replaceChildren(h('div', { class: 'cn-listo' }, avatar(store.yo(), 'enorme'), h('h2', {}, `Listo, ${d.name.split(' ')[0]}`), h('p', { class: 'cn-muted' }, enLista(d.roles)),
-      conAcceso ? h('p', { class: 'cn-estadocuenta' }, aprobada ? 'Tu cuenta está activa.' : 'Tu cuenta quedó creada. Falta que el líder la acepte; mientras tanto puedes usar toda la app.') : null,
+      conAcceso ? h('p', { class: 'cn-estadocuenta' }, aprobada ? 'Tu cuenta está activa.' : app.bloqueado() ? `Tu cuenta quedó creada. Cuando un líder la acepte vas a ver ${nombreDe(app.espacio)}.` : 'Tu cuenta quedó creada. Falta que el líder la acepte; mientras tanto puedes usar toda la app.') : null,
       h('button', { class: 'cn-btn primary', onclick: () => app.reemplazar('/') }, 'Ir al inicio'))); arriba(); // ya es alguien: el inicio le muestra sus turnos
   }
   async function terminar(btn) {
@@ -89,7 +91,8 @@ export function crearView(app) {
       const p = guardarPerfil();
       await cuenta.crear(d.correo, d.clave);
       let m = null;
-      try { await app.sync?.now(); m = await cuenta.guardar(p.id, n); } catch { app.toast('La cuenta quedó creada. Falta guardar tu número en «Yo»'); }
+      try { await app.sync?.now(); m = app.bloqueado() ? await app.pedirEntrar(p, n) : await cuenta.guardar(p.id, n); }
+      catch (e) { app.toast(e.codigo === 'cerrado' ? textoDeError(e) : 'La cuenta quedó creada. Falta guardar tu número en «Yo»'); }
       d.clave = ''; app.piden = null; final(true, !!m?.aprobada);
     } catch (e) { app.toast(textoDeError(e)); btn.disabled = false; btn.textContent = 'Crear mi cuenta'; }
   }
@@ -132,8 +135,13 @@ export function ingresarView(app) {
     if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Entrando…';
     try {
       await cuenta.entrar(d.correo, d.clave);
+      const suyos = (await cuenta.espacios?.().catch(() => [])) || [];
+      guardarLista(suyos);
+      // Quien no es de Filadelfia va directo a su espacio.
+      if (suyos.length && app.espacio === CASA && !suyos.some((x) => x.espacio === CASA)) { irA(app, suyos[0].espacio); return; }
       const m = await cuenta.mia();
-      if (m && !store.person(m.persona)) await app.sync?.now();
+      await app.sync?.now();
+      if (app.bloqueado()) { if (m) store.setSetting('yo', m.persona); app.reemplazar('/'); return; }
       const p = m && store.person(m.persona);
       store.setSetting('bienvenida', true); app.piden = null;
       if (p) { serYo(app, p); app.toast(`Hola, ${p.name.split(' ')[0]}`); app.reemplazar('/'); }
