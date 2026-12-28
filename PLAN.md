@@ -603,3 +603,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 - El archivo para FreeShow incluye los momentos del programa en su orden (una diapositiva con el nombre y el detalle).
 - El programa avisa si algo quedó asignado a alguien que no va.
 - Recordatorio mensual en el inicio para quien no ha marcado sus domingos.
+
+## 28/12/2026 (versión 13.2)
+- «Pendientes» por área: cada líder ve lo suyo antes del próximo culto (sonido, programa, partituras, guías de voz, acordes, tildes).
+- «Te toca» del programa también en cada turno.

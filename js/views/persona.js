@@ -1,4 +1,6 @@
 // Quién usa este teléfono, las fichas del equipo y los turnos de cada uno. Para esto no hace falta cuenta; la cuenta es para los números (ver cuenta.js).
+import { pendientes } from '../pendientes.js';
+import { mios as miParte } from '../programa.js';
 import { desactivar } from '../avisos.js';
 import { verPendiente } from './library.js';
 import { filaAvisos } from './avisos.js';
@@ -140,6 +142,8 @@ export function miTurno(app, l, { alCambiar } = {}) {
     h('button', { class: 'cn-btn sm', onclick: () => poner(t.status === 'yes' ? { status: 'no' } : { status: 'yes', role: t.role || yo.roles?.[0] || '' }, t.status === 'yes' ? 'Avisado: no puedes' : 'Confirmado') }, t.status === 'yes' ? 'Ya no puedo' : 'Sí puedo')));
   // Si me toca cantar, que lo sepa sin abrir canción por canción.
   const mias = yo && t?.status !== 'no' && l.date >= localISO() ? l.items.filter((it) => it.lead === yo.id && store.song(it.songId)) : [];
+  const partes = t?.status !== 'no' && l.date >= localISO() ? miParte(l, yo?.id) : [];
+  if (partes.length) caja.append(h('p', { class: 'cn-cantas' }, icon('texto', 16), h('span', {}, 'Te toca ', h('b', {}, partes.map((m) => m.que).join(', ')))));
   if (mias.length) caja.append(h('p', { class: 'cn-cantas' }, icon('mic', 16), h('span', {}, 'Cantas ', mias.map((it, i) => [i ? ', ' : '', h('b', {}, store.song(it.songId).title || 'Sin título'), it.key ? ` en ${formatKey(it.key, store.settings().notation)}` : '']))));
   return caja;
 }
@@ -154,16 +158,13 @@ export function personaView(app, id) {
   const sello = h('span', { class: 'cn-sello' });
   const sellar = (m) => { sello.textContent = !app.cuenta?.sesion() ? 'Sin cuenta' : !m ? 'Falta tu número' : cargoDe(m) ? AREAS[cargoDe(m)] : m.aprobada ? 'Cuenta activa' : 'Esperando que el líder la acepte'; sello.dataset.ok = m?.aprobada ? '1' : ''; pintarPendientes(cargoDe(m)); };
   // Lo que un líder tiene por hacer. Se calcula solo: desaparece cuando está hecho.
-  const pendientes = h('div', {});
+  const pendientes_ = h('div', {});
   const pintarPendientes = (cargo) => {
-    const sinAcordes = cargo ? store.songs().filter((s) => !tieneAcordes(s)).length : 0, conTildes = cargo ? store.songs().filter((s) => sugerencias(s).length).length : 0;
-    const fila = (t, sub, cual) => h('button', { class: 'cn-rowbtn', onclick: () => { verPendiente(cual); app.nav('/'); } }, icon('edit'), h('div', {}, h('b', {}, t), h('small', { class: 'cn-wraptext' }, sub)), icon('chevR', 18));
-    // El próximo culto con equipo y todavía sin ordenar el sonido.
-    const sinSonido = cargo ? store.setlists().filter((l) => l.date >= localISO() && (l.team || []).some(convocado) && !l.sonido?.length).sort((a, b) => a.date.localeCompare(b.date))[0] : null;
-    pendientes.replaceChildren(...(sinAcordes || conTildes || sinSonido ? [h('h3', { class: 'cn-h3' }, 'Pendientes'), h('div', { class: 'cn-list' },
-      sinSonido ? h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${sinSonido.id}/sonido`) }, icon('live'), h('div', {}, h('b', {}, `Falta el sonido del ${fmtDate(sinSonido.date).split(',').pop().trim()}`), h('small', { class: 'cn-wraptext' }, 'Quién va en cada canal y dónde se pone')), icon('chevR', 18)) : null,
-      sinAcordes ? fila(sinAcordes === 1 ? '1 canción sin acordes' : `${sinAcordes} canciones sin acordes`, 'Toca para verlas y ponérselos', 'acordes') : null,
-      conTildes ? fila(conTildes === 1 ? '1 canción con tildes por revisar' : `${conTildes} canciones con tildes por revisar`, 'Toca para revisarlas una por una', 'tildes') : null)] : []));
+    const songs = cargo ? store.songs() : [];
+    const lista = pendientes(cargo, { setlists: store.setlists(), songs, scores: store.scores(), people: store.people(), hoy: localISO(), dia: (d) => fmtDate(d).split(',').pop().trim(),
+      sinAcordes: songs.filter((s) => !tieneAcordes(s)).length, conTildes: songs.filter((s) => sugerencias(s).length).length });
+    const fila = (x) => h('button', { class: 'cn-rowbtn', onclick: () => { if (x.ruta) { app.nav(x.ruta); return; } verPendiente(x.lista); app.nav('/'); } }, icon(x.id === 'sonido' ? 'live' : x.id === 'programa' ? 'texto' : 'edit'), h('div', {}, h('b', {}, x.titulo), h('small', { class: 'cn-wraptext' }, x.sub)), icon('chevR', 18));
+    pendientes_.replaceChildren(...(lista.length ? [h('h3', { class: 'cn-h3' }, 'Pendientes'), h('div', { class: 'cn-list' }, lista.map(fila))] : []));
   };
   sellar(null); if (app.cuenta?.sesion()) sello.textContent = 'Cuenta';
   let avisosUI = null;
@@ -182,7 +183,7 @@ export function personaView(app, id) {
         h('div', { class: 'cn-row center wrap' }, h('button', { class: 'cn-btn sm', onclick: () => app.nav('/perfil') }, 'Editar perfil'), app.cuenta && !app.cuenta.sesion() ? h('button', { class: 'cn-btn sm primary', onclick: () => app.nav('/crear') }, 'Crear mi cuenta') : null))
         : h('div', { class: 'cn-ficha' }, avatar(p, 'grande'), h('div', { class: 'cn-songinfo' }, h('h2', {}, p.name), h('p', { class: 'cn-muted' }, enLista(p.roles) || 'Sin rol todavía'))),
       !p.updatedAt ? h('div', { class: 'cn-miturno' }, h('span', {}, 'Solo está en este teléfono'), h('button', { class: 'cn-btn sm', onclick: () => { store.savePerson(p); app.toast('Ahora está en todos los teléfonos'); } }, 'Compartir')) : null,
-      soyYo ? pendientes : null,
+      soyYo ? pendientes_ : null,
       soyYo && app.sync ? (avisosUI ||= filaAvisos(app)) : null,
       soyYo ? h('button', { class: 'cn-rowbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal'), h('div', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', { class: 'cn-wraptext' }, 'Márcalos para que armen los equipos contigo')), icon('chevR', 18)) : null,
       h('h3', { class: 'cn-h3' }, 'Lo que viene'),
