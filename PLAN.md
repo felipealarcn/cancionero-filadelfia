@@ -479,3 +479,7 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 9.2)
 - Cada músico ve sus partituras del próximo culto (inicio, servicio y visor con anterior/siguiente y el tono).
+
+## 28/12/2026 (versión 9.3)
+- Las versiones anteriores de la letra viajan con la canción y dicen quién la cambió.
+- Para editar o cambiar el tono hay que decir quién es uno.

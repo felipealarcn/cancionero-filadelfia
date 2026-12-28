@@ -39,6 +39,7 @@ export function songView(app, id, ctx = {}) {
   let antes = null, antesHasta = 0; // a qué volver con «Deshacer» aunque se toquen varios tonos seguidos
   const setKey = (k) => {
     if (mismo(k, key)) { key = k; draw(); return; }
+    if (app.sync && !store.settings().yo && !follows()) { app.toast('Antes dinos quién eres: así queda quién cambió el tono'); app.nav('/entrar'); return; }
     const desde = Date.now() < antesHasta ? antes : deTodos();
     key = k;
     if (!follows()) {

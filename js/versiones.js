@@ -12,6 +12,12 @@ export function conVersion(lista = [], song, a = Date.now(), { siempre = false }
   return [copia, ...lista].slice(0, TOPE);
 }
 
+/** Las versiones de dos listas, la más nueva primero y sin letras repetidas: así las ve todo el equipo. */
+export function juntarVersiones(a = [], b = []) {
+  const vistas = new Set();
+  return [...a, ...b].sort((x, y) => y.a - x.a).filter((v) => { const k = letraDe(v); if (vistas.has(k)) return false; vistas.add(k); return true; }).slice(0, TOPE);
+}
+
 /**
  * Deja la canción con la letra de entonces. Las partes entran como nuevas y las de ahora quedan
  * marcadas como quitadas: así al juntar con otros teléfonos gana lo recuperado y no reaparece lo otro.

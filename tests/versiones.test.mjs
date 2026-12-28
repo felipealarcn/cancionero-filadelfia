@@ -48,3 +48,16 @@ test('mientras alguien escribe se conserva cómo estaba antes, no los pasos inte
   assert.deepEqual(l.map((v) => v.sections[0].text), ['la buena']);
   assert.equal(conVersion(l, cancion('letr'), 5000, { siempre: true }).length, 2);
 });
+
+test('las versiones anteriores viajan con la canción y dicen quién la cambió', async () => {
+  const api = base(), a = await tel(), b = await tel(), c = await tel();
+  const s = a.saveSong(cancion('[G]original'));
+  await syncOnce(a, api); await syncOnce(b, api);
+  await new Promise((r) => setTimeout(r, 5));
+  b.setSetting('yo', 'ana');
+  const sb = b.song(s.id), previo = structuredClone(sb);
+  sb.sections[0].text = '[G]corregida'; sb.sections[0].at = Date.now(); b.guardarAntes(sb, previo); b.saveSong(sb);
+  await syncOnce(b, api); await syncOnce(c, api);
+  const v = c.anteriores(s.id);
+  assert.equal(v[0].sections[0].text, '[G]original'); assert.equal(v[0].p, 'ana');
+});

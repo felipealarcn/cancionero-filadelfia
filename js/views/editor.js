@@ -26,7 +26,7 @@ export function editorView(app, id, startTab) {
   let sucio = false;
   const foto = fotoCancion(song); // para anotar al guardar qué se cambió
   const alAbrir = JSON.parse(JSON.stringify(song)); // y para poder volver a como estaba
-  const guardar = () => { if (!sucio) return; sucio = false; if (!store.song(song.id)) return; if (song.title.trim()) for (const [k, q] of cambios(foto, song)) store.anotar(song, k, q); if (letraDe(alAbrir) !== letraDe(song)) store.recordarVersion(alAbrir); store.saveSong(song); };
+  const guardar = () => { if (!sucio) return; sucio = false; if (!store.song(song.id)) return; if (song.title.trim()) for (const [k, q] of cambios(foto, song)) store.anotar(song, k, q); if (letraDe(alAbrir) !== letraDe(song)) store.guardarAntes(song, alAbrir); store.saveSong(song); };
   const luego = debounce(guardar, 350);
   const save = () => { sucio = true; store.tocar(song); luego(); };
   const dato = (campo) => { marcarDato(song, campo); save(); };

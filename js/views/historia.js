@@ -18,11 +18,11 @@ export function historiaSheet(app, song) {
     veces.length ? h('div', { class: 'cn-list' }, veces.slice(0, 12).map((v) => h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); app.nav(`/set/${v.l.id}`); } },
       h('div', {}, h('b', {}, corta(v.l.date)), h('small', {}, [v.l.name, v.key ? formatKey(v.key, n) : '', store.person(v.lead) ? `canta ${corto(store.person(v.lead), store.people())}` : ''].filter(Boolean).join(' · '))))))
       : h('p', { class: 'cn-muted' }, 'Todavía no se ha cantado en un servicio pasado.'),
-    store.versiones(song.id).length ? h('div', {}, h('b', {}, 'Cómo estaba antes'), h('p', { class: 'cn-muted' }, 'Guardado en este teléfono antes de cada cambio de letra o acordes.'),
-      store.versiones(song.id).map((v, i) => h('details', { class: 'cn-version' }, h('summary', {}, `Guardada ${cuando(v.a)}`),
+    store.anteriores(song.id).length ? h('div', {}, h('b', {}, 'Cómo estaba antes'), h('p', { class: 'cn-muted' }, 'Se guarda antes de cada cambio de letra o acordes.'),
+      store.anteriores(song.id).map((v, i) => h('details', { class: 'cn-version' }, h('summary', {}, store.person(v.p) ? `Antes del cambio de ${corto(store.person(v.p), store.people())} · ${cuando(v.a)}` : `Guardada ${cuando(v.a)}`),
         h('pre', {}, v.sections.map((x) => `${x.name}\n${x.text}`).join('\n\n')),
         h('button', { class: 'cn-btn sm', onclick: async () => {
-          if (!(await app.confirm({ title: 'Recuperar esta versión', text: 'La letra y los acordes vuelven a como estaban, para todo el equipo. Lo de ahora queda guardado aquí.', ok: 'Recuperar' }))) return;
+          if (!(await app.confirm({ title: 'Recuperar esta versión', text: 'La letra y los acordes vuelven a como estaban, para todo el equipo. Lo de ahora queda guardado.', ok: 'Recuperar' }))) return;
           s.close(); if (store.recuperarVersion(song.id, i)) { app.sync?.schedule(0); app.toast('Versión recuperada'); app.recargar(); }
         } }, 'Recuperar')))) : null,
     log.length ? h('div', {}, h('b', {}, 'Cambios'), h('div', { class: 'cn-list' }, log.slice(0, 10).map((e) => filaNovedad(app, e, { sinLugar: true })))) : null) });

@@ -53,7 +53,7 @@ export function entrarView(app) {
   const { store } = app;
   let nombre = '', roles = [];
   const page = h('div', { class: 'cn-page cn-entrar' });
-  const listo = (p) => { serYo(app, p); app.toast(`Hola, ${p.name.split(' ')[0]}`); if (/^\/set\//.test(app.anterior || '')) app.reemplazar(app.anterior); else app.reemplazar('/yo'); };
+  const listo = (p) => { serYo(app, p); app.toast(`Hola, ${p.name.split(' ')[0]}`); if (/^\/(set|song)\//.test(app.anterior || '')) app.reemplazar(app.anterior); else app.reemplazar('/yo'); };
   const enlaceBtn = (t, fn) => h('button', { class: 'cn-btn cn-texto', onclick: fn }, t);
   const conCuenta = () => (app.cuenta && !app.cuenta.sesion() ? enlaceBtn('Ya tengo cuenta', () => app.nav('/ingresar')) : null);
 

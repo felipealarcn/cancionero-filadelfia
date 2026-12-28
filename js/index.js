@@ -115,6 +115,8 @@ export function mountCancionero(container, opts = {}) {
     // Fuera de las canciones no hay cómo apagarlos.
     if (!/^\/(song\/|score\/|set\/[^/]+\/play)/.test(path)) { app.metro.stop(); if (app.pad.on) app.pad.stop(); }
     const seg = path.split('/').filter(Boolean);
+    // Lo que se cambia queda con nombre: antes de editar hay que decir quién es uno.
+    if (app.sync && !store.settings().yo && seg[0] === 'song' && (seg[1] === 'new' || seg[2] === 'edit')) { app.toast('Antes dinos quién eres: así queda quién hizo cada cambio'); app.reemplazar('/entrar'); return; }
     let view;
     // La primera vez, en un teléfono que no sabe de quién es, se saluda y se pregunta.
     const saludar = !seg.length && app.cuenta && !app.cuenta.sesion() && !store.settings().yo && !store.settings().bienvenida;

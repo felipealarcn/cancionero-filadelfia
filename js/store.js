@@ -6,7 +6,7 @@ import { localISO } from './dates.js';
 import { keyInfo } from './chords.js';
 import { juntarVideos } from './videos.js';
 import { anotar, juntarLog } from './memoria.js';
-import { conVersion, recuperar, letraDe } from './versiones.js';
+import { conVersion, recuperar, letraDe, juntarVersiones } from './versiones.js';
 
 export const DB_VERSION = 1;
 
@@ -46,6 +46,7 @@ const turnosCompartidos = (l) => (l.team || []).filter((t) => t.at);
 export function publica(tipo, x) {
   const d = structuredClone(x);
   if (tipo === 'setlist') { d.team = turnosCompartidos(d); if (!d.team.length) delete d.team; }
+  if (tipo === 'song' && d.antes && JSON.stringify(d).length > 90000) delete d.antes; // la base rechaza canciones enormes
   if (tipo === 'person') return { id: d.id, name: d.name, roles: d.roles || [], ...(typeof d.foto === 'string' && (d.foto === '' || fotoValida(d.foto)) ? { foto: d.foto } : {}), updatedAt: d.updatedAt };
   return d;
 }
@@ -137,7 +138,8 @@ export function combinar(tipo, gana, otra) {
   if (tipo === 'song') {
     const videos = juntarVideos(gana.videos, otra.videos), partes = juntarPartes(gana, otra);
     const log = juntarLog(gana.log, otra.log);
-    return { ...juntarDatos(tipo, gana, otra), ...partes, ...(videos.length ? { videos } : {}), ...(log.length ? { log } : {}) };
+    const antes = juntarVersiones(gana.antes, otra.antes);
+    return { ...juntarDatos(tipo, gana, otra), ...partes, ...(videos.length ? { videos } : {}), ...(log.length ? { log } : {}), ...(antes.length ? { antes } : {}) };
   }
   if (tipo === 'setlist') {
     const o = new Map((otra.items || []).map((x) => [x.id, x]));
@@ -166,7 +168,7 @@ const orden = (v) => (Array.isArray(v) ? v.map(orden) : v && typeof v === 'objec
 export function quitarItems(l, cuales) {
   l.items = l.items.filter((it) => { if (!cuales(it)) return true; (l.quitados ||= {})[it.id] = Date.now(); return false; });
 }
-const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log'].some((k) => !igual(a[k] || [], b[k] || []));
+const difiere = (a, b) => !igual(turnosCompartidos(a), turnosCompartidos(b)) || ['teamQuitados', 'videos', 'sections', 'arrangements', 'partesQuitadas', 'items', 'quitados', 'orderAt', 'datosAt', 'log', 'antes'].some((k) => !igual(a[k] || [], b[k] || []));
 const igual = (a, b) => JSON.stringify(orden(a)) === JSON.stringify(orden(b));
 
 export function newArrangement(song, name = 'Como la cantamos') {
@@ -391,7 +393,14 @@ export class Store {
   /** Deja constancia de quién hizo algo en una canción o un servicio. Va antes de guardar. */
   anotar(x, k, q) { anotar(x, { p: this.db.settings.yo || '', k, q }); }
 
-  // Versiones anteriores de la letra (solo en este teléfono)
+  // Versiones anteriores de la letra: las que van en la canción (las ve el equipo) y las de este teléfono.
+  anteriores(id) { return juntarVersiones(this.song(id)?.antes, this.versiones(id)); }
+  /** Antes de guardar un cambio propio de letra: cómo estaba y quién la cambió viajan con la canción. */
+  guardarAntes(song, previo, opciones) {
+    this.recordarVersion(previo, opciones);
+    const lista = song.antes || [], ya = conVersion(lista, previo, Date.now(), opciones);
+    if (ya !== lista) { ya[0].p = this.db.settings.yo || ''; song.antes = ya; }
+  }
   versiones(id) { return this.db.settings.versiones?.[id] || []; }
   recordarVersion(song, opciones) {
     const id = song.id, antes = this.versiones(id), ya = conVersion(antes, song, Date.now(), opciones);
@@ -399,8 +408,8 @@ export class Store {
     if (ya !== antes) this.db.settings.versiones = { ...this.db.settings.versiones, [id]: ya };
   }
   recuperarVersion(id, i) {
-    const song = this.song(id), v = this.versiones(id)[i]; if (!song || !v) return false;
-    this.recordarVersion(song, { siempre: true }); // para poder volver atrás
+    const song = this.song(id), v = this.anteriores(id)[i]; if (!song || !v) return false;
+    this.guardarAntes(song, song, { siempre: true }); // para poder volver atrás
     recuperar(song, v, { nuevoId: uid, marcar: marcarParte });
     this.anotar(song, 'version', 'recuperó una versión anterior de la letra');
     this.saveSong(song); return true;
