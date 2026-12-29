@@ -7,7 +7,7 @@ const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const FLAT_MAJOR = new Set([5, 10, 3, 8, 1, 6]);
 const LATIN_IDX = { do: 0, re: 1, mi: 2, fa: 3, sol: 4, la: 5, si: 6 };
 const NASH = ['1', 'b2', '2', 'b3', '3', '4', 'b5', '5', 'b6', '6', 'b7', '7'];
-const SUFFIX_OK = /^(?:maj|Maj|MAJ|min|Min|alt|dim|aug|sus|add|no|mi|m|M|o(?=7)|\^|\+|°|ø|-|Δ|\d+|\(|\)|#|b|♯|♭|,|\.|\/\d+)*$/;
+const SUFFIX_OK = /^(?:maj|Maj|MAJ|min|Min|alt|dim|aug|sus|add|no|mi|m|M|o(?=7)|\^|\+|°|º|ø|-|Δ|\d+|\(|\)|#|b|♯|♭|,|\.|\/[#b]?\d+)*$/;
 
 export const KEYS_MAJOR = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const KEYS_MINOR = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
@@ -47,7 +47,7 @@ export function parseChord(input, strict = false) {
       let b = readNote(after, true);
       if (!(b && b.len === after.length)) b = readNote(after, false);
       if (b && b.len === after.length) { bass = { n: b.n, a: b.a }; rest = rest.slice(0, i); }
-      else if (!/^\d+$/.test(after)) continue;
+      else if (!/^[#b]?\d+[)+-]*$/.test(after)) continue; // «C6/9», «A7(4/9)»
     }
     if (!SUFFIX_OK.test(rest)) continue;
     return { n: r.n, a: r.a, suffix: rest, bass, latin };
@@ -127,6 +127,15 @@ const DEG_MAJOR = [
 const DEG_MINOR = [
   ['i', 'm'], ['ii°', 'dim'], ['III', ''], ['iv', 'm'], ['v', 'm'], ['VI', ''], ['VII', ''],
 ];
+/** Las siete notas de la escala, cada una con su letra: en Fa♯ la séptima es Mi♯, no Fa. */
+function notasDeEscala(k) {
+  const pasos = k.minor ? MINOR_STEPS : MAJOR_STEPS;
+  const bien = pasos.map((st, i) => {
+    const n = (k.ch.n + i) % 7, a = ((k.semi + st - NAT[n] + 18) % 12) - 6;
+    return Math.abs(a) > 1 ? null : LETTERS[n] + accStr(a);
+  });
+  return bien.includes(null) ? pasos.map((st) => (k.flats ? FLATS : SHARPS)[(k.semi + st) % 12]) : bien; // Sol♯ mayor pediría dobles sostenidos
+}
 const MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11];
 const MINOR_STEPS = [0, 2, 3, 5, 7, 8, 10];
 
@@ -136,9 +145,10 @@ export function diatonic(key, notation = 'abc') {
   if (!k) return [];
   const steps = k.minor ? MINOR_STEPS : MAJOR_STEPS;
   const degs = k.minor ? DEG_MINOR : DEG_MAJOR;
+  const nombres = notasDeEscala(k);
   return steps.map((st, i) => {
     const s = (k.semi + st) % 12;
-    const name = (k.flats ? FLATS : SHARPS)[s];
+    const name = nombres[i];
     const root = notation === 'latin' ? toLatin(name) : name;
     const q = degs[i][1];
     const suffix = q === 'dim' ? (notation === 'latin' ? 'dim' : 'dim') : q;
@@ -150,11 +160,7 @@ export function diatonic(key, notation = 'abc') {
 export function scaleNotes(key, notation = 'abc') {
   const k = keyInfo(key);
   if (!k) return [];
-  const steps = k.minor ? MINOR_STEPS : MAJOR_STEPS;
-  return steps.map((st) => {
-    const name = (k.flats ? FLATS : SHARPS)[(k.semi + st) % 12];
-    return notation === 'latin' ? toLatin(name) : name;
-  });
+  return notasDeEscala(k).map((name) => (notation === 'latin' ? toLatin(name) : name));
 }
 
 /** Frecuencias (Hz) de una tríada para pads: tónica en octava grave. */

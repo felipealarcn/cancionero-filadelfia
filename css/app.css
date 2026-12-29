@@ -1001,3 +1001,32 @@ button.cn-novedad { cursor: pointer; }
 .cn-traer input { width: 24px; height: 24px; flex: none; accent-color: var(--terra); }
 .cn-traer span { display: flex; flex-direction: column; min-width: 0; } .cn-traer small { color: var(--muted); }
 .cn-traer-caja:empty { display: none; } .cn-traer-caja { padding: 0 20px 8px; }
+
+/* ---------- 17.0: lo que pidió la crítica ---------- */
+/* Íconos con su nombre debajo. */
+.cn-app .cn-iconbtn.con-nombre { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-width: 46px; padding: 0 3px; border-radius: 12px; }
+.cn-iconbtn.con-nombre small { font-size: 10.5px; line-height: 1.1; letter-spacing: 0; color: inherit; white-space: nowrap; }
+.cn-app .cn-bar .cn-iconbtn.con-nombre { min-width: 38px; }
+.cn-campana.con-nombre { position: relative; }
+@media (max-width: 374px) { .cn-app .cn-top.marca .cn-iconbtn.con-nombre { width: auto; min-width: 40px; padding: 0 1px; } .cn-iconbtn.con-nombre small { font-size: 9.5px; } }
+@media (orientation: landscape) and (max-height: 480px) { .cn-iconbtn.con-nombre small { display: none; } }
+/* Una palabra no se parte en dos líneas. */
+.cn-junto { white-space: nowrap; } .cn-junto .cn-ly { white-space: pre; }
+.cn-dudas { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1.5px solid var(--terra); border-radius: 14px; }
+.cn-dudas code { font-size: 14px; overflow-wrap: anywhere; } .cn-dudas span { color: var(--muted); font-size: 14px; }
+.cn-app .cn-aviso-nov.cn-falta { border: 1.5px solid var(--terra); } .cn-falta svg:first-child { color: var(--terra); }
+.cn-primeros { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.cn-primeros li { display: flex; gap: 14px; } .cn-primeros svg { flex: none; } .cn-primeros b, .cn-primeros small { display: block; } .cn-primeros small { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.cn-app .cn-sinred { flex: none; width: 100%; border: 0; padding: calc(env(safe-area-inset-top) + 6px) 16px 6px; background: var(--text); color: var(--bg); font: inherit; font-size: 13px; text-align: center; cursor: pointer; }
+.cn-app .cn-sinred:not([hidden]) + .cn-main .cn-top { padding-top: 8px; }
+.cn-info button.cn-pulso { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; } .cn-pulso small { margin-left: 6px; font-size: inherit; }
+.cn-info button.cn-pulso.grande { font-size: 24px; font-weight: 700; color: var(--text); } .cn-pulso.grande small { font-size: 18px; font-weight: 500; }
+/* «Canciones» y los domingos, en la misma columna que lo demás. */
+.cn-titcanciones, .cn-domingos-host { max-width: 760px; padding-left: 20px; padding-right: 20px; }
+/* Tablet acostada y computador: las secciones al costado, sin tapar la lista. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .cn-app { --barra: 0px; }
+  .cn-app .cn-tabbar { left: 16px; right: auto; top: 50%; bottom: auto; transform: translateY(-50%); width: 88px; flex-direction: column; padding: 4px; border-radius: 26px; }
+  .cn-app .cn-tabbar a { flex: none; width: 100%; height: 64px; font-size: 12px; }
+  .cn-app .cn-ovalo { top: 4px; left: 4px; right: 4px; bottom: auto; width: auto; height: 64px; } .cn-app .cn-ovalo i { border-radius: 22px; }
+}

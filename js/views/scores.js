@@ -1,4 +1,4 @@
-import { h, icon, iconBtn, sheet, field, norm, despierta } from '../ui.js';
+import { h, icon, iconBtn, conNombre, sheet, field, norm, despierta } from '../ui.js';
 import { uid } from '../chordpro.js';
 import { INSTRUMENTOS, EXT, MAX_BYTES, preparar, guardarLocal, obtener, esDeMiRol, delCulto } from '../partituras.js';
 import { formatKey } from '../chords.js';
@@ -105,7 +105,7 @@ export function scoreView(app, id) {
     store.scoresOf(sc.songId).map((p) => h('button', { class: 'cn-pill cn-scoretag' + (p.id === id ? ' on' : ''), 'aria-pressed': String(p.id === id), onclick: () => { if (p.id !== id) app.reemplazar(`/score/${p.id}`); } }, icon('book', 15), `Partitura de ${p.instrument.toLowerCase()}`))) : null;
   const top = h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (history.length > 1 ? history.back() : salirDe(app, sc.songId))),
     h('div', { class: 'cn-titlewrap' }, titulo, sub),
-    iconBtn('full', 'Acercar o alejar', () => host.classList.toggle('zoom')),
+    conNombre(iconBtn('search', 'Acercar o alejar', (e) => { const z = host.classList.toggle('zoom'); e.currentTarget.querySelector('small').textContent = z ? 'Alejar' : 'Acercar'; }), 'Acercar'),
     iconBtn('edit', 'Editar partitura', () => editScoreSheet(app, id, () => { const v = store.score(id); titulo.textContent = v.title; sub.textContent = bajada(); })));
 
   const cargar = () => obtener(sc.path, app.cloud).then((blob) => {

@@ -49,7 +49,8 @@ export function mountCancionero(container, opts = {}) {
   const root = h('div', { class: 'cn-app' });
   const main = h('div', { class: 'cn-main' });
   const tabs = h('nav', { class: 'cn-tabbar', 'aria-label': 'Secciones' });
-  root.append(main, tabs);
+  const sinRed = h('button', { class: 'cn-sinred', type: 'button', hidden: true, onclick: () => app.sync?.now() });
+  root.append(sinRed, main, tabs);
   container.append(root);
 
   let cleanups = [], propia = 0, volviendo = 0; // propia: cuándo la app misma pidió cambiar de pantalla (0: fue el botón Atrás o un enlace)
@@ -57,6 +58,8 @@ export function mountCancionero(container, opts = {}) {
     root, store, metro: new Metronome(), pad: new Pad(), live: new EnVivo(),
     nav: (path) => { const t = prefix + path; if (location.hash === t) route(); else { propia = Date.now(); location.hash = t; } },
     reemplazar: (path) => { propia = location.hash !== prefix + path ? Date.now() : 0; location.replace(prefix + path); }, // sin dejar la pantalla actual en «Volver»
+    /** Flecha de volver: si se venía de ahí, retrocede; si no, abre esa pantalla. Así «Atrás» no da vueltas. */
+    volverA: (path) => { if (app.anterior === path) history.back(); else app.nav(path); },
     recargar: () => route(),
     toast: (m, accion) => toast(root, m, accion),
     confirm: (o) => confirmDialog(root, o),
@@ -72,10 +75,13 @@ export function mountCancionero(container, opts = {}) {
   const enlaces = TABS.map(([p]) => h('a', { href: prefix + p }));
   tabs.append(ovalo, ...enlaces);
   let actual = -1;
+  // En pantallas anchas la barra va al costado: abajo tapaba la lista.
+  const lado = matchMedia('(min-width: 1000px) and (min-height: 501px)'), alGirar = () => { actual = -1; mover(TABS.findIndex((_, i) => enlaces[i].className === 'on')); };
+  lado.addEventListener?.('change', alGirar);
   function mover(i) {
     ovalo.hidden = i < 0;
     if (i < 0 || i === actual) return;
-    ovalo.style.transform = `translateX(${i * 100}%)`;
+    ovalo.style.transform = `translate${lado.matches ? 'Y' : 'X'}(${i * 100}%)`;
     if (actual >= 0) { ovalo.classList.remove('viaja'); void ovalo.offsetWidth; ovalo.classList.add('viaja'); }
     actual = i;
   }
@@ -94,7 +100,7 @@ export function mountCancionero(container, opts = {}) {
   // Como en el iPhone: se puede dejar el dedo puesto y llevar el óvalo de un lado a otro.
   let arrastre = null, recienArrastrado = 0;
   const casilla = (x) => { const r = enlaces[0].getBoundingClientRect(); return { ancho: r.width, x: Math.max(0, Math.min(x - r.left - r.width / 2, r.width * (TABS.length - 1))) }; };
-  tabs.addEventListener('pointerdown', (e) => { if (e.isPrimary && e.button === 0) arrastre = { desde: e.clientX, activo: false }; });
+  tabs.addEventListener('pointerdown', (e) => { if (e.isPrimary && e.button === 0 && !lado.matches) arrastre = { desde: e.clientX, activo: false }; });
   tabs.addEventListener('pointermove', (e) => {
     if (!arrastre || (!arrastre.activo && Math.abs(e.clientX - arrastre.desde) < 8)) return;
     if (!arrastre.activo) { arrastre.activo = true; tabs.classList.add('arrastrando'); try { tabs.setPointerCapture(e.pointerId); } catch {} }
@@ -129,7 +135,7 @@ export function mountCancionero(container, opts = {}) {
   const verPermisos = async () => {
     if (!app.cuenta?.sesion() || Date.now() - preguntado < 120000) return;
     preguntado = Date.now();
-    try { if (await permisos.preguntar() && !escribiendo() && !root.querySelector('.cn-sheet') && /^\/persona\//.test(currentPath())) route(); } catch { preguntado = 0; }
+    try { if (await permisos.preguntar() && !escribiendo() && !root.querySelector('.cn-sheet') && /^\/(persona\/|$)/.test(currentPath())) route(); } catch { preguntado = 0; }
   };
   /** Quién es uno en Filadelfia, para no volver a preguntarlo en otro espacio. */
   app.miFicha = () => { const d = guardadoDe(CASA); return d?.people?.find((p) => p.id === d.settings?.yo) || null; };
@@ -204,7 +210,7 @@ export function mountCancionero(container, opts = {}) {
     const i = store.setlist(v.setId)?.items.findIndex((x) => x.id === v.estado.item) ?? -1;
     if (i < 0) { app.toast('Esa canción aún no llega a este teléfono'); return; }
     const dest = `/set/${v.setId}/play/${i}`;
-    if (currentPath() !== dest) app.nav(dest);
+    if (currentPath() !== dest) (currentPath().includes('/play/') ? app.reemplazar : app.nav)(dest);
   });
 
   // En las listas se vuelve al mismo lugar donde se iba.
@@ -287,9 +293,18 @@ export function mountCancionero(container, opts = {}) {
     if (esLista(path) && lugares.get(path) && (path !== '/' || /^\/song\//.test(app.anterior || ''))) { const s = main.querySelector('.cn-scroll'); if (s) s.scrollTop = lugares.get(path); }
     const immersive = !['sets', 'team', 'yo', 'settings', 'novedades', 'resumen', 'admin'].includes(seg[0]) && seg.length > 0 || portada;
     root.classList.toggle('immersive', immersive);
-    drawTabs(path);
+    drawTabs(path); pintarSinRed();
     opts.onNavigate?.(path);
   }
+
+  // Sin señal, en cualquier pantalla: qué falta por subir. En la portada ya hay un aviso más completo.
+  function pintarSinRed() {
+    const n = app.sync?.status.state === 'error' || (app.sync && navigator.onLine === false) ? store.pending().length : 0;
+    sinRed.hidden = !n || currentPath() === '/';
+    if (!sinRed.hidden) sinRed.textContent = `${navigator.onLine === false ? 'Sin señal' : 'Sin conexión'} · ${n === 1 ? '1 cambio guardado aquí, falta subirlo' : `${n} cambios guardados aquí, falta subirlos`}`;
+  }
+  app.sync?.on(pintarSinRed); store.on(pintarSinRed);
+  window.addEventListener('online', pintarSinRed); window.addEventListener('offline', pintarSinRed);
 
   // Atrás con una hoja abierta: se cierra la hoja y la pantalla queda como estaba.
   function alCambiarHash() {
@@ -333,7 +348,7 @@ export function mountCancionero(container, opts = {}) {
     routeSeq++; cleanups.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); cleanups = [];
     noMasPegada(); app.live.salir(); avisos?.cerrar(); app.sync?.stop(); app.metro.stop(); app.pad.stop();
     document.removeEventListener('visibilitychange', sonar); document.removeEventListener('pointerdown', sonar); document.removeEventListener('visibilitychange', alVolver);
-    window.removeEventListener('hashchange', alCambiarHash); window.removeEventListener('hashchange', alNavegar); window.removeEventListener('pagehide', alCerrar); tema.removeEventListener?.('change', alTema);
+    window.removeEventListener('hashchange', alCambiarHash); window.removeEventListener('hashchange', alNavegar); window.removeEventListener('pagehide', alCerrar); tema.removeEventListener?.('change', alTema); lado.removeEventListener?.('change', alGirar); window.removeEventListener('online', pintarSinRed); window.removeEventListener('offline', pintarSinRed);
     // Lo que llegue tarde ya no se guarda: pisaría lo que escriba la app recién abierta.
     store.flush(); store.adapter = { load: () => null, save() {} };
     root.remove();

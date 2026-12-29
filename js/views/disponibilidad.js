@@ -75,6 +75,6 @@ export function tiraDomingos(app) {
     return h('span', { class: 'cn-dia' + (v ? ` ${v}` : '') }, h('b', {}, String(d.getDate())), h('small', {}, d.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '')), h('i', {}, v === 'si' ? 'Puedo' : v === 'no' ? 'No' : '?'));
   };
   return h('button', { class: 'cn-domingos', onclick: () => app.nav('/disponibilidad') },
-    h('span', { class: 'cn-domingos-t' }, h('span', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', {}, faltan ? `${faltan === 1 ? 'Te falta 1' : `Te faltan ${faltan}`} para completar el semestre` : 'Semestre completo. Toca para cambiar')), icon('chevR', 18)),
+    h('span', { class: 'cn-domingos-t' }, h('span', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', {}, faltan ? 'Marca los que ya sepas; los demás, después' : 'Todos marcados. Toca para cambiar')), icon('chevR', 18)),
     h('span', { class: 'cn-domingos-d' }, dias.map(dia)));
 }

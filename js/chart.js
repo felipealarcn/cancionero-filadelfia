@@ -36,6 +36,24 @@ export function buildChart(song, arr, opts = {}) {
   return { playKey, shapesKey, capo, shift, sections };
 }
 
+const LETRA = /[\p{L}\p{N}'’]/u;
+/** Corta los tramos para que una palabra con un acorde al medio pueda ir en un solo bloque (`junto`: pegado al anterior). */
+export function enteras(segs) {
+  const sale = [];
+  for (const s of segs) {
+    const antes = sale[sale.length - 1], corta = antes && LETRA.test(antes.text.slice(-1)) && LETRA.test(s.text[0] || '');
+    if (!corta) { sale.push({ ...s }); continue; }
+    // Del tramo de antes queda pegada solo su última palabra, si lo que hay delante alcanza a cubrir su acorde.
+    const i = antes.text.search(/\S+$/u), cubre = (t, c) => t.length > (c || '').length + 1;
+    if (!antes.junto && i > 0 && cubre(antes.text.slice(0, i), antes.chord)) { const cola = antes.text.slice(i); antes.text = antes.text.slice(0, i); sale.push({ chord: null, text: cola }); }
+    // Y de este, su primera palabra.
+    const j = s.text.search(/\s/), pal = j < 0 ? s.text : s.text.slice(0, j + 1);
+    if (j >= 0 && s.text.length > pal.length && cubre(pal, s.chord)) sale.push({ chord: s.chord, text: pal, junto: true }, { chord: null, text: s.text.slice(j + 1) });
+    else sale.push({ ...s, junto: true });
+  }
+  return sale;
+}
+
 export function renderChart(chart, { showChords = true, showNotes = true } = {}) {
   const root = h('div', { class: 'cn-chart' + (showChords ? '' : ' nochords') });
   for (const sec of chart.sections) {
@@ -50,10 +68,11 @@ export function renderChart(chart, { showChords = true, showNotes = true } = {})
       if (!showChords && l.t === 'chords') continue;
       const row = h('div', { class: 'cn-line ' + l.t });
       if (!conAcordes) row.append(l.segs.map((s) => s.text).join(''));
-      else for (const s of l.segs) {
+      else for (const s of l.t === 'lyric' ? enteras(l.segs) : l.segs) {
         const parte = h('span', { class: 'cn-cs' + (s.chord && !s.text.trim() ? ' bare' : '') }, h('span', { class: 'cn-ch' }, s.chord ?? ' '), h('span', { class: 'cn-ly' }, s.text || (l.t === 'chords' ? ' ' : '')));
         // Un acorde sin letra debajo va pegado a la palabra anterior: si no caben, bajan juntos.
-        const antes = l.t === 'lyric' && s.chord && !s.text ? row.lastElementChild : null;
+        // Y el que cae a mitad de una palabra va con el pedazo de antes: así nunca se lee «te a / doro».
+        const antes = l.t === 'lyric' && (s.junto || (s.chord && !s.text)) ? row.lastElementChild : null;
         if (!antes) row.append(parte);
         else if (antes.classList.contains('cn-junto')) antes.append(parte);
         else { const junto = h('span', { class: 'cn-junto' }); antes.replaceWith(junto); junto.append(antes, parte); }

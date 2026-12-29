@@ -1,6 +1,6 @@
 import { esperando } from './library.js';
 import { direccion } from '../mudanza.js';
-import { h, icon, iconBtn, sheet, segmented, toggle, copiar, compartir, download, field, despierta, borrar, fmtDate } from '../ui.js';
+import { h, icon, iconBtn, conNombre, sheet, segmented, toggle, copiar, compartir, download, field, despierta, borrar, fmtDate } from '../ui.js';
 import { buildChart, renderChart } from '../chart.js';
 import { resolveArr, knowsKey, marcarDato, setSongKey } from '../store.js';
 import { exportChordPro, toPlainChart } from '../chordpro.js';
@@ -35,6 +35,9 @@ export function songView(app, id, ctx = {}) {
   if (!song) return esperando(app, 'Bajando la canción…') || h('div', { class: 'cn-view' }, h('div', { class: 'cn-empty' }, 'Canción no encontrada.', h('button', { class: 'cn-btn', onclick: () => app.nav('/') }, 'Volver')));
   const item = ctx.setlist ? ctx.setlist.items[ctx.index] : null;
   let arr = resolveArr(song, item?.arrId);
+  // Pasar de una canción a otra no deja huella: «Atrás» vuelve al servicio, no a cada canción.
+  if (item) { const s = `/set/${ctx.setlist.id}`; app.desdeCulto = app.anterior === s || (!!app.desdeCulto && !!app.anterior?.startsWith(`${s}/play/`)); }
+  const alCulto = () => (app.desdeCulto ? history.back() : app.nav(`/set/${ctx.setlist.id}`));
   const S = store.settings();
   // Un solo tono para todos: el del servicio. Abierta desde la biblioteca, el del próximo culto en que va.
   const prox = () => (item ? null : tonoDelProximo(store.setlists(), song.id));
@@ -87,8 +90,8 @@ export function songView(app, id, ctx = {}) {
   const firma = h('button', { class: 'cn-firma', type: 'button', onclick: () => historiaSheet(app, song) });
   const tildes = h('button', { class: 'cn-avisotilde', type: 'button', onclick: () => tildesSheet(app, song, () => draw()) });
   const scroller = h('div', { class: 'cn-scroll' }, vistasHost, info, tildes, chartHost, firma, sigue, h('div', { class: 'cn-endpad' }));
-  const scrollBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Scroll automático', onclick: () => toggleScroll() }, icon('play'));
-  const toolsBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Metrónomo y pad', onclick: () => openTools() }, icon('metro'));
+  const scrollBtn = conNombre(h('button', { class: 'cn-iconbtn', 'aria-label': 'Avance automático de la letra', onclick: () => toggleScroll() }, icon('play')), 'Avance');
+  const toolsBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Metrónomo y pad', onclick: () => openTools() }, icon('metro')); conNombre(toolsBtn, 'Metrónomo');
   const view = h('div', { class: 'cn-view cn-songview' });
 
   // ---- El tono que se está probando, con lo único que se puede hacer con él
@@ -189,7 +192,7 @@ export function songView(app, id, ctx = {}) {
     if (canta) bits.push(h('span', { class: 'cn-tag cn-cantatag' }, icon('mic', 14), canta.id === store.settings().yo ? 'Cantas tú' : `Canta ${corto(canta, store.people())}`));
     else if (arr.lead) bits.push(h('span', { class: 'cn-tag' }, icon('mic', 14), arr.lead));
     const bpm = arr.bpm || song.bpm;
-    if (bpm) bits.push(h('span', { class: 'cn-tag' }, `♩ ${bpm}`));
+    if (bpm) bits.push(h('button', { class: 'cn-tag cn-pulso' + ((mios || []).some((r) => /bater|percu/i.test(r)) ? ' grande' : ''), 'aria-label': `Velocidad ${bpm}${song.time ? `, compás ${song.time}` : ''}. Abrir metrónomo`, onclick: () => openTools() }, `♩ ${bpm}`, song.time ? h('small', {}, song.time) : null));
     if (/^https?:\/\//i.test(song.link || '') && !idYouTube(song.link)) bits.push(h('a', { class: 'cn-tag', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 14), 'Escuchar'));
     if (!ctx.setlist && tieneAcordes(song)) bits.push(h('button', { class: 'cn-tag', onclick: () => oir() }, icon('play', 14), 'Oír acordes'));
     const nv = videosDe(song).length + audiosDe(song).length;
@@ -279,7 +282,7 @@ export function songView(app, id, ctx = {}) {
   }
 
   // ---- Barra superior
-  const back = iconBtn('back', 'Volver', () => (ctx.setlist ? app.nav(`/set/${ctx.setlist.id}`) : history.length > 1 ? history.back() : app.nav('/')));
+  const back = iconBtn('back', 'Volver', () => (ctx.setlist ? alCulto() : history.length > 1 ? history.back() : app.nav('/')));
   const pos = h('span', { class: 'cn-pos' });
   const posLabel = () => { pos.textContent = ctx.setlist ? `${ctx.index + 1} / ${ctx.setlist.items.length}` : ''; };
   const top = h('header', { class: 'cn-top' }, back, h('div', { class: 'cn-titlewrap' }, title, sub), pos,
@@ -290,7 +293,7 @@ export function songView(app, id, ctx = {}) {
   const fs = (d) => { store.setSetting('fontSize', Math.min(44, Math.max(13, store.settings().fontSize + d))); applyPrefs(); };
   const bar = h('footer', { class: 'cn-bar' },
     iconBtn('minus', 'Bajar un semitono', () => step(-1)), keyChip, iconBtn('plus', 'Subir un semitono', () => step(1)), capoChip,
-    scrollBtn, toolsBtn, iconBtn('sliders', 'Vista', () => openView()));
+    scrollBtn, toolsBtn, conNombre(iconBtn('sliders', 'Vista', () => openView()), 'Vista'));
 
   // ---- Scroll automático
   let raf = 0, scrolling = false, pos0 = 0, last = 0;
@@ -298,7 +301,7 @@ export function songView(app, id, ctx = {}) {
   const velocidad = () => (song.dur > 0 ? Math.max(2, (scroller.scrollHeight - scroller.clientHeight) / song.dur) : store.settings().scrollSpeed);
   function toggleScroll(force) {
     scrolling = force ?? !scrolling;
-    scrollBtn.innerHTML = ''; scrollBtn.append(icon(scrolling ? 'pause' : 'play'));
+    scrollBtn.firstElementChild.replaceWith(icon(scrolling ? 'pause' : 'play'));
     scrollBtn.classList.toggle('on', scrolling);
     cancelAnimationFrame(raf);
     if (!scrolling) return;
@@ -331,7 +334,7 @@ export function songView(app, id, ctx = {}) {
       const s = store.settings();
       const cur = keyInfo(key);
       const grid = h('div', { class: 'cn-keygrid' }, list.map((k) => h('button', { class: 'cn-key' + (keyInfo(k).semi === cur.semi ? ' on' : ''), onclick: () => { setKey(k); render(); } }, formatKey(k, s.notation))));
-      const capoRow = h('div', { class: 'cn-row between' }, h('b', {}, 'Cejilla'),
+      const capoRow = h('div', { class: 'cn-row between' }, h('div', {}, h('b', {}, 'Cejilla'), h('small', { class: 'cn-muted', style: 'display:block' }, 'Solo para guitarra')),
         h('div', { class: 'cn-stepper' }, iconBtn('minus', 'Menos', () => { setCapo(capo - 1); render(); }), h('span', {}, capo || 'Sin'), iconBtn('plus', 'Más', () => { setCapo(capo + 1); render(); })));
       const shapes = transposeKey(key, -capo);
       const sc = diatonic(key, s.notation);
@@ -424,7 +427,7 @@ export function songView(app, id, ctx = {}) {
         menu('list', 'Historia: cuándo y en qué tono', () => historiaSheet(app, song)),
         menu('texto', tieneAcordes(song) ? 'Copiar con acordes (texto)' : 'Copiar la letra', async () => { const c = buildChart(song, arr, { key, capo, notation: notation(), repeats: 'full' }); await copiar(app, `*${song.title || 'Sin título'}*\n${[song.artist, detalle()].filter(Boolean).join(' · ')}`.trim() + `\n\n${toPlainChart(c)}`, 'Copiada'); }),
         menu('print', 'Imprimir o guardar PDF', () => imprimir()),
-        menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
+        menu('download', 'Descargar para otras apps (ChordPro)', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
         menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: song.title, url }, 'Enlace copiado'); }),
         menu('copy', 'Duplicar', () => { const c = store.duplicateSong(song.id); app.nav(`/song/${c.id}`); }),
         !app.manda() ? null : menu('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar canción', text: `Se eliminará «${song.title || 'Sin título'}» de la app y de los servicios.`, ok: 'Eliminar', danger: true })) borrar(app, 'song', song.id, song.title || 'Sin título', '/'); }, true)),
@@ -447,7 +450,7 @@ export function songView(app, id, ctx = {}) {
   const nav = ctx.setlist ? h('div', { class: 'cn-playnav' },
     h('button', { class: 'cn-btn', disabled: vecina(-1) < 0, 'aria-label': 'Anterior', onclick: () => go(-1) }, icon('chevL', 18), h('span', { class: 'cn-wide' }, 'Anterior')),
     (liveBtn = h('button', { class: 'cn-btn', onclick: () => liveSheet(app, ctx.setlist, () => ({ item: item.id, key, sec: null })) })),
-    h('button', { class: 'cn-btn primary', onclick: () => (vecina(1) < 0 ? app.nav(`/set/${ctx.setlist.id}`) : go(1)) })) : null;
+    h('button', { class: 'cn-btn primary', onclick: () => (vecina(1) < 0 ? alCulto() : go(1)) })) : null;
   // En la última canción no hay siguiente: el botón vuelve al servicio.
   const navState = () => {
     if (!nav) return;
@@ -457,7 +460,7 @@ export function songView(app, id, ctx = {}) {
   navState();
   function go(d) {
     const i = vecina(d);
-    if (i >= 0) app.nav(`/set/${ctx.setlist.id}/play/${i}`);
+    if (i >= 0) app.reemplazar(`/set/${ctx.setlist.id}/play/${i}`);
   }
 
   const drawLive = () => {

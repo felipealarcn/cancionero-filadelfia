@@ -1,6 +1,6 @@
 // Agregar una alabanza: título y letra en una sola pantalla. Si lo pegado trae los acordes, se reconocen solos.
 import { h, icon, iconBtn, field, norm, cuantos } from '../ui.js';
-import { importPlainText, importChordPro } from '../chordpro.js';
+import { importPlainText, importChordPro, lineasDudosas } from '../chordpro.js';
 import { blankSong } from '../store.js';
 import { formatKey } from '../chords.js';
 import { esChordPro, importFiles } from './import.js';
@@ -25,7 +25,7 @@ export function leerPegado(texto) {
 
 export function nuevaView(app) {
   const { store } = app, b = borrador;
-  const aviso = h('div', { class: 'cn-leido', role: 'status' }), repetida = h('div');
+  const aviso = h('div', { class: 'cn-leido', role: 'status' }), repetida = h('div'), dudas = h('div', { class: 'cn-dudas', role: 'status' });
   const titulo = h('input', { value: b.titulo, autocomplete: 'off', placeholder: 'Cómo se llama', oninput: () => { b.titulo = titulo.value; mirar(); } });
   const autor = h('input', { value: b.autor, autocomplete: 'off', placeholder: 'Opcional', oninput: () => { b.autor = autor.value; } });
   const letra = h('textarea', { class: 'cn-letranueva', value: b.letra, rows: 8, spellcheck: 'false', placeholder: 'Señor, mi Dios, al contemplar los cielos\nel firmamento y las estrellas mil…\n\nDeja una línea en blanco entre cada parte', oninput: () => { b.letra = letra.value; mirar(); } });
@@ -42,6 +42,8 @@ export function nuevaView(app) {
     aviso.hidden = !r.sections.length;
     const nombre = new Map(r.sections.map((s) => [s.id, s.name]));
     aviso.replaceChildren(h('b', {}, r.order.map((o) => nombre.get(o.s)).filter(Boolean).join(' · ')), h('span', {}, acordes ? `Con ${cuantos(acordes, 'acorde', 'acordes')}, en ${formatKey(r.key, store.settings().notation)}` : 'Sin acordes todavía: los pones en el paso que sigue'));
+    const raras = lineasDudosas(b.letra, r.sections); dudas.hidden = !raras.length;
+    dudas.replaceChildren(h('b', {}, raras.length === 1 ? 'Hay una línea que no entendí' : `Hay ${raras.length} líneas que no entendí`), ...raras.slice(0, 4).map((x) => h('code', {}, x.length > 60 ? `${x.slice(0, 60)}…` : x)), h('span', {}, 'Si son acordes, corrígelas aquí arriba: si no, quedan como letra y no cambian de tono.'));
     seguir.textContent = acordes ? 'Guardar y revisar' : r.sections.length ? 'Seguir con los acordes' : 'Guardar'; seguir.disabled = !t;
   }
   function crear() {
@@ -53,6 +55,6 @@ export function nuevaView(app) {
   }
   mirar();
   return h('div', { class: 'cn-view cn-nueva' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (app.anterior ? history.back() : app.nav('/'))), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Agregar alabanza')), iconBtn('upload', 'Desde un archivo', () => archivo.click()), archivo),
-    h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page cn-stack' }, h('button', { class: 'cn-btn', onclick: () => archivo.click() }, icon('upload', 18), 'Cargar un PDF con letra y acordes'), field('Título', titulo), repetida, field('Autor o grupo', autor), field('Letra', letra, 'Puedes pegarla con los acordes encima, tal como sale en internet.'), buscar, aviso)),
+    h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page cn-stack' }, h('button', { class: 'cn-btn', onclick: () => archivo.click() }, icon('upload', 18), 'Cargar un PDF con letra y acordes'), field('Título', titulo), repetida, field('Autor o grupo', autor), field('Letra', letra, 'Puedes pegarla con los acordes encima, tal como sale en internet.'), buscar, dudas, aviso)),
     h('div', { class: 'cn-muelle solo' }, seguir));
 }

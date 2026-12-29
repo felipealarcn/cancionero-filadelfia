@@ -9,7 +9,8 @@ import { CASA, nombreDe } from '../espacio.js';
 import { ancla } from '../espacio.js';
 import { sugerencias } from '../tildes.js';
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
-import { GRUPOS, ROLES, enLista, iniciales, parteDeRoles } from '../roles.js';
+import { puede, porDisponibilidad } from '../disponibilidad.js';
+import { GRUPOS, ROLES, AL_ELEGIR, enLista, corto, iniciales, parteDeRoles } from '../roles.js';
 import { turnosDe, porRol, loQueCanta, tieneAcordes, convocado } from '../historial.js';
 import { formatKey } from '../chords.js';
 import { cuentaBox } from './cuenta.js';
@@ -31,7 +32,7 @@ export function elegirRoles(roles, onChange) {
   const caja = h('div', { class: 'cn-roles' });
   const cambiar = (r) => { roles = roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r]; onChange(roles); pintar(r); };
   function pintar(foco) {
-    const pill = (r) => h('button', { type: 'button', class: 'cn-pill' + (roles.includes(r) ? ' on' : ''), 'aria-pressed': String(roles.includes(r)), 'data-r': r, onclick: () => cambiar(r) }, r);
+    const pill = (r) => h('button', { type: 'button', class: 'cn-pill' + (roles.includes(r) ? ' on' : ''), 'aria-pressed': String(roles.includes(r)), 'data-r': r, onclick: () => cambiar(r) }, AL_ELEGIR[r] || r);
     const otro = h('input', { placeholder: 'Otro: escribe cuál', 'aria-label': 'Otro rol', maxlength: 30, autocomplete: 'off', enterkeyhint: 'done',
       onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); otro.blur(); } }, onchange: () => { const v = otro.value.trim(); if (v && !roles.includes(v)) cambiar(v); } });
     const propios = roles.filter((r) => !ROLES.includes(r));
@@ -128,10 +129,35 @@ export function personSheet(app, p, onSave) {
       } }, 'Guardar'))) });
 }
 
+// ---------------- Falta alguien: quién más hace eso
+/** «Falta batería: Tomás no puede» */
+export function textoLibre(store, { rol, no }) {
+  const n = no.map((pid) => store.person(pid)).filter(Boolean).map((p) => corto(p, store.people()));
+  return `Falta ${rol.toLowerCase()}${n.length ? `: ${enLista(n)} no ${n.length === 1 ? 'puede' : 'pueden'}` : ''}`;
+}
+/** Quienes tienen ese puesto en su ficha y no están en el culto; primero los que pueden ese día. */
+export function reemplazoSheet(app, l, rol, alElegir) {
+  const { store } = app, gente = porDisponibilidad(store.people().filter((p) => (p.roles || []).includes(rol) && !store.turno(l, p.id)), l.date);
+  const s = sheet(app.root, { title: `¿Quién puede en ${rol.toLowerCase()}?`, content: h('div', { class: 'cn-stack' },
+    gente.length ? h('p', { class: 'cn-muted' }, 'Al tocar su nombre queda por confirmar en este culto. Después puedes escribirle.') : h('p', { class: 'cn-muted' }, `Nadie más tiene «${rol}» en su ficha. Si alguien lo hace, agrégaselo en «Equipo».`),
+    h('div', { class: 'cn-list' }, gente.map((p) => h('button', { class: 'cn-rowbtn', onclick: () => {
+      s.close(); const v = store.setlist(l.id); if (!v || store.turno(v, p.id)) return;
+      store.ponerTurno(v, p.id, { role: rol, status: 'pending' }); app.sync?.schedule(300);
+      app.toast(`${p.name} quedó por confirmar`, { texto: 'Deshacer', fn: () => { const x = store.setlist(l.id); if (!x) return; store.quitarTurno(x, p.id); app.sync?.schedule(300); if (['/', `/set/${l.id}`].includes(app.ruta)) app.recargar(); } });
+      alElegir?.(p);
+    } }, avatar(p), h('div', {}, h('b', {}, p.name), h('small', {}, { si: 'Puede ese día', no: 'Marcó que no puede ese día' }[puede(p, l.date)] || 'No ha dicho si puede')), icon('plus', 18)))),
+    gente.length ? null : h('button', { class: 'cn-btn', onclick: () => { s.close(); app.nav('/team'); } }, 'Ver el equipo')) });
+}
+
 // ---------------- Mi turno en un servicio: anotarme, confirmar o avisar que no puedo
 export function miTurno(app, l, { alCambiar } = {}) {
   const { store } = app, yo = store.yo(), t = yo && store.turno(l, yo.id), caja = h('div', { class: 'cn-miturno' });
-  const poner = (c, msg) => { store.ponerTurno(l, yo.id, c); app.sync?.schedule(300); if (msg) app.toast(msg); alCambiar?.(); };
+  const poner = (c, msg) => {
+    const antes = t && { role: t.role || '', status: t.status || 'pending' };
+    store.ponerTurno(l, yo.id, c); app.sync?.schedule(300); alCambiar?.();
+    // Un dedazo no debe sacar a nadie del domingo.
+    if (msg) app.toast(msg, { texto: 'Deshacer', fn: () => { const v = store.setlist(l.id); if (!v) return; if (antes) store.ponerTurno(v, yo.id, antes); else store.quitarTurno(v, yo.id); app.sync?.schedule(300); alCambiar?.(); } });
+  };
   const anotar = (role) => poner({ role, status: 'yes' }, `Quedaste en ${role || 'el equipo'}`);
   // Un culto que ya pasó no se confirma: solo se cuenta lo que fue (se corrige en el equipo del servicio).
   if (l.date && l.date < localISO()) {

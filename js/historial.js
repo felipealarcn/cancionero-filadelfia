@@ -125,6 +125,13 @@ export function rolesQueFaltan(servicios, l, cuantosMirar = 6) {
   const hay = new Set((l.team || []).filter((t) => t.status !== 'no').map((t) => t.role));
   return [...n].filter(([r, c]) => c * 2 >= antes.length && !hay.has(r)).sort((a, b) => b[1] - a[1]).map(([r]) => r);
 }
+/** Los puestos sin cubrir de un culto: [{ rol, no: [pid] }]. Primero los de quienes avisaron que no pueden; después, los que suele haber. */
+export function puestosLibres(servicios, l) {
+  const van = new Set((l.team || []).filter((t) => t.status !== 'no').map((t) => t.role)), r = new Map();
+  for (const t of l.team || []) if (t.status === 'no' && t.role && !van.has(t.role)) r.set(t.role, [...(r.get(t.role) || []), t.pid]);
+  for (const rol of (l.team || []).some(convocado) ? rolesQueFaltan(servicios, l) : []) if (!r.has(rol)) r.set(rol, []);
+  return [...r].map(([rol, no]) => ({ rol, no }));
+}
 /** Resumen de los últimos días: cultos, quién ha servido y qué se ha cantado. */
 export function resumen(servicios, personas, canciones, dias = 90, hoy = localISO()) {
   const desde = new Date(aUTC(hoy) - dias * DIA).toISOString().slice(0, 10);

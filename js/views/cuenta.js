@@ -83,7 +83,7 @@ export function cuentaBox(app, alSaber = () => {}) {
       esperar(app, e.target, '…', async () => { const ok = await cuenta.responder(x.cuenta, si); app.piden = null; app.toast(ok ? (si ? 'Cuenta aceptada' : 'Solicitud quitada') : 'No se pudo: esa persona ya tiene cuenta, o ya la respondieron'); traer(); });
     };
     caja.replaceChildren(...[
-      piden.length ? h('div', { class: 'cn-grupo' }, h('b', { class: 'cn-piden' }, 'Piden entrar'), ...piden.map((x) => h('div', { class: 'cn-miturno' }, h('span', {}, x.nombre), h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', onclick: responder(x, false) }, 'Quitar'), h('button', { class: 'cn-btn sm primary', onclick: responder(x, true) }, 'Aceptar'))))) : null,
+      piden.length ? h('div', { class: 'cn-grupo' }, h('b', { class: 'cn-piden' }, 'Piden entrar'), ...piden.map((x) => h('div', { class: 'cn-miturno' }, h('span', {}, x.nombre), h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', onclick: responder(x, false) }, 'Rechazar'), h('button', { class: 'cn-btn sm primary', onclick: responder(x, true) }, 'Aceptar'))))) : null,
       otros.length ? h('div', { class: 'cn-grupo' }, ...otros.map((x) => fila('users', `Entrar a ${x.nombre}`, 'Pide entrar a ese grupo', () => irA(app, x.id)))) : null,
       admin ? h('div', { class: 'cn-grupo' }, fila('gear', 'Administrar la app', 'Espacios: abrir, cerrar, fechas e invitaciones', () => app.nav('/admin'))) : null,
       h('div', { class: 'cn-grupo' },
@@ -98,6 +98,11 @@ export function cuentaBox(app, alSaber = () => {}) {
           try { await cuenta.borrar(); app.toast('Cuenta eliminada'); sin(); } catch (e) { app.toast(textoDeError(e)); }
         }, 'danger'))].filter(Boolean));
   }
+  /** Desde «Javier pide entrar» se llega a la solicitud, no a la mitad de la pantalla. */
+  function mostrarPiden() {
+    if (!app.verPiden) return; app.verPiden = false;
+    requestAnimationFrame(() => caja.querySelector('.cn-piden')?.scrollIntoView({ block: 'center' }));
+  }
   function sin() {
     alSaber(null);
     caja.replaceChildren(texto('Con una cuenta entras desde cualquier teléfono y puedes escribirte con quienes sirven contigo.'),
@@ -109,7 +114,7 @@ export function cuentaBox(app, alSaber = () => {}) {
       const m = await cuenta.mia(); admin = !!(await cuenta.soyAdmin?.().catch(() => false));
       const tengo = new Set([...misEspacios().map((x) => x.espacio), app.espacio]);
       otros = m ? ((await cuenta.abiertos?.().catch(() => [])) || []).filter((x) => !tengo.has(x.id)) : [];
-      pintar(m, cargoDe(m) || admin ? await cuenta.porAceptar() : []);
+      pintar(m, cargoDe(m) || admin ? await cuenta.porAceptar() : []); mostrarPiden();
     }
     catch (e) {
       if (!cuenta.sesion()) { sin(); return; }

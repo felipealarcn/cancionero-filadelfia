@@ -1,10 +1,10 @@
 // Lo que un líder tiene por hacer antes del próximo culto. Cada líder de área ve lo suyo; el del ministerio, todo.
-import { convocado } from './historial.js';
+import { convocado, puestosLibres } from './historial.js';
 import { sinPartitura } from './partituras.js';
 import { audiosDe } from './audios.js';
 import { momentos } from './programa.js';
 
-const AREA = { sonido: ['multimedia'], programa: ['multimedia'], partituras: ['musicos'], acordes: ['musicos'], guias: ['voces'], tildes: ['voces', 'multimedia'] };
+const AREA = { equipo: ['musicos', 'voces'], sonido: ['multimedia'], programa: ['multimedia'], partituras: ['musicos'], acordes: ['musicos'], guias: ['voces'], tildes: ['voces', 'multimedia'] };
 export const meToca = (cargo, id) => cargo === 'ministerio' || !!AREA[id]?.includes(cargo);
 
 const n = (k, uno, varios) => (k === 1 ? uno : `${k} ${varios}`);
@@ -16,6 +16,8 @@ export function pendientes(cargo, { setlists, songs, scores, people, hoy, dia, s
   const r = [];
   if (prox) {
     const del = `del ${dia(prox.date)}`, cs = [...new Set((prox.items || []).map((i) => i.songId))].map((id) => songs.find((s) => s.id === id)).filter(Boolean);
+    const libres = puestosLibres(setlists, prox).map((x) => x.rol.toLowerCase());
+    if (libres.length) r.push({ id: 'equipo', titulo: `Falta ${libres.join(', ')} ${del}`, sub: 'Toca para buscar quién puede', ruta: `/set/${prox.id}` });
     if (!prox.sonido?.length) r.push({ id: 'sonido', titulo: `Falta el sonido ${del}`, sub: 'Quién va en cada canal y dónde se pone', ruta: `/set/${prox.id}/sonido` });
     if (!momentos(prox).length) r.push({ id: 'programa', titulo: `Falta el programa ${del}`, sub: 'El orden del culto y quién hace cada cosa', ruta: `/set/${prox.id}/programa` });
     const part = sinPartitura(prox, scores, people);

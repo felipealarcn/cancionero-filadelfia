@@ -135,7 +135,7 @@ export function ensayarView(app, setlistId) {
   const page = h('div', { class: 'cn-page cn-stack' }, h('div', {}, h('h4', { class: 'cn-h4 cn-vid-h4' }, '¿Qué parte haces?'), pastillas), red, player, acciones, lista, ensayado);
   const scroller = h('div', { class: 'cn-scroll' }, page);
   const view = h('div', { class: 'cn-view' },
-    h('header', { class: 'cn-top' }, iconBtn('back', 'Volver al servicio', () => app.nav(`/set/${setlistId}`)),
+    h('header', { class: 'cn-top' }, iconBtn('back', 'Volver al servicio', () => app.volverA(`/set/${setlistId}`)),
       h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Para ensayar'), nombre)),
     scroller);
 

@@ -7,8 +7,9 @@ import { fechasDelSemestre, puede } from '../disponibilidad.js';
 import { tiraDomingos } from './disponibilidad.js';
 import { sugerencias } from '../tildes.js';
 import { botonTraer } from './traer.js';
-import { avatar } from './persona.js';
-import { h, icon, iconBtn, norm, calza, fmtDate, cuantos } from '../ui.js';
+import { avatar, textoLibre, reemplazoSheet } from './persona.js';
+import { esNuevo, primerosPasos } from './ayuda.js';
+import { h, icon, iconBtn, conNombre, norm, calza, fmtDate, cuantos } from '../ui.js';
 import { formatKey } from '../chords.js';
 import { sampleSongs } from '../seed.js';
 import { CASA, nombreDe } from '../espacio.js';
@@ -17,7 +18,7 @@ import { afinadorSheet } from './afinador.js';
 import { knowsKey, resolveArr } from '../store.js';
 import { miTurno } from './persona.js';
 import { nuevas, frase, destacada } from './novedades.js';
-import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra, loQueCanta, convocado, tonoDelProximo } from '../historial.js';
+import { tieneAcordes, usoDeCanciones, haceCuanto, buscarEnLetra, loQueCanta, convocado, tonoDelProximo, puestosLibres } from '../historial.js';
 
 const LOGO = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' });
 
@@ -69,10 +70,10 @@ export function libraryView(app) {
     app.piden ||= app.cuenta.mia().then((m) => (m?.aprobada ? app.cuenta.porAceptar() : [])).catch(() => { app.piden = null; return []; });
     app.piden.then((l) => {
       pidenBox.replaceChildren();
-      if (l?.length) pidenBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/yo') }, icon('users', 18), h('span', {}, h('b', {}, l.length === 1 ? `${l[0].nombre} pide entrar` : `${l.length} cuentas piden entrar`)), icon('chevR', 18)));
+      if (l?.length) pidenBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => { app.verPiden = true; app.nav('/yo'); } }, icon('users', 18), h('span', {}, h('b', {}, l.length === 1 ? `${l[0].nombre} pide entrar` : `${l.length} cuentas piden entrar`)), icon('chevR', 18)));
     });
   }
-  const campana = iconBtn('bell', 'Qué ha pasado', () => app.nav('/novedades'), 'cn-campana');
+  const campana = conNombre(iconBtn('bell', 'Qué ha pasado', () => app.nav('/novedades'), 'cn-campana'), 'Novedades');
   const search = h('input', { type: 'search', placeholder: 'Buscar canción o letra', 'aria-label': 'Buscar', value: q, oninput: (e) => { q = norm(e.target.value).trim(); scroller.classList.toggle('buscando', !!q); draw(); } });
   const sortSel = h('select', { 'aria-label': 'Ordenar', onchange: (e) => { sort = e.target.value; draw(); } },
     h('option', { value: 'title' }, 'A–Z'), h('option', { value: 'recent' }, 'Recientes'), h('option', { value: 'key' }, 'Tono'), h('option', { value: 'rest' }, 'Menos cantadas'));
@@ -84,6 +85,12 @@ export function libraryView(app) {
     const yo = store.yo();
     fotoBox.replaceChildren();
     // Un recordatorio a la vez: primero los domingos.
+    // Quien recién llega ve primero qué se espera de él.
+    if (yo && app.espacio === CASA && esNuevo(store)) {
+      fotoBox.append(h('div', { class: 'cn-aviso-foto' }, h('button', { class: 'cn-aviso-nov', onclick: () => primerosPasos(app) }, icon('nota', 18), h('span', {}, h('b', {}, '¿Primera vez aquí?'), h('small', {}, 'Qué se espera de ti y a quién preguntarle')), icon('chevR', 18)),
+        iconBtn('x', 'No mostrar más', () => { store.setSetting('sinPrimerosPasos', true); drawFoto(); })));
+      return;
+    }
     if (!yo || yo.foto || store.settings().sinAvisoFoto || nextBox.querySelector('.cn-aviso-disp')) return;
     fotoBox.append(h('div', { class: 'cn-aviso-foto' }, h('button', { class: 'cn-aviso-nov', onclick: () => app.nav('/perfil') }, icon('user', 18), h('span', {}, h('b', {}, 'Pon tu foto'), h('small', {}, 'Para que el equipo te reconozca')), icon('chevR', 18)),
       iconBtn('x', 'No mostrar más', () => { store.setSetting('sinAvisoFoto', true); drawFoto(); })));
@@ -108,9 +115,12 @@ export function libraryView(app) {
       h('div', { class: 'cn-songinfo' }, h('b', {}, next.name || 'Servicio'),
         h('small', {}, [next.date === t ? 'Hoy' : fmtDate(next.date).split(',')[0], next.time].filter(Boolean).join(' · ')),
         h('small', {}, [next.items.length ? `${next.items.length} ${next.items.length === 1 ? 'canción' : 'canciones'}` : '', team.length && app.espacio === CASA ? `van ${yes} de ${team.length}` : ''].filter(Boolean).join(' · ')), caras(team))), miTurno(app, next)));
+    // A quien arma el equipo: qué puesto quedó vacío y quién más lo hace.
+    if (app.espacio === CASA && app.manda()) for (const x of puestosLibres(store.setlists(), next).slice(0, 3)) nextBox.append(h('button', { class: 'cn-aviso-nov cn-falta', onclick: () => reemplazoSheet(app, next, x.rol, (p) => { if (p) app.nav(`/set/${next.id}`); }) }, icon('users', 18),
+      h('span', {}, h('b', {}, textoLibre(store, x)), h('small', {}, 'Ver quién más puede')), icon('chevR', 18)));
     // El atajo de cada momento: el día del culto, las canciones; antes, ensayar lo que me toca.
     const primera = next.items.findIndex((x) => store.song(x.songId)), turno = store.settings().yo ? store.turno(next, store.settings().yo) : null;
-    const atajo = primera < 0 ? null : next.date === t ? ['play', 'Presentar las canciones', `/set/${next.id}/play/${primera}`] : turno && turno.status !== 'no' ? ['play', 'Ensayar para este culto', `/set/${next.id}/ensayar`] : null;
+    const atajo = primera < 0 ? null : next.date === t ? ['play', 'Tocar el culto', `/set/${next.id}/play/${primera}`] : turno && turno.status !== 'no' ? ['play', 'Ensayar para este culto', `/set/${next.id}/ensayar`] : null;
     if (atajo) nextBox.append(h('button', { class: 'cn-btn primary cn-atajo', onclick: () => app.nav(atajo[2]) }, icon(atajo[0], 18), atajo[1]));
     if (next.date === t && momentos(next).length) nextBox.append(h('button', { class: 'cn-btn cn-atajo', onclick: () => app.nav(`/set/${next.id}/programa`) }, icon('texto', 18), 'Ver el programa de hoy'));
     // A quien lee partitura, las suyas a un toque.
@@ -197,7 +207,7 @@ export function libraryView(app) {
   // El título grande se va con la lista; al bajar, su nombre queda en la barra y el buscador, a mano.
   const titular = !app.espacio || app.espacio === CASA ? 'Ministerio de Alabanza' : nombreDe(app.espacio);
   const barra = h('div', { class: 'cn-iglesia' }, LOGO(), h('span', { 'aria-hidden': 'true' }, titular));
-  const top = h('header', { class: 'cn-top marca' }, barra, campana, iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')));
+  const top = h('header', { class: 'cn-top marca' }, barra, campana, conNombre(iconBtn('diapason', 'Afinador', () => afinadorSheet(app)), 'Afinador'), conNombre(iconBtn('plus', 'Nueva canción', () => app.nav('/song/new')), 'Canción'));
   const titulo = h('h1', { class: 'cn-portada' }, titular);
   const scroller = h('div', { class: 'cn-scroll' }, titulo, enDireccionVieja() ? avisoMudanza(app) : avisoInstalar(app), nextBox, redBox, pidenBox, novBox, fotoBox, h('h2', { class: 'cn-h3 cn-titcanciones' }, 'Canciones'), botonTraer(app), h('div', { class: 'cn-toolrow fija' }, h('div', { class: 'cn-searchbox' }, icon('search', 18), search), sortSel), chips, list);
   scroller.classList.toggle('buscando', !!q);

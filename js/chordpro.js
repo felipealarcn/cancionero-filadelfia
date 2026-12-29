@@ -74,6 +74,7 @@ export function adivinarTono(text = '') {
 
 // ---------- Convertir texto con acordes encima de la letra ----------
 const HEADER = /^\s*[\[(]?\s*(intro(?:ducci[oó]n)?|verso|estrofa|pre[\s-]?coro|precoro|coro|estribillo|puente|final|outro|instrumental|interludio|solo|coda|verse|pre[\s-]?chorus|chorus|bridge|tag|refr[aá]n|cierre)\s*((?!\d+\s*(?:x\b|veces))\d+[a-z]?|[a-d])?\s*[\])]?\s*:?\s*(?:[\[(]?\s*(?:x\s*(\d+)|(\d+)\s*(?:x|veces))\s*[\])]?)?\s*[\])]?\s*:?\s*$/i;
+const PARTE_N = /^\s*\[?\s*(?:primera|segunda|tercera|cuarta|quinta)\s+(?:parte|estrofa)\s*\]?\s*:?\s*$/i;
 const EN_ESPANOL = { verse: 'Verso', chorus: 'Coro', bridge: 'Puente', 'pre-chorus': 'Pre-coro', 'pre chorus': 'Pre-coro', prechorus: 'Pre-coro', outro: 'Final' };
 
 // Lo que suele ir entre los acordes sin ser uno: N.C., x2, (x4), %, -
@@ -88,9 +89,14 @@ export function isChordLine(line) {
   return toks.every(acorde) && toks.some((t) => !RELLENO.test(t));
 }
 
+/** «[Primera Parte]», «[Riff]»: un título entre corchetes que no es de los conocidos ni un acorde. */
+function tituloEntreCorchetes(line) {
+  const t = /^\s*\[\s*([^\[\]]{3,30}?)\s*\]\s*:?\s*$/.exec(line)?.[1];
+  return t && /^\p{L}[\p{L}\p{N} .ªº'-]*$/u.test(t) && !RELLENO.test(t) && !isChordLine(t) ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : null;
+}
 export function headerName(line) {
   const m = HEADER.exec(line);
-  if (!m) return null;
+  if (!m) return PARTE_N.test(line) ? line.replace(/[\[\]:]/g, '').trim().replace(/^(.)(.*)$/, (_, a, b) => a.toUpperCase() + b.toLowerCase()) : tituloEntreCorchetes(line);
   let base = m[1].replace(/\s+/g, ' ').toLowerCase();
   base = EN_ESPANOL[base] || base.charAt(0).toUpperCase() + base.slice(1);
   return m[2] ? `${base} ${m[2].toUpperCase()}` : base;
@@ -129,12 +135,20 @@ export function importPlainText(raw) {
   const blocks = []; // {name|null, lines:[]}
   let cur = { name: null, lines: [] };
   const flush = () => { if (cur.name !== null || cur.lines.some((l) => l.trim())) blocks.push(cur); };
-  for (const line of lines) {
+  const deAcordes = (l) => l !== undefined && l.trim() && isChordLine(l);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const hn = headerName(line);
     if (hn) { flush(); cur = { name: hn, lines: [], note: repeticion(line) }; continue; }
-    // "Intro: G D Em C" en una sola línea
-    const enLinea = /^([^:]{2,25}):\s*(\S.*)$/.exec(line), hl = enLinea && isChordLine(enLinea[2]) && headerName(enLinea[1]);
-    if (hl) { flush(); cur = { name: hl, lines: [enLinea[2]], note: repeticion(enLinea[1]) }; flush(); cur = { name: null, lines: [] }; continue; }
+    // «Intro: G D Em C» o «[Intro] G D Em C» en una sola línea
+    const enLinea = /^\s*(\[[^\[\]]{3,30}\])\s*:?\s*(\S.*)$/.exec(line) || /^([^:]{2,25}):\s*(\S.*)$/.exec(line), nombre = enLinea && headerName(enLinea[1]);
+    // «[Coro] Santo, santo»: el título y la letra en la misma línea.
+    if (nombre && enLinea[1].startsWith('[') && !isChordLine(enLinea[2])) { flush(); cur = { name: nombre, lines: [enLinea[2]], note: repeticion(enLinea[1]) }; continue; }
+    const hl = nombre && isChordLine(enLinea[2]) && nombre;
+    if (hl) {
+      flush(); cur = { name: hl, lines: [enLinea[2]], note: repeticion(enLinea[1]) };
+      while (deAcordes(lines[i + 1]) && (!lines[i + 2]?.trim() || deAcordes(lines[i + 2]) || headerName(lines[i + 2]))) cur.lines.push(lines[++i]); // sigue en la línea de abajo
+      flush(); cur = { name: null, lines: [] }; continue; }
     if (!line.trim() && cur.lines.some((l) => l.trim()) && cur.name === null) { flush(); cur = { name: null, lines: [] }; continue; }
     cur.lines.push(line);
   }
@@ -169,6 +183,18 @@ export function importPlainText(raw) {
     order.push({ s: sec.id, note: b.note || '' });
   }
   return { sections, order, key: adivinarTono(sections.map((s) => s.text).join('\n')) };
+}
+
+/** Líneas pegadas que parecen de acordes pero no se entendieron: quedarían como letra y no cambiarían de tono. */
+export function lineasDudosas(raw, sections = []) {
+  const parecen = String(raw).split(/\r?\n/).filter((l) => {
+    if (!l.trim() || /\[[^\]]+\]/.test(l) || headerName(l) || isChordLine(l) || isChordLine(l.replace(/^[^:]{2,25}:\s/, ''))) return false;
+    const toks = sinBarras(l).replace(/^[^:]{2,25}:\s/, '').split(/\s+/).filter(Boolean), n = toks.filter((t) => parseChord(t.replace(/^\(|\)$/g, ''), true)).length;
+    return n >= 2 && n * 2 >= toks.length;
+  }).map((l) => l.trim());
+  // Lo que quedó entre corchetes, encima de la letra, sin ser un acorde.
+  const raros = sections.flatMap((s) => [...s.text.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1])).filter((c) => !parseChord(c) && !RELLENO.test(c)).map((c) => `[${c}]`);
+  return [...new Set([...parecen, ...raros])];
 }
 
 // ---------- ChordPro (.cho / .pro / .crd) ----------

@@ -14,18 +14,18 @@ const marco = (volver, page, titulo = '') => h('div', { class: 'cn-view' }, h('h
 const atras = (app) => () => (app.anterior ? history.back() : app.nav('/'));
 
 /** El círculo grande con la foto: tocarlo abre las fotos del teléfono. */
-function fotoPicker(app, d) {
+function fotoPicker(app, d, alCambiar = () => {}) {
   const caja = h('div', { class: 'cn-fotopick' });
   const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
     const f = file.files[0]; file.value = ''; if (!f) return;
-    try { d.foto = await hacerFoto(f); pintar(); } catch { app.toast('No pude usar esa imagen. Prueba con otra'); }
+    try { d.foto = await hacerFoto(f); pintar(); alCambiar(); } catch { app.toast('No pude usar esa imagen. Prueba con otra'); }
   } });
   function pintar() {
     const hay = fotoValida(d.foto);
     caja.replaceChildren(
       h('button', { type: 'button', class: 'cn-fotobtn', 'aria-label': hay ? 'Cambiar foto' : 'Poner foto', onclick: () => file.click() }, avatar({ name: d.name, foto: d.foto }, 'enorme'), h('span', { class: 'cn-camara' }, icon(hay ? 'edit' : 'plus', 16))),
       h('div', {}, h('b', {}, 'Foto de perfil'), h('small', { class: 'cn-muted' }, 'La ve tu equipo.'),
-        hay ? h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { d.foto = ''; pintar(); } }, 'Quitar foto') : h('button', { type: 'button', class: 'cn-btn sm', onclick: () => file.click() }, 'Elegir foto')), file);
+        hay ? h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { d.foto = ''; pintar(); alCambiar(); } }, 'Quitar foto') : h('button', { type: 'button', class: 'cn-btn sm', onclick: () => file.click() }, 'Elegir foto')), file);
   }
   pintar(); return caja;
 }
@@ -191,14 +191,25 @@ export function perfilView(app) {
   const { store } = app, yo = store.yo();
   if (!yo) return crearView(app);
   const d = { name: yo.name, roles: [...(yo.roles || [])], foto: yo.foto || '' };
-  return marco(atras(app), h('div', { class: 'cn-page cn-alta cn-stack' }, fotoPicker(app, d),
+  // La foto queda al elegirla: antes se perdía al volver sin tocar «Guardar».
+  const guardarFoto = () => {
+    const a = store.yo(); if (!a) return; const antes = a.foto || '', nueva = d.foto;
+    store.savePerson({ ...a, foto: nueva }); app.sync?.schedule(0);
+    app.toast(nueva ? 'Foto guardada. La ve todo el equipo' : 'Foto quitada', { texto: 'Deshacer', fn: () => { const v = store.yo(); if (!v) return; store.savePerson({ ...v, foto: antes }); app.sync?.schedule(0); if (app.ruta === '/perfil') app.recargar(); } });
+  };
+  const cambio = () => d.name.trim() !== yo.name || d.roles.join('|') !== (yo.roles || []).join('|');
+  const volver = async () => {
+    if (cambio()) { const si = await app.confirm({ title: '¿Guardar los cambios?', text: 'Cambiaste tu perfil y todavía no lo guardas.', ok: 'Guardar', cancel: 'Descartar' }); if (si === null) return; if (si) { guardar(); return; } }
+    atras(app)();
+  };
+  function guardar() {
+    d.name = d.name.trim(); if (!d.name) { app.toast('Falta tu nombre'); return; }
+    const actual = store.yo(); if (!actual) { app.nav('/yo'); return; }
+    store.savePerson({ ...actual, name: d.name, roles: d.roles });
+    app.sync?.schedule(0); app.toast(navigator.onLine === false ? 'Guardado. Se verá cuando vuelva la señal' : 'Guardado. Lo ve todo el equipo'); atras(app)();
+  }
+  return marco(volver, h('div', { class: 'cn-page cn-alta cn-stack' }, fotoPicker(app, d, guardarFoto),
     field('Nombre y apellido', h('input', { value: d.name, autocomplete: 'name', maxlength: 80, oninput: (e) => { d.name = e.target.value; } })),
     h('div', {}, h('b', {}, 'En qué sirvo'), elegirRoles(d.roles, (r) => { d.roles = r; })),
-    h('button', { class: 'cn-btn primary', onclick: () => {
-      d.name = d.name.trim(); if (!d.name) { app.toast('Falta tu nombre'); return; }
-      const actual = store.yo(); if (!actual) { app.nav('/yo'); return; }
-      const antes = actual.foto || '';
-      store.savePerson({ ...actual, name: d.name, roles: d.roles, ...(d.foto || antes ? { foto: d.foto } : {}) });
-      app.sync?.schedule(0); app.toast(navigator.onLine === false ? 'Guardado. Se verá cuando vuelva la señal' : 'Guardado. Lo ve todo el equipo'); atras(app)();
-    } }, 'Guardar cambios')), 'Editar perfil');
+    h('button', { class: 'cn-btn primary', onclick: guardar }, 'Guardar cambios')), 'Editar perfil');
 }

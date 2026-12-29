@@ -705,3 +705,14 @@ Si la canción ya tiene letra, el PDF pone solo los acordes encima (`js/poner-ac
 - **«No puedo» en el calendario** también saca del culto de ese día (`calzarTurnos`), con «Deshacer». Al arrepentirse vuelve como «por confirmar».
 - **Permisos** (`js/permisos.js`, `supabase/solo-lideres-borran.sql`): eliminar canciones, servicios, partituras o fichas, y corregir la ficha de otra persona, solo los líderes y el administrador. Lo recién creado y vacío lo puede quitar cualquiera. Si un teléfono con la versión vieja borra, la base no lo acepta y se lo devuelve.
 - Eliminar una ficha se puede deshacer: vuelve con sus turnos.
+
+## Lo que quedaba de las críticas (29/12/2026, 17.0)
+
+- **Pegar:** «[Intro] G D/F# Em7» en una línea, «Ebº», «A7(4/9)» y «[Primera Parte]» se reconocen. Lo que parece acorde y no se entiende se avisa antes de guardar (`lineasDudosas`).
+- **Palabras partidas:** una palabra con un acorde al medio va en un solo bloque (`enteras` en `js/chart.js`).
+- **Falta un músico:** los líderes lo ven en la portada, en el servicio y en Pendientes, con quién más lo hace (`puestosLibres`, `reemplazoSheet`). «Pide entrar» lleva a la solicitud.
+- **Nombres:** los íconos llevan su nombre; «Presentar» es «Tocar el culto»; «Letras para la pantalla» está a la vista en el servicio.
+- **Recién llegados:** «¿Primera vez aquí?», «Canto, aún no sé mi voz» y una espera de aprobación más clara.
+- **Otras:** la foto queda al elegirla; «Deshacer» al avisar que no puedo; aviso sin señal en todas las pantallas; «Todavía sin acordes» en el servicio; velocidad y compás grandes para batería; «Atrás» vuelve al servicio; Fa♯ con Mi♯.
+- **Desde 1000 px de ancho:** la barra va al costado.
+- **Pendiente:** letra que siga el tamaño del sistema. Dos columnas automáticas quedan como estaban, por decisión anterior.

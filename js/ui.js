@@ -52,6 +52,9 @@ export function icon(name, size = 20) {
 export const iconBtn = (name, label, onClick, cls = '') =>
   h('button', { class: 'cn-iconbtn ' + cls, 'aria-label': label, title: label, onclick: onClick }, icon(name));
 
+/** Un botón de ícono con su nombre debajo: no todos reconocen el dibujo. */
+export const conNombre = (btn, texto) => { btn.classList.add('con-nombre'); btn.append(h('small', { 'aria-hidden': 'true' }, texto)); return btn; };
+
 /** Pantalla encendida mientras se mira una canción o partitura. El sistema la suelta al salir de la app: se pide de nuevo al volver. */
 export function despierta(app) {
   let lock = null, fuera = false;

@@ -1,5 +1,5 @@
 // Lo que se ve en un espacio al que este teléfono todavía no puede entrar.
-import { h, icon, field } from '../ui.js';
+import { h, icon, field, compartir } from '../ui.js';
 import { telWhatsApp } from '../telefono.js';
 import { textoDeError } from '../cuenta.js';
 import { CASA, nombreDe } from '../espacio.js';
@@ -51,7 +51,9 @@ export function accesoView(app) {
       const m = await cuenta.mia();
       if (!page.isConnected) return;
       if (!m) { const casa = app.espacio === CASA ? null : await cuenta.mia(CASA).catch(() => null); if (page.isConnected) pedir(casa?.numero); return; }
-      poner(texto(m.aprobada ? `${nombre} está cerrado por ahora.` : `Tu solicitud está esperando que ${quien(app.espacio)} la acepte.`),
+      poner(m.aprobada ? texto(`${nombre} está cerrado por ahora.`) : h('div', { class: 'cn-stack' }, h('h3', {}, 'Tu solicitud ya llegó'),
+        texto(`La revisa una persona, ${quien(app.espacio)}: no es automático. Si te corre prisa, avísale. Cuando te acepte vas a ver las canciones, los servicios y el equipo.`),
+        h('button', { class: 'cn-btn', onclick: () => compartir(app, { text: `Hola, soy ${store.yo()?.name || app.miFicha()?.name || ''}. Pedí entrar a la app de ${nombre}. ¿Me aceptas? Está en «Yo», «Piden entrar».` }, 'Mensaje copiado: pégalo en WhatsApp') }, icon('share', 18), 'Avisarle por mensaje')),
         h('button', { class: 'cn-btn primary', onclick: revisar }, icon('check', 18), 'Revisar de nuevo'), salir());
     } catch (e) { poner(texto(textoDeError(e)), h('button', { class: 'cn-btn', onclick: ver }, 'Reintentar'), salir()); }
   }
