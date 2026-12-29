@@ -687,3 +687,7 @@ En Filadelfia solo el administrador de la app acepta o borra cuentas (`supabase/
 ## Cargar PDF (29/12/2026)
 
 «Agregar alabanza» lee un PDF con letra y acordes en el teléfono (`js/pdf.js`, librería en `vendor/`). Completa la canción del mismo título si está sin letra o sin acordes; no pisa una completa.
+
+## Oír los acordes (29/12/2026, 16.7)
+
+Botón «Oír acordes» en la canción (y en ••• al presentar): toca el acompañamiento en el tono que se ve, marcando el acorde que suena (`js/escuchar.js`). Cada acorde dura un compás o medio, a elección: la app no guarda duraciones. Sin melodía.

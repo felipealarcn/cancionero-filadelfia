@@ -6,6 +6,7 @@ import { resolveArr, knowsKey, marcarDato, setSongKey } from '../store.js';
 import { exportChordPro, toPlainChart } from '../chordpro.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, transposeKey, formatKey, diatonic, scaleNotes } from '../chords.js';
 import { TapTempo } from '../audio.js';
+import { Oidor, pasos } from '../escuchar.js';
 import { encodeShare } from '../store.js';
 import { addToSetlistSheet, printSet } from './setlist.js';
 import { addScoreSheet } from './scores.js';
@@ -85,6 +86,51 @@ export function songView(app, id, ctx = {}) {
   const toolsBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Metrónomo y pad', onclick: () => openTools() }, icon('metro'));
   const view = h('div', { class: 'cn-view cn-songview' });
 
+  // ---- Oír los acordes
+  let oidor = null, sonando = null, partitura = [];
+  const oirNombre = h('b', {});
+  const oirParte = h('small', {});
+  const oirPaso = h('button', { class: 'cn-btn sm', type: 'button', onclick: () => { oidor.medio = !oidor.medio; pintarPaso(); } });
+  const oirBar = h('div', { class: 'cn-oir', role: 'group', 'aria-label': 'Escuchando los acordes', hidden: true },
+    h('button', { class: 'cn-btn sm danger', type: 'button', onclick: () => callar() }, icon('pause', 16), 'Parar'),
+    h('div', {}, oirNombre, oirParte), oirPaso);
+  const pintarPaso = () => { oirPaso.textContent = oidor?.medio ? 'Medio compás' : '1 compás'; };
+  /** Los acordes como suenan de verdad: sin cejilla y con las repeticiones completas. */
+  const armarPartitura = () => { partitura = pasos(buildChart(song, arr, { key, capo: 0, notation: 'abc', repeats: 'full' })); };
+  function marcarSonando(mover) {
+    chartHost.querySelectorAll('.suena').forEach((e) => e.classList.remove('suena'));
+    if (!sonando) return;
+    let el = secEl(sonando.idx); if (!el) return;
+    if (el.classList.contains('collapsed')) el = secEl(arr.order.findIndex((x) => x.s === arr.order[sonando.idx]?.s)) || el;
+    const ch = [...el.querySelectorAll('.cn-ch')].filter((c) => c.textContent.trim())[sonando.n];
+    const foco = ch || el;
+    foco.classList.add('suena');
+    oirNombre.textContent = formatKey(sonando.nombre, notation());
+    oirParte.textContent = sonando.label;
+    if (!mover) return;
+    const a = foco.getBoundingClientRect(), b = scroller.getBoundingClientRect();
+    if (a.top < b.top + 8 || a.bottom > b.bottom - 60) scroller.scrollBy({ top: a.top - b.top - b.height / 4, behavior: 'smooth' });
+  }
+  function callar() { oidor?.stop(); sonando = null; oirBar.hidden = true; marcarSonando(); }
+  function oir(desdeParte) {
+    armarPartitura();
+    if (!partitura.length) { app.toast('Esta canción todavía no tiene acordes'); return; }
+    toggleScroll(false); app.metro.stop(); app.pad.stop();
+    oidor ||= new Oidor({
+      lista: () => partitura,
+      bpm: 72, tiempos: 4,
+      alSonar: (p) => { sonando = p; marcarSonando(true); },
+      alTerminar: () => callar(),
+    });
+    oidor.bpm = arr.bpm || song.bpm || 72;
+    oidor.tiempos = parseInt(song.time, 10) || 4; if (oidor.tiempos === 6 || oidor.tiempos === 12) oidor.tiempos = 6;
+    pintarPaso(); oirBar.hidden = false;
+    const i = desdeParte == null ? 0 : partitura.findIndex((p) => p.idx >= desdeParte);
+    oidor.start(Math.max(0, i));
+  }
+  const alOcultar = () => { if (document.hidden) callar(); };
+  document.addEventListener('visibilitychange', alOcultar);
+
   const applyPrefs = () => {
     const s = store.settings();
     view.style.setProperty('--fs', s.fontSize + 'px');
@@ -129,6 +175,7 @@ export function songView(app, id, ctx = {}) {
     const bpm = arr.bpm || song.bpm;
     if (bpm) bits.push(h('span', { class: 'cn-tag' }, `♩ ${bpm}`));
     if (/^https?:\/\//i.test(song.link || '') && !idYouTube(song.link)) bits.push(h('a', { class: 'cn-tag', href: song.link, target: '_blank', rel: 'noopener' }, icon('play', 14), 'Escuchar'));
+    if (!ctx.setlist && tieneAcordes(song)) bits.push(h('button', { class: 'cn-tag', onclick: () => oir() }, icon('play', 14), 'Oír acordes'));
     const nv = videosDe(song).length + audiosDe(song).length;
     if (nv || !ctx.setlist) bits.push(h('button', { class: 'cn-tag', onclick: () => videosSheet(app, song) }, icon('play', 14), nv ? `Para ensayar · ${nv}` : 'Video o audio'));
     // La memoria de la canción a la vista: hace cuánto se cantó y en qué tono la canta cada voz.
@@ -149,6 +196,7 @@ export function songView(app, id, ctx = {}) {
     if (mia) info.append(h('button', { class: 'cn-notebox cn-minota', 'aria-label': 'Editar mi nota', onclick: () => openNota() }, h('small', {}, 'Mi nota · solo en este teléfono'), h('p', {}, mia)));
     if (app.pad.on) app.pad.start(key);
     posLabel();
+    if (oidor?.running) { armarPartitura(); marcarSonando(); }
     drawMap(chart); drawFirma(); drawTildes(); drawSigue(); acomodar();
     if (inLive('dirige') && (live.estado?.item !== item.id || live.estado.key !== key)) live.publicar({ item: item.id, key, sec });
   }
@@ -159,7 +207,7 @@ export function songView(app, id, ctx = {}) {
   function drawMap(chart) {
     map.innerHTML = '';
     map.hidden = chart.sections.length < 2;
-    chart.sections.forEach((s) => map.append(h('button', { class: 'cn-mapbtn', 'data-idx': s.idx, onclick: () => { if (inLive('dirige')) live.publicar({ sec: s.idx }); if (inLive('dirige')) sec = s.idx; markSec(); goSec(s.idx); } }, s.label)));
+    chart.sections.forEach((s) => map.append(h('button', { class: 'cn-mapbtn', 'data-idx': s.idx, onclick: () => { if (inLive('dirige')) live.publicar({ sec: s.idx }); if (inLive('dirige')) sec = s.idx; markSec(); goSec(s.idx); if (oidor?.running) oir(s.idx); } }, s.label)));
     markSec();
   }
   function markSec() {
@@ -352,6 +400,7 @@ export function songView(app, id, ctx = {}) {
       title: song.title,
       content: h('div', { class: 'cn-list' },
         menu('edit', 'Editar canción', () => app.nav(`/song/${id}/edit`)),
+        tieneAcordes(song) ? menu('play', 'Oír los acordes', () => oir()) : null,
         menu('nota', 'Mi nota para esta canción', () => openNota()),
         menu('book', 'Agregar partitura', () => addScoreSheet(app, { songId: song.id })),
         menu('cal', 'Añadir a un servicio', () => addToSetlistSheet(app, song.id)),
@@ -414,7 +463,7 @@ export function songView(app, id, ctx = {}) {
     if (c?.textContent.trim() && !store.settings().nashville) chordSheet(app, c.textContent.trim());
   });
 
-  view.append(...[top, nav, map, scroller, bar].filter(Boolean));
+  view.append(...[top, nav, map, scroller, oirBar, bar].filter(Boolean));
   drawLive();
   // Llegó un cambio de otro teléfono: los objetos son los mismos, pero el orden, la versión o el tono pueden ser otros.
   let compartido = deTodos();
@@ -465,6 +514,6 @@ export function songView(app, id, ctx = {}) {
     }, { passive: true });
   }
   despierta(app);
-  app.onCleanup(() => { document.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); });
+  app.onCleanup(() => { document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', alOcultar); callar(); cancelAnimationFrame(raf); });
   return view;
 }
