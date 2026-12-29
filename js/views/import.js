@@ -1,6 +1,6 @@
-import { cuantos } from '../ui.js';
+import { cuantos, h, sheet } from '../ui.js';
 import { importPlainText, importChordPro, lyricsOnly } from '../chordpro.js';
-import { blankSong, agregarPegado, quitarSeccion, setSongKey } from '../store.js';
+import { blankSong, agregarPegado, quitarSeccion, setSongKey, marcarDato } from '../store.js';
 import { parseChord } from '../chords.js';
 import { leerPdf } from '../pdf.js';
 
@@ -29,12 +29,15 @@ const igualTitulo = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '
 const conLetra = (secs) => secs.some((s) => lyricsOnly(s.text).trim());
 const conAcordes = (secs) => secs.some((s) => [...s.text.matchAll(/\[([^\]]+)\]/g)].some((m) => parseChord(m[1], true)));
 
-/** Lo leído de un PDF: canción nueva, o completa la que estaba sin letra o sin acordes. Nunca pisa una completa. */
-export function desdePdf(app, p, nombre) {
+/**
+ * Lo leído de un PDF: canción nueva, o completa la que estaba sin letra o sin acordes.
+ * Una completa solo se toca si se dice qué hacer: 'reemplazar' su letra o guardar otra 'aparte'.
+ */
+export function desdePdf(app, p, nombre, que) {
   const { store } = app, r = importPlainText(p.texto), titulo = p.titulo || nombre, key = p.tono || r.key;
   if (!r.sections.length) return null;
   const ya = store.songs().find((s) => igualTitulo(s.title) === igualTitulo(titulo));
-  if (!ya) {
+  if (!ya || que === 'aparte') {
     const song = blankSong({ title: titulo, artist: p.autor, key: 'G', sections: r.sections });
     song.arrangements[0].order = r.order;
     if (key) setSongKey(song, key);
@@ -42,25 +45,46 @@ export function desdePdf(app, p, nombre) {
     return { song, como: 'nueva' };
   }
   const falta = (!conLetra(ya.sections) && conLetra(r.sections)) || (!conAcordes(ya.sections) && conAcordes(r.sections));
-  if (!falta) return { song: ya, como: 'igual' };
+  const plano = (secs) => secs.map((s) => s.text.trim()).join('\n');
+  if (!falta && plano(ya.sections) === plano(r.sections)) return { song: ya, como: 'igual' };
+  if (!falta && que !== 'reemplazar') return { song: ya, como: 'preguntar' };
   const previo = JSON.parse(JSON.stringify(ya));
   store.guardarAntes(ya, previo, { siempre: true }); // para poder volver atrás
   while (ya.sections.length) quitarSeccion(ya, 0);
   agregarPegado(ya, { ...r, key });
+  if (key) setSongKey(ya, key); // el tono es el de los acordes que entran
+  if (/^Falta la letra/.test(ya.notes || '') && conLetra(r.sections)) { ya.notes = ''; marcarDato(ya, 'notes'); }
   store.anotar(ya, 'letra', 'cambió la letra'); store.saveSong(ya);
-  return { song: ya, como: 'completada' };
+  return { song: ya, como: falta ? 'completada' : 'reemplazada' };
+}
+
+/** La alabanza del PDF ya está completa: qué hacer con ella. Cerrar la hoja es dejarla como está. */
+function preguntar(app, titulo) {
+  return new Promise((res) => {
+    let s;
+    const boton = (texto, valor, clase = '') => h('button', { class: 'cn-btn ' + clase, onclick: () => { res(valor); s.close(); } }, texto);
+    s = sheet(app.root, { title: `Ya existe «${titulo}»`, onClose: () => res(null), content: h('div', { class: 'cn-stack' },
+      h('p', {}, 'Ya tiene letra y acordes, distintos de los del PDF. Si la reemplazas, la versión de ahora se puede recuperar.'),
+      boton('Reemplazar con el PDF', 'reemplazar', 'primary'), boton('Guardar aparte, como otra', 'aparte'), boton('Dejarla como está', null)) });
+  });
 }
 
 export async function importFiles(app, files, alPdf) {
-  let songs = 0, completas = 0, other = 0, notas = 0; const malos = [], repetidas = [];
+  let songs = 0, completas = 0, cambiadas = 0, other = 0, notas = 0; const malos = [], repetidas = [], dejadas = [];
   for (const f of files) {
     const name = f.name.replace(/\.[^.]+$/, '');
     try {
       if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
-        const r = desdePdf(app, await leerPdf(f), name);
+        const p = await leerPdf(f);
+        let r = desdePdf(app, p, name);
+        if (r?.como === 'preguntar') {
+          const que = await preguntar(app, r.song.title);
+          if (!que) { dejadas.push(r.song.title); continue; }
+          r = desdePdf(app, p, name, que);
+        }
         if (!r) malos.push(`${f.name} (no tiene texto: parece una foto)`);
         else if (r.como === 'igual') repetidas.push(r.song.title);
-        else { if (r.como === 'completada') completas++; else songs++; alPdf?.(r.song); }
+        else { if (r.como === 'nueva') songs++; else if (r.como === 'completada') completas++; else cambiadas++; alPdf?.(r.song); }
         continue;
       }
       const text = await f.text();
@@ -71,7 +95,7 @@ export async function importFiles(app, files, alPdf) {
       } else { createFromText(app, name, text); songs++; }
     } catch (e) { malos.push(f.name); }
   }
-  const partes = [completas ? cuantos(completas, 'canción completada', 'canciones completadas') : '', repetidas.length ? `Ya estaba completa: ${repetidas.join(', ')}` : '', songs ? `${songs} ${songs === 1 ? 'canción importada' : 'canciones importadas'}` : '', other ? `${other} ${other === 1 ? 'servicio o músico importado' : 'servicios o músicos importados'}` : '', notas ? `${notas} ${notas === 1 ? 'nota personal' : 'notas personales'}` : '', malos.length ? `No pude leer: ${malos.join(', ')}` : ''].filter(Boolean);
+  const partes = [completas ? cuantos(completas, 'canción completada', 'canciones completadas') : '', cambiadas ? cuantos(cambiadas, 'canción reemplazada', 'canciones reemplazadas') : '', repetidas.length ? `Ya estaba igual: ${repetidas.join(', ')}` : '', dejadas.length ? `Sin cambios: ${dejadas.join(', ')}` : '', songs ? `${songs} ${songs === 1 ? 'canción importada' : 'canciones importadas'}` : '', other ? `${other} ${other === 1 ? 'servicio o músico importado' : 'servicios o músicos importados'}` : '', notas ? `${notas} ${notas === 1 ? 'nota personal' : 'notas personales'}` : '', malos.length ? `No pude leer: ${malos.join(', ')}` : ''].filter(Boolean);
   app.toast(partes.join(' · ') || 'No había nada nuevo que importar');
-  return songs + completas;
+  return songs + completas + cambiadas;
 }
