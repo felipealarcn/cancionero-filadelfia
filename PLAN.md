@@ -683,3 +683,7 @@ Partes repetidas (`js/gemelas.js`): mismo tipo y misma letra llevan los mismos a
 
 ## 28/12/2026 · Filtro de entrada
 En Filadelfia solo el administrador de la app acepta o borra cuentas (`supabase/solo-admin-acepta.sql`, aplicado). Los líderes de área ya no aceptan. En el Campamento siguen decidiendo sus líderes.
+
+## Cargar PDF (29/12/2026)
+
+«Agregar alabanza» lee un PDF con letra y acordes en el teléfono (`js/pdf.js`, librería en `vendor/`). Completa la canción del mismo título si está sin letra o sin acordes; no pisa una completa.

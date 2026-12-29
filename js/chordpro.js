@@ -83,12 +83,12 @@ const sinBarras = (line) => line.replace(/\|:|:\||\|/g, (x) => ' '.repeat(x.leng
 /** «(Sol)» es Sol: el paréntesis solo dice que es opcional. */
 const acorde = (t) => { if (RELLENO.test(t) || parseChord(t, true)) return t; const s = t.replace(/^\(|\)$/g, ''); return parseChord(s, true) ? s : ''; };
 
-function isChordLine(line) {
+export function isChordLine(line) {
   const toks = sinBarras(line).split(/\s+/).filter(Boolean);
   return toks.every(acorde) && toks.some((t) => !RELLENO.test(t));
 }
 
-function headerName(line) {
+export function headerName(line) {
   const m = HEADER.exec(line);
   if (!m) return null;
   let base = m[1].replace(/\s+/g, ' ').toLowerCase();

@@ -10,7 +10,7 @@ import { ayudaSheet } from './ayuda.js';
 export function settingsView(app) {
   const { store } = app;
   const s = () => store.settings();
-  const file = h('input', { type: 'file', accept: '.json,.cho,.chordpro,.pro,.crd,.txt', multiple: true, hidden: true, onchange: async (e) => { await importFiles(app, [...e.target.files]); e.target.value = ''; } });
+  const file = h('input', { type: 'file', accept: '.pdf,application/pdf,.json,.cho,.chordpro,.pro,.crd,.txt', multiple: true, hidden: true, onchange: async (e) => { await importFiles(app, [...e.target.files]); e.target.value = ''; } });
   const sect = (t, ...c) => h('section', { class: 'cn-card cn-ajuste' }, h('h3', {}, t), ...c);
   return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (app.anterior ? history.back() : app.nav('/yo'))), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Ajustes'))),
     h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page' },

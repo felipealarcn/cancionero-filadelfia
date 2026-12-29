@@ -31,7 +31,7 @@ export function nuevaView(app) {
   const letra = h('textarea', { class: 'cn-letranueva', value: b.letra, rows: 8, spellcheck: 'false', placeholder: 'Señor, mi Dios, al contemplar los cielos\nel firmamento y las estrellas mil…\n\nDeja una línea en blanco entre cada parte', oninput: () => { b.letra = letra.value; mirar(); } });
   const seguir = h('button', { class: 'cn-btn primary', onclick: crear });
   const buscar = h('a', { class: 'cn-btn', target: '_blank', rel: 'noopener' }, icon('search', 18), 'Buscar la letra');
-  const archivo = h('input', { type: 'file', accept: '.cho,.chordpro,.pro,.crd,.txt,.json', multiple: true, hidden: true, onchange: async () => { const n = await importFiles(app, [...archivo.files]); archivo.value = ''; if (n) app.nav('/'); } });
+  const archivo = h('input', { type: 'file', accept: '.pdf,application/pdf,.cho,.chordpro,.pro,.crd,.txt,.json', multiple: true, hidden: true, onchange: async () => { const pdf = []; const n = await importFiles(app, [...archivo.files], (s) => pdf.push(s)); archivo.value = ''; if (n) app.nav(n === 1 && pdf.length ? `/song/${pdf[0].id}` : '/'); } });
 
   function mirar() {
     const r = leerPegado(b.letra), t = b.titulo.trim() || r.meta.title || '', acordes = r.sections.reduce((n, s) => n + (s.text.match(/\[[^\]]+\]/g) || []).length, 0);
@@ -53,6 +53,6 @@ export function nuevaView(app) {
   }
   mirar();
   return h('div', { class: 'cn-view cn-nueva' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (app.anterior ? history.back() : app.nav('/'))), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Agregar alabanza')), iconBtn('upload', 'Desde un archivo', () => archivo.click()), archivo),
-    h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page cn-stack' }, field('Título', titulo), repetida, field('Autor o grupo', autor), field('Letra', letra, 'Puedes pegarla con los acordes encima, tal como sale en internet.'), buscar, aviso)),
+    h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page cn-stack' }, h('button', { class: 'cn-btn', onclick: () => archivo.click() }, icon('upload', 18), 'Cargar un PDF con letra y acordes'), field('Título', titulo), repetida, field('Autor o grupo', autor), field('Letra', letra, 'Puedes pegarla con los acordes encima, tal como sale en internet.'), buscar, aviso)),
     h('div', { class: 'cn-muelle solo' }, seguir));
 }
