@@ -41,7 +41,7 @@ function numeroSheet(app, m, alGuardar) {
   } }, field('Número', input, 'Solo lo usan las cuentas aceptadas, desde un servicio en que te toca.'), btn) });
 }
 
-/** Las cuentas del equipo. Solo el líder del ministerio nombra líderes y borra cuentas. */
+/** Las cuentas del equipo. En Filadelfia solo el administrador acepta y borra; el líder del ministerio además nombra líderes. */
 function equipoSheet(app, principal) {
   let jefe = false; // el administrador puede además nombrar líder de todo el espacio
   const casa = app.espacio === CASA, cargos = casa ? AREAS : { ministerio: `Líder de ${nombreDe(app.espacio)}` };
@@ -57,10 +57,10 @@ function equipoSheet(app, principal) {
       const l = await app.cuenta.equipo();
       jefe = !!(await app.cuenta.soyAdmin?.().catch(() => false));
       const yo = (await app.cuenta.mia().catch(() => null))?.persona;
-      lista.replaceChildren(...[principal ? h('p', { class: 'cn-muted' }, casa ? 'Elige quién lidera multimedia (proyección y sonido), músicos y voces. Primero cada uno crea su cuenta y la aceptas.' : `Elige quién lidera ${nombreDe(app.espacio)}. Primero cada uno crea su cuenta y la aceptas.`) : null,
+      lista.replaceChildren(...[principal ? h('p', { class: 'cn-muted' }, casa ? 'Elige quién lidera multimedia (proyección y sonido), músicos y voces. Primero cada uno crea su cuenta y el administrador la acepta.' : `Elige quién lidera ${nombreDe(app.espacio)}. Primero cada uno crea su cuenta y la aceptas.`) : null,
         ...l.map((x) => h('div', { class: 'cn-cargo' },
           h('div', {}, h('b', {}, x.nombre), (x.lider && !jefe) || (x.area && !principal) ? h('small', { class: 'cn-muted' }, cargos[x.lider ? 'ministerio' : x.area]) : null),
-          (principal && !x.lider) || (jefe && x.persona !== yo) ? h('div', { class: 'cn-row' }, casa || jefe ? nombrar(x) : null, h('button', { class: 'cn-btn sm danger', onclick: async (e) => {
+          (principal && !x.lider) || (jefe && x.persona !== yo) ? h('div', { class: 'cn-row' }, casa || jefe ? nombrar(x) : null, casa && !jefe ? null : h('button', { class: 'cn-btn sm danger', onclick: async (e) => {
             if (!(await app.confirm({ title: `Borrar la cuenta de ${x.nombre}`, text: 'Se borran su correo, su contraseña y su número. Su ficha y sus turnos siguen. Puede crear la cuenta otra vez.', ok: 'Borrar', danger: true }))) return;
             esperar(app, e.target, '…', async () => { app.toast(await app.cuenta.quitar(x.cuenta) ? 'Cuenta borrada' : 'No se pudo borrar'); traer(); });
           } }, 'Borrar')) : null))].filter(Boolean));
@@ -89,12 +89,12 @@ export function cuentaBox(app, alSaber = () => {}) {
       h('div', { class: 'cn-grupo' },
         fila('user', 'Correo', cuenta.sesion()?.correo, null),
         fila('users', 'WhatsApp', m?.numero && m.persona === store.settings().yo ? bonito(m.numero) : 'Falta: tócalo para agregarlo', () => numeroSheet(app, m, () => traer())),
-        cargoDe(m) || admin ? fila('users', 'Cuentas del equipo', m?.lider || admin ? 'Aceptar, nombrar líderes y borrar' : 'Aceptar cuentas nuevas', () => equipoSheet(app, !!m?.lider || admin)) : null,
+        (app.espacio === CASA ? m?.lider || admin : cargoDe(m) || admin) ? fila('users', 'Cuentas del equipo', admin || (m?.lider && app.espacio !== CASA) ? 'Aceptar, nombrar líderes y borrar' : app.espacio === CASA ? 'Nombrar líderes' : 'Aceptar cuentas nuevas', () => equipoSheet(app, !!m?.lider || admin)) : null,
         fila('gear', 'Cambiar contraseña', '', () => claveSheet(app))),
       h('div', { class: 'cn-grupo' },
         fila('back', 'Cerrar sesión', '', () => { desactivar().catch(() => {}); cuenta.salir(); app.alSalir?.(); sin(); }),
-        fila('trash', 'Eliminar mi cuenta', m?.lider ? 'Eres el líder: nadie más podría aceptar cuentas' : '', async () => {
-          if (!(await app.confirm({ title: 'Eliminar mi cuenta', text: `Se borran tu correo, tu contraseña y tu número. Tu ficha y tus turnos siguen en el equipo.${m?.lider ? ' Eres el líder: el equipo quedará sin nadie que acepte cuentas.' : ''}`, ok: 'Eliminar', danger: true }))) return;
+        fila('trash', 'Eliminar mi cuenta', admin ? 'Eres el administrador: nadie más podría aceptar cuentas' : '', async () => {
+          if (!(await app.confirm({ title: 'Eliminar mi cuenta', text: `Se borran tu correo, tu contraseña y tu número. Tu ficha y tus turnos siguen en el equipo.${admin ? ' Eres el administrador: el equipo quedará sin nadie que acepte cuentas.' : ''}`, ok: 'Eliminar', danger: true }))) return;
           try { await cuenta.borrar(); app.toast('Cuenta eliminada'); sin(); } catch (e) { app.toast(textoDeError(e)); }
         }, 'danger'))].filter(Boolean));
   }

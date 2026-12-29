@@ -680,3 +680,6 @@ Referencias: Chord Collect (afinador), Planning Center Music Stand (notas person
 
 ## 28/12/2026 (versión 16.5)
 Partes repetidas (`js/gemelas.js`): mismo tipo y misma letra llevan los mismos acordes. La vista los muestra aunque no estén escritos; en «Acordes» la repetida dice de cuál los toma, con «Cambiar solo en esta», y si queda distinta toma otro nombre («Coro 2», o «Coro 1*»). No cambia las que ya tenían acordes distintos.
+
+## 28/12/2026 · Filtro de entrada
+En Filadelfia solo el administrador de la app acepta o borra cuentas (`supabase/solo-admin-acepta.sql`, aplicado). Los líderes de área ya no aceptan. En el Campamento siguen decidiendo sus líderes.

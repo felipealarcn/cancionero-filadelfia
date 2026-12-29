@@ -5,6 +5,8 @@ import { textoDeError } from '../cuenta.js';
 import { CASA, nombreDe } from '../espacio.js';
 import { elegirRoles } from './persona.js';
 
+/** Quién acepta: en Filadelfia solo el administrador. */
+const quien = (e) => (e === CASA ? 'el administrador' : 'un líder');
 const logo = () => h('img', { class: 'cn-logo', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: '' });
 export const irA = (app, e, ruta = '/') => app.cambiarEspacio(e, ruta);
 
@@ -24,7 +26,7 @@ export function accesoView(app) {
   function pedir(miNumero) {
     const d = { name: store.yo()?.name || app.miFicha()?.name || '', roles: [...(store.yo()?.roles || app.miFicha()?.roles || [])], numero: miNumero || '' };
     const btn = h('button', { type: 'submit', class: 'cn-btn primary' }, 'Pedir entrar');
-    poner(texto('Pide entrar y un líder de este espacio te acepta.'), h('form', { class: 'cn-stack', novalidate: true, onsubmit: async (e) => {
+    poner(texto(`Pide entrar y ${quien(app.espacio)} te acepta.`), h('form', { class: 'cn-stack', novalidate: true, onsubmit: async (e) => {
       e.preventDefault(); const n = telWhatsApp(d.numero); d.name = d.name.trim();
       if (!d.name) { app.toast('Escribe tu nombre'); return; }
       if (!d.roles.length) { app.toast('Marca en qué sirves'); return; }
@@ -40,7 +42,7 @@ export function accesoView(app) {
   async function ver() {
     if (!cuenta) { poner(texto('Este espacio es solo para quienes tienen cuenta.')); return; }
     if (!cuenta.sesion()) {
-      poner(texto('Aquí se entra con cuenta. Créala una vez y un líder la acepta.'), h('div', { class: 'cn-stack' },
+      poner(texto(`Aquí se entra con cuenta. Créala una vez y ${quien(app.espacio)} la acepta.`), h('div', { class: 'cn-stack' },
         h('button', { class: 'cn-btn primary', onclick: () => app.nav('/crear') }, 'Crear mi cuenta'), h('button', { class: 'cn-btn', onclick: () => app.nav('/ingresar') }, 'Ya tengo cuenta')));
       return;
     }
@@ -49,7 +51,7 @@ export function accesoView(app) {
       const m = await cuenta.mia();
       if (!page.isConnected) return;
       if (!m) { const casa = app.espacio === CASA ? null : await cuenta.mia(CASA).catch(() => null); if (page.isConnected) pedir(casa?.numero); return; }
-      poner(texto(m.aprobada ? `${nombre} está cerrado por ahora.` : 'Tu solicitud está esperando que un líder la acepte.'),
+      poner(texto(m.aprobada ? `${nombre} está cerrado por ahora.` : `Tu solicitud está esperando que ${quien(app.espacio)} la acepte.`),
         h('button', { class: 'cn-btn primary', onclick: revisar }, icon('check', 18), 'Revisar de nuevo'), salir());
     } catch (e) { poner(texto(textoDeError(e)), h('button', { class: 'cn-btn', onclick: ver }, 'Reintentar'), salir()); }
   }

@@ -28,7 +28,7 @@ El micrófono clásico (`icons/icon-v4-*.png`, `icons/ios-v4.png`), en el ícono
 - `js/chordpro.js` formato `[G]letra`, importar texto con acordes sobre la letra, ChordPro.
 - `js/tocar-acordes.js` poner acordes tocando las sílabas · `js/diagramas.js` posiciones de guitarra y piano.
 - `js/views/persona.js` + `js/roles.js` quién soy, fichas, turnos e historial (sin contraseña).
-- `js/cuenta.js` + `js/views/cuenta.js` cuenta con correo y contraseña, para los números de WhatsApp. Solo el líder acepta y borra cuentas (ver `supabase/personas.sql`, `supabase/lider-fotos.sql` y `supabase/functions/crear-cuenta`).
+- `js/cuenta.js` + `js/views/cuenta.js` cuenta con correo y contraseña, para los números de WhatsApp. En Filadelfia solo el administrador acepta y borra cuentas (`supabase/solo-admin-acepta.sql`; ver también `supabase/personas.sql`, `supabase/lider-fotos.sql` y `supabase/functions/crear-cuenta`).
 - `js/views/perfil.js` + `js/foto.js` bienvenida, crear cuenta por pasos, entrar y editar perfil. La foto es un JPEG de 240 px dentro de la ficha: la ve cualquiera que tenga la app.
 - El tono es uno para todos: se guarda al elegirlo (en el servicio, en el próximo culto que lleva la canción o en la canción). La cejilla es de cada teléfono.
 - `js/views/nueva.js` agregar una alabanza.

@@ -171,7 +171,7 @@ export function personaView(app, id) {
   const sello = h('span', { class: 'cn-sello' });
   let admin = false;
   app.cuenta?.sesion() && app.cuenta.soyAdmin?.().then((x) => { if (x) { admin = true; if (sello.textContent === 'Cuenta activa') sello.textContent = 'Administrador'; } }, () => {});
-  const sellar = (m) => { sello.textContent = !app.cuenta?.sesion() ? 'Sin cuenta' : !m ? 'Falta tu número' : cargoDe(m) ? nombreCargo(cargoDe(m), app.espacio, nombreDe(app.espacio)) : admin ? 'Administrador' : m.aprobada ? 'Cuenta activa' : 'Esperando que el líder la acepte'; sello.dataset.ok = m?.aprobada ? '1' : ''; pintarPendientes(cargoDe(m)); };
+  const sellar = (m) => { sello.textContent = !app.cuenta?.sesion() ? 'Sin cuenta' : !m ? 'Falta tu número' : cargoDe(m) ? nombreCargo(cargoDe(m), app.espacio, nombreDe(app.espacio)) : admin ? 'Administrador' : m.aprobada ? 'Cuenta activa' : app.espacio === 'filadelfia' ? 'Esperando que el administrador la acepte' : 'Esperando que el líder la acepte'; sello.dataset.ok = m?.aprobada ? '1' : ''; pintarPendientes(cargoDe(m)); };
   // Lo que un líder tiene por hacer. Se calcula solo: desaparece cuando está hecho.
   const pendientes_ = h('div', {});
   const pintarPendientes = (cargo) => {

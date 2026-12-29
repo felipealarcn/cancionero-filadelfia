@@ -106,7 +106,7 @@ export function crearView(app) {
   }
   function final(conAcceso, aprobada) {
     page.replaceChildren(h('div', { class: 'cn-listo' }, avatar(store.yo(), 'enorme'), h('h2', {}, `Listo, ${d.name.split(' ')[0]}`), h('p', { class: 'cn-muted' }, enLista(d.roles)),
-      conAcceso ? h('p', { class: 'cn-estadocuenta' }, aprobada ? 'Tu cuenta está activa.' : `Tu cuenta quedó creada. Cuando un líder la acepte vas a ver ${nombreDe(app.espacio)}.`) : null,
+      conAcceso ? h('p', { class: 'cn-estadocuenta' }, aprobada ? 'Tu cuenta está activa.' : `Tu cuenta quedó creada. Cuando ${app.espacio === 'filadelfia' ? 'el administrador' : 'un líder'} la acepte vas a ver ${nombreDe(app.espacio)}.`) : null,
       h('button', { class: 'cn-btn primary', onclick: () => app.reemplazar('/') }, 'Ir al inicio'))); arriba(); // ya es alguien: el inicio le muestra sus turnos
   }
   async function terminar(btn) {
