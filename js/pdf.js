@@ -59,6 +59,43 @@ function lineas(trozos) {
   return r.map((l) => ({ y: l.y, h: Math.max(...l.trozos.map((t) => t.h)), l: letras(l.trozos, fijo) })).filter((l) => texto(l.l).trim());
 }
 
+const PARTES = [[/^intro/, 'Intro'], [/pr[eé].?(estribillo|coro|refr)/, 'Pre-coro'], [/estribillo|refr[aã]o|^coro/, 'Coro'], [/^(primera|primeira) parte/, 'Verso 1'], [/^segunda parte/, 'Verso 2'], [/^(tercera|terceira) parte/, 'Verso 3'], [/^(cuarta|quarta) parte/, 'Verso 4'], [/puente|ponte/, 'Puente'], [/interl|^solo|instrumental/, 'Instrumental'], [/^final|^outro/, 'Final'], [/^verso \d/, null], [/^verso|estrofa/, null]];
+const SOBRA = /^(composici[oó]n de|afinaci[oó]n|capo\b|cejilla|\((sem capotraste|sin cejilla)\)|parte \d+ de \d+$|\[ritmo|[1-4](\s+[1-4]){3}$)/i;
+
+/**
+ * Las hojas bajadas de internet traen tablaturas, datos de la página y títulos en otro idioma, y separan cada
+ * frase: queda solo la canción, una parte por título. Sin títulos no se toca nada (los espacios separan las partes).
+ */
+export function ordenar(texto) {
+  const lineas = texto.split('\n');
+  let autor = '';
+  const c = lineas.findIndex((l) => /^composici[oó]n de/i.test(l.trim()));
+  if (c > 0 && lineas[c - 1].trim()) { autor = lineas[c - 1].trim(); lineas.splice(c - 1, 1); }
+  const partes = [{ nombre: '', lineas: [] }];
+  let tab = false;
+  for (const cruda of lineas) {
+    let l = cruda.replace(/\s+$/, '');
+    const m = /^\s*\[([^\]]+)\]\s*(.*)$/.exec(l), n = m && m[1].trim().toLowerCase();
+    if (m && /^tab\b/.test(n)) { tab = true; continue; }
+    const p = m && PARTES.find(([re]) => re.test(n));
+    if (p) { tab = false; partes.push({ nombre: p[1] || m[1].trim(), lineas: m[2] ? [m[2]] : [] }); continue; }
+    if (tab || SOBRA.test(l.trim()) || /^[EADGBe]\|/.test(l.trim())) continue;
+    const sinAdorno = l.replace(/^\s*(\/\/|\()|(\/\/|\))\s*$/g, ' ');
+    if (sinAdorno !== l && isChordLine(sinAdorno.trim())) l = sinAdorno.trim();
+    partes[partes.length - 1].lineas.push(l);
+  }
+  if (partes.length === 1) return { autor, texto: partes[0].lineas.join('\n').trim() };
+  const ultima = partes[partes.length - 1].lineas; // al final suelen venir los dibujos de los acordes
+  while (ultima.length && (!ultima[ultima.length - 1].trim() || (isChordLine(ultima[ultima.length - 1].trim()) && /\S\s{10,}\S/.test(ultima[ultima.length - 1])))) ultima.pop();
+  const salida = partes.map(({ nombre, lineas: ls }) => {
+    let v = ls.filter((l) => l.trim());
+    if (v.length && v.every((l) => isChordLine(l.trim()))) v = v.filter((l, i) => v.findIndex((x) => x.split(/\s+/).join(' ').trim() === l.split(/\s+/).join(' ').trim()) === i);
+    const titulo = nombre || (v.some((l) => !isChordLine(l.trim())) ? 'Verso 1' : 'Intro');
+    return v.length ? [`[${titulo}]`, ...v].join('\n') : '';
+  });
+  return { autor, texto: salida.filter(Boolean).join('\n\n') };
+}
+
 const TONO = /^\s*(?:tono|tonalidad|key)\s*:\s*((?:Do|Re|Mi|Fa|Sol|La|Si|[A-G])[#b]?m?)\b.*$/i;
 const BASURA = /^\s*(?:https?:\/\/\S+|www\.\S+|p[aá]g(?:ina|\.)?\s*\d+.*|\d+\s*(?:\/|de)\s*\d+|\d+)\s*$/i;
 
@@ -88,7 +125,8 @@ export function textoDePaginas(paginas) {
       else out.push(s);
     }
   }
-  return { titulo, autor, tono, texto: out.join('\n').trim() };
+  const o = ordenar(out.join('\n').trim());
+  return { titulo, autor: autor || o.autor, tono, texto: o.texto };
 }
 
 /** Lee el archivo en el teléfono (no se sube a ninguna parte). El lector se carga solo cuando hace falta. */

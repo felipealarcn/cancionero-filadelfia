@@ -691,3 +691,5 @@ En Filadelfia solo el administrador de la app acepta o borra cuentas (`supabase/
 ## Oír los acordes (29/12/2026, 16.7)
 
 Botón «Oír acordes» en la canción (y en ••• al presentar): toca el acompañamiento en el tono que se ve, marcando el acorde que suena (`js/escuchar.js`). Cada acorde dura un compás o medio, a elección: la app no guarda duraciones. Sin melodía.
+
+Si la canción ya tiene letra, el PDF pone solo los acordes encima (`js/poner-acordes.js`), sin cambiar palabras ni orden. Las hojas de internet se ordenan antes: sin tablaturas ni datos, una parte por título.
