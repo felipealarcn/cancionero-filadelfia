@@ -3,7 +3,7 @@ import { avisoInstalar } from '../instalar.js';
 import { delCulto } from '../partituras.js';
 import { nombreLugar } from '../sonido.js';
 import { mios as miParte, momentos } from '../programa.js';
-import { fechasPorMarcar, puede } from '../disponibilidad.js';
+import { fechasDelSemestre, puede } from '../disponibilidad.js';
 import { tiraDomingos } from './disponibilidad.js';
 import { sugerencias } from '../tildes.js';
 import { botonTraer } from './traer.js';
@@ -121,9 +121,9 @@ export function libraryView(app) {
     const canal = (next.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
     if (canal) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/set/${next.id}/sonido`) }, icon('live', 18),
       h('span', {}, h('b', {}, `Tu canal: ${canal.canal || '?'}`), h('small', {}, [canal.que, nombreLugar(canal.lugar).toLowerCase()].filter(Boolean).join(' · '))), icon('chevR', 18)));
-    // Mientras le falte marcar algún domingo cercano, los tiene a la vista.
+    // Mientras no complete el semestre, los domingos quedan a la vista.
     const ficha = store.yo();
-    if (ficha && fechasPorMarcar(t, store.setlists(), 4).some((f) => !puede(ficha, f))) nextBox.append(...[tiraDomingos(app)].filter(Boolean));
+    if (ficha && fechasDelSemestre(t, store.setlists()).some((f) => !puede(ficha, f))) nextBox.append(...[tiraDomingos(app)].filter(Boolean));
     const toca = miParte(next, store.settings().yo);
     if (toca.length) nextBox.append(h('button', { class: 'cn-aviso-nov', onclick: () => app.nav(`/set/${next.id}/programa`) }, icon('texto', 18),
       h('span', {}, h('b', {}, `Te toca: ${toca.map((m) => m.que).join(', ')}`), h('small', {}, 'En el programa del culto')), icon('chevR', 18)));

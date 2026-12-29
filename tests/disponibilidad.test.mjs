@@ -36,3 +36,12 @@ test('avisa qué puesto de siempre no cubre nadie de los que pueden, y quién no
   assert.deepEqual(sinCubrir(hist.slice(1), [{ roles: [] }], '2027-01-17'), []);
   assert.deepEqual(sinResponder([{ id: 1, disp: { '2027-01-17': 'no' } }, { id: 2 }], ['2027-01-17']).map((p) => p.id), [2]);
 });
+
+test('se marca hasta completar el semestre, con al menos tres meses por delante', async () => {
+  const { fechasDelSemestre } = await import('../js/disponibilidad.js');
+  const f = fechasDelSemestre('2026-12-29', []);
+  assert.equal(f[0], '2027-01-03'); assert.equal(f.at(-1), '2027-06-27'); assert.equal(f.length, 26);
+  assert.equal(fechasDelSemestre('2027-03-30', []).at(-1), '2027-06-27');
+  assert.equal(fechasDelSemestre('2027-05-10', []).at(-1), '2027-12-26');
+  for (let i = 0; i < 400; i++) { const d = new Date(2027, 0, 1 + i, 12), h = d.toISOString().slice(0, 10), l = fechasDelSemestre(h, []); assert.ok(l.length >= 13 && l.length <= 40, h + l.length); assert.match(l.at(-1), /-(06|12)-/); }
+});

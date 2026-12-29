@@ -162,3 +162,18 @@ test('histéresis: entra en ±3 y sale en ±6', () => {
   const h = histeresis();
   assert.deepEqual([4, 2, 5, -5.9, 7, 4].map((c) => h(1, c)), [false, true, true, true, false, false]);
 });
+
+test('cada cuerda suena afinada en todos los instrumentos, y la pulsada se apaga sola', async () => {
+  const { sonidoDe, frecuencia: f0, INSTRUMENTOS: I, cuerdasDe: cs, centsEntre: ce } = await import('../js/afinador.js');
+  for (const sr of [44100, 48000]) for (const k of Object.keys(I)) for (const a of Object.keys(I[k].afinaciones)) for (const c of cs(k, a, 442)) {
+    const y = sonidoDe(k, c.hz, sr);
+    for (const s of [0.3, 1.5]) {
+      const cents = ce(f0(y.slice(s * sr, s * sr + 8192), sr, { cerca: c.hz }), c.hz);
+      assert.ok(Math.abs(cents) < 1.5, `${k} ${c.hz.toFixed(1)} Hz a los ${s} s: ${cents.toFixed(2)} cents`);
+    }
+    const rms = (d, h) => Math.sqrt(y.slice(d * sr, h * sr).reduce((t, v) => t + v * v, 0) / ((h - d) * sr));
+    assert.ok(y.every((v) => Math.abs(v) <= 0.91));
+    const fin = y.length / sr;
+    assert.ok(rms(0.05, 0.3) > 0.05 && rms(fin - 1, fin - 0.5) < rms(0.05, 0.3) * (k === 'violin' ? 2 : 0.5), `${k} ${c.hz}: ${rms(0.05, 0.3)} ${rms(fin - 1, fin - 0.5)}`);
+  }
+});

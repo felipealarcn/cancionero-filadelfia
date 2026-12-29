@@ -12,6 +12,15 @@ export function fechasPorMarcar(hoy, setlists = [], semanas = 8) {
   return [...s].sort();
 }
 
+/** Cuántas semanas marcar para dejar completo el semestre (junio o diciembre): siempre al menos tres meses. */
+export function semanasDelSemestre(hoy) {
+  const d = dia(hoy); d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  const minimo = new Date(d); minimo.setDate(minimo.getDate() + 12 * 7);
+  const fin = new Date(minimo.getFullYear(), minimo.getMonth() < 6 ? 6 : 12, 0, 12); // último día de junio o de diciembre
+  return Math.floor(Math.round((fin - d) / 864e5) / 7) + 1;
+}
+export const fechasDelSemestre = (hoy, setlists) => fechasPorMarcar(hoy, setlists, semanasDelSemestre(hoy));
+
 /** Las fechas agrupadas por mes: [['2027-01', [fechas]]]. */
 export function porMes(fechas) {
   const m = new Map();

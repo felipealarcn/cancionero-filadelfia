@@ -227,3 +227,85 @@ export function detectorAfinada(ms = 700, hueco = 250) {
 }
 
 export const consejo = (cents) => (Math.abs(cents) <= ZONA ? 'Afinada' : cents < 0 ? 'Aprieta la cuerda' : 'Suelta la cuerda');
+
+/** Una cuerda pulsada (Karplus-Strong): un periodo de sonido que da vueltas por un filtro y se va apagando,
+ *  como la cuerda de verdad. La vuelta mide exactamente un periodo, así que sale afinada al `hz` pedido. */
+export function cuerdaPulsada(hz, sr, { segundos = 4.5, donde = 1 / 6, brillo = 3500, dura = 7, roce = 0.25, caja = 1 } = {}) {
+  const w = (2 * Math.PI * hz) / sr, total = Math.floor(sr * segundos), y = new Float32Array(total);
+  const s = Math.min(0.5, Math.max(0.12, 60 / hz)); // las cuerdas agudas dan más vueltas: menos filtro en cada una
+  const retardo = Math.atan2(s * Math.sin(w), 1 - s + s * Math.cos(w)) / w; // lo que atrasa el filtro
+  const n = Math.floor(sr / hz - retardo - 0.3), d = sr / hz - retardo - n;
+  const a = Math.sin(((1 - d) * w) / 2) / Math.sin(((1 + d) * w) / 2); // la fracción de muestra que falta
+  const baja = 10 ** (-3 / (hz * Math.min(dura, Math.max(dura * 0.5, dura - hz / 110))));
+  let semilla = 7;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  // El tirón: los armónicos dependen de en qué punto de la cuerda se pulsa.
+  const vuelta = new Float32Array(n);
+  for (let k = 1; k * hz < Math.min(7000, sr * 0.45) && k <= 90; k++) {
+    const amp = (Math.sin(k * Math.PI * donde) / k) * Math.exp((-k * hz) / brillo), fase = azar() * 2 * Math.PI;
+    for (let i = 0; i < n; i++) vuelta[i] += amp * Math.sin((2 * Math.PI * k * i) / n + fase);
+  }
+  let p = 0, x1 = 0, ax = 0, ay = 0;
+  for (let i = 0; i < total; i++) {
+    const x = vuelta[p];
+    const f = baja * ((1 - s) * x + s * x1); x1 = x;
+    ay = a * f + ax - a * ay; ax = f;
+    vuelta[p] = ay; p = p + 1 === n ? 0 : p + 1;
+    y[i] = x + (i < sr * 0.012 ? (azar() - 0.5) * roce * (1 - i / (sr * 0.012)) : 0); // el roce del dedo
+  }
+  // La caja: dos resonancias suaves de madera, y volumen parejo entre cuerdas.
+  const seca = Float32Array.from(y);
+  for (const [f0, q, g] of [[105, 3, 0.5], [205, 4, 0.4]]) {
+    const w0 = (2 * Math.PI * f0) / sr, al = Math.sin(w0) / (2 * q), c = Math.cos(w0);
+    let a1 = 0, a2 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < total; i++) {
+      const v = (al * (seca[i] - a2) + 2 * c * b1 - (1 - al) * b2) / (1 + al);
+      a2 = a1; a1 = seca[i]; b2 = b1; b1 = v; y[i] += caja * g * v;
+    }
+  }
+  let max = 0;
+  for (const v of y) max = Math.max(max, Math.abs(v));
+  const entra = sr * 0.002, sale = sr * 0.4;
+  for (let i = 0; i < total; i++) y[i] *= (0.9 / max) * Math.min(1, i / entra, (total - 1 - i) / sale);
+  return y;
+}
+
+/** Una cuerda frotada con arco: suena pareja mientras dura el arco, con la caja de un violín. Sin vibrato, para afinar. */
+export function cuerdaConArco(hz, sr, { segundos = 4 } = {}) {
+  const total = Math.floor(sr * segundos), y = new Float32Array(total);
+  let semilla = 11;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const caja = (f) => 0.35 + [[290, 60, 1], [460, 90, 1.1], [1100, 350, 0.7], [2600, 800, 1]].reduce((t, [c, a, g]) => t + g * Math.exp(-(((f - c) / a) ** 2)), 0);
+  for (let k = 1; k * hz < Math.min(9000, sr * 0.45); k++) {
+    const f = k * hz, amp = (caja(f) / k) * Math.exp(-f / 5000), w = (2 * Math.PI * f) / sr, fase = azar() * 2 * Math.PI;
+    const entra = sr * (0.09 + 0.012 * Math.min(k, 12)), vaiven = (2 * Math.PI * (0.7 + 2.5 * azar())) / sr, desde = azar() * 6;
+    const c = 2 * Math.cos(w); let a = Math.sin(fase - w), b = Math.sin(fase - 2 * w); // todo por recurrencia: barato en el teléfono
+    const cv = 2 * Math.cos(vaiven), cae = Math.exp(-1 / entra); let va = Math.sin(desde - vaiven), vb = Math.sin(desde - 2 * vaiven), e = 1;
+    for (let i = 0; i < total; i++) {
+      const v = c * a - b; b = a; a = v;
+      const m = cv * va - vb; vb = va; va = m;
+      y[i] += amp * v * (1 - e) * (1 + 0.12 * m); e *= cae;
+    }
+  }
+  // El aire de las cerdas sobre la cuerda.
+  let r = 0, r2 = 0;
+  for (let i = 0; i < total; i++) { const n = azar() - 0.5; r += 0.35 * (n - r); r2 += 0.08 * (r - r2); y[i] += (r - r2) * 0.05 * Math.min(1, i / (sr * 0.05)); }
+  let max = 0;
+  for (const v of y) max = Math.max(max, Math.abs(v));
+  const sale = sr * 0.35;
+  for (let i = 0; i < total; i++) y[i] *= (0.7 / max) * Math.min(1, (total - 1 - i) / sale);
+  return y;
+}
+
+/** Cómo suena una cuerda al aire de cada instrumento. */
+export const sonidoDe = (instrumento, hz, sr) => (instrumento === 'violin' ? cuerdaConArco(hz, sr)
+  : cuerdaPulsada(hz, sr, instrumento === 'bajo' ? { segundos: 5, donde: 1 / 4, brillo: 1500, dura: 9, roce: 0.12, caja: 0.3 }
+    : instrumento === 'ukelele' ? { segundos: 3, donde: 1 / 3, brillo: 1800, dura: 5, roce: 0.15, caja: 1.2 } : {}));
+
+/** Los pasos para afinar cada instrumento. */
+export const GUIAS = {
+  guitarra: ['Toca una cuerda sola, al aire, y espera a que la aguja se quede quieta.', 'Si está baja, aprieta la clavija; si está alta, suéltala un poco más de la cuenta y vuelve a subir: así no se corre.', 'Al terminar, repasa todas: al tensar unas, las otras se mueven.'],
+  bajo: ['Sube el volumen del bajo o acerca el teléfono al parlante: las notas graves cuestan más de oír.', 'Toca una cuerda sola, al aire, y apaga las demás con la mano.', 'Llega a la nota siempre subiendo: si te pasas, suelta y vuelve a apretar.', 'Al terminar, repasa todas.'],
+  violin: ['Empieza por la cuerda La; después Re, Sol y al final Mi.', 'Si está muy lejos, usa la clavija: gírala de a poco, empujándola hacia adentro para que no se suelte.', 'Si está cerca, usa el tornillito del cordal (el microafinador).', 'Pasa el arco suave y parejo, o pulsa la cuerda con el dedo. Cuidado con la Mi: es la que más se corta.'],
+  ukelele: ['La cuerda de arriba (Sol) es aguda: no es la más grave.', 'Toca una cuerda sola, al aire, y llega a la nota subiendo.', 'Si las cuerdas son nuevas, se sueltan: repasa varias veces.'],
+};

@@ -77,3 +77,10 @@
 .cn-app .cn-af2-cuerdas button { position: relative; min-height: 48px; padding: 0; }
 .cn-af2-cuerdas i { position: absolute; top: 4px; right: 7px; min-height: 0; font-size: 11px; }
 .cn-af2-estado { min-height: 24px; } .cn-af2-historial { height: 26px; }
+/* Instrumentos a la vista y guía para afinar */
+.cn-af2-instrumentos { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.cn-app .cn-af2-instrumentos button { flex: 1 0 auto; min-height: 44px; padding: 7px 8px; border: 0; border-radius: 999px; background: var(--soft); color: var(--text); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.cn-app .cn-af2-instrumentos button.on { background: var(--brand); color: var(--sobre); }
+.cn-af2-guia { text-align: left; } .cn-af2-guia summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.cn-af2-guia summary::-webkit-details-marker { display: none; }
+.cn-af2-guia ol { margin: 0; padding-left: 22px; } .cn-af2-guia li { margin-bottom: 6px; }
