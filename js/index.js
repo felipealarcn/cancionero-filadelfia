@@ -23,6 +23,7 @@ import { programaView } from './views/programa.js';
 import { entrarView, personaView, avatar } from './views/persona.js';
 import { bienvenidaView, crearView, ingresarView, perfilView } from './views/perfil.js';
 import { crearCuenta } from './cuenta.js';
+import { crearPermisos } from './permisos.js';
 import { corto } from './roles.js';
 import { novedadesView } from './views/novedades.js';
 import { resumenView } from './views/resumen.js';
@@ -121,6 +122,15 @@ export function mountCancionero(container, opts = {}) {
   app.cloud = cloud;
 
   app.bloqueado = () => !!cloud && sinAcceso(espacio);
+  const permisos = crearPermisos({ cuenta: app.cuenta, espacio, bloqueado: () => app.bloqueado() });
+  /** ¿Puede eliminar y corregir fichas ajenas? */
+  app.manda = permisos.manda;
+  let preguntado = 0;
+  const verPermisos = async () => {
+    if (!app.cuenta?.sesion() || Date.now() - preguntado < 120000) return;
+    preguntado = Date.now();
+    try { if (await permisos.preguntar() && !escribiendo() && !root.querySelector('.cn-sheet') && /^\/persona\//.test(currentPath())) route(); } catch { preguntado = 0; }
+  };
   /** Quién es uno en Filadelfia, para no volver a preguntarlo en otro espacio. */
   app.miFicha = () => { const d = guardadoDe(CASA); return d?.people?.find((p) => p.id === d.settings?.yo) || null; };
   app.cancionesDe = (e) => guardadoDe(e)?.songs || [];
@@ -134,7 +144,7 @@ export function mountCancionero(container, opts = {}) {
     app.refrescarEspacios(true);
     return m;
   };
-  app.alSalir = () => { guardarLista([]); app.piden = null; app.sync?.schedule(0); };
+  app.alSalir = () => { permisos.olvidar(); preguntado = 0; guardarLista([]); app.piden = null; app.sync?.schedule(0); };
 
   // Arriba de las secciones: en qué espacio se está. Solo lo ve quien pertenece a más de uno o está fuera de Filadelfia.
   const RAICES = ['/', '/sets', '/team', '/yo'];
@@ -169,7 +179,7 @@ export function mountCancionero(container, opts = {}) {
     if (st.state === 'sinacceso') marcarAcceso(espacio, false); else if (st.state === 'ok' && st.bajo) marcarAcceso(espacio, true);
     if (antes !== app.bloqueado() && !escribiendo() && RAICES.includes(currentPath())) route();
     if (st.state === 'ok' || st.state === 'sinacceso') app.refrescarEspacios();
-    if (st.state === 'ok' && st.bajo) reconocer();
+    if (st.state === 'ok' && st.bajo) { reconocer(); verPermisos(); }
   });
   // En un espacio nuevo en este teléfono, la cuenta ya sabe quién es uno.
   let reconocido = false;

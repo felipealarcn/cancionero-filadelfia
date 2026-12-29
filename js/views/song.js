@@ -47,20 +47,25 @@ export function songView(app, id, ctx = {}) {
   let capo = (item && S.cejillas?.[item.id]) ?? item?.capo ?? arr.capo ?? 0;
   const setCapo = (n) => { capo = Math.min(11, Math.max(0, n)); if (item) store.setSetting('cejillas', { ...S.cejillas, [item.id]: capo }); draw(); };
   let antes = null, antesHasta = 0; // a qué volver con «Deshacer» aunque se toquen varios tonos seguidos
+  /** Probar un tono es solo de este teléfono, hasta «Guardar para todos». Quien dirige en vivo lo cambia al tiro: los demás lo siguen. */
+  let probando = false;
   const setKey = (k) => {
     if (mismo(k, key)) { key = k; draw(); return; }
-    if (app.sync && !store.settings().yo && !follows() && !pasado) { app.toast('Antes dinos quién eres: así queda quién cambió el tono'); app.nav('/entrar'); return; }
-    const desde = Date.now() < antesHasta ? antes : deTodos();
     key = k;
-    if (!follows() && !pasado) {
-      const sabia = knowsKey(song);
-      antes = desde; antesHasta = Date.now() + 7000;
-      guardarTono();
-      const sinSenal = navigator.onLine === false;
-      app.toast(sinSenal ? `Tono ${formatKey(k, notation())}: le llega a todos al volver la señal` : `Tono ${formatKey(k, notation())} para todos`, { texto: 'Deshacer', fn: () => { antesHasta = 0; key = desde; guardarTono(); if (!sabia && !item && !prox()) { delete song.keyOk; store.saveSong(song); } draw(); } });
-    }
+    probando = !follows() && !pasado && !mismo(k, deTodos());
+    if (probando && inLive('dirige')) { guardarParaTodos(); return; }
     draw();
   };
+  const volverAlTono = () => { probando = false; key = deTodos(); draw(); };
+  function guardarParaTodos() {
+    if (app.sync && !store.settings().yo) { app.toast('Antes dinos quién eres: así queda quién cambió el tono'); app.nav('/entrar'); return; }
+    const k = key, desde = Date.now() < antesHasta ? antes : deTodos(), sabia = knowsKey(song);
+    probando = false; antes = desde; antesHasta = Date.now() + 7000;
+    guardarTono();
+    const sinSenal = navigator.onLine === false;
+    app.toast(sinSenal ? `Tono ${formatKey(k, notation())}: le llega a todos al volver la señal` : `Tono ${formatKey(k, notation())} para todos`, { texto: 'Deshacer', fn: () => { antesHasta = 0; probando = false; key = desde; guardarTono(); if (!sabia && !item && !prox()) { delete song.keyOk; store.saveSong(song); } draw(); } });
+    draw();
+  }
   if (app.metro.running && app.metro.song !== song.id) app.metro.stop(); // otro tempo: que no siga con el anterior
   const live = app.live;
   const inLive = (rol) => !!item && live.rol === rol && live.setId === ctx.setlist.id;
@@ -85,6 +90,17 @@ export function songView(app, id, ctx = {}) {
   const scrollBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Scroll automático', onclick: () => toggleScroll() }, icon('play'));
   const toolsBtn = h('button', { class: 'cn-iconbtn', 'aria-label': 'Metrónomo y pad', onclick: () => openTools() }, icon('metro'));
   const view = h('div', { class: 'cn-view cn-songview' });
+
+  // ---- El tono que se está probando, con lo único que se puede hacer con él
+  const pruebaTxt = h('div', {});
+  const pruebaBar = h('div', { class: 'cn-prueba', role: 'status', hidden: true }, pruebaTxt,
+    h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', type: 'button', onclick: () => volverAlTono() }), h('button', { class: 'cn-btn sm primary', type: 'button', onclick: () => guardarParaTodos() }, 'Guardar para todos')));
+  function drawPrueba() {
+    probando &&= !follows() && !mismo(key, deTodos());
+    pruebaBar.hidden = !probando; if (!probando) return;
+    pruebaTxt.replaceChildren(h('b', {}, `Probando en ${formatKey(key, notation())}`), h('small', {}, 'Solo lo ves tú'));
+    pruebaBar.querySelector('.cn-btn').textContent = `Volver a ${formatKey(deTodos(), notation())}`;
+  }
 
   // ---- Oír los acordes
   let oidor = null, sonando = null, partitura = [];
@@ -197,7 +213,7 @@ export function songView(app, id, ctx = {}) {
     if (app.pad.on) app.pad.start(key);
     posLabel();
     if (oidor?.running) { armarPartitura(); marcarSonando(); }
-    drawMap(chart); drawFirma(); drawTildes(); drawSigue(); acomodar();
+    drawMap(chart); drawFirma(); drawTildes(); drawSigue(); drawPrueba(); acomodar();
     if (inLive('dirige') && (live.estado?.item !== item.id || live.estado.key !== key)) live.publicar({ item: item.id, key, sec });
   }
 
@@ -224,7 +240,7 @@ export function songView(app, id, ctx = {}) {
     scroller.scrollTo({ top: el.offsetTop - scroller.offsetTop - 8, behavior: 'smooth' });
   }
 
-  // ---- El tono se guarda al elegirlo: en el servicio, en el próximo culto que la lleva o en la canción.
+  // ---- Dónde se guarda el tono del equipo: en el servicio, en el próximo culto que la lleva o en la canción.
   function guardarTono() {
     const p = prox(), it = item || p?.item, l = item ? ctx.setlist : p?.l;
     if (it) {
@@ -320,15 +336,16 @@ export function songView(app, id, ctx = {}) {
       const shapes = transposeKey(key, -capo);
       const sc = diatonic(key, s.notation);
       const scale = h('div', { class: 'cn-scale' }, sc.map((d) => h('div', { class: 'cn-deg' }, h('small', {}, d.deg), h('b', {}, d.chord))));
-      body.append(
+      body.append(...[
         h('p', { class: 'cn-muted' }, `${knowsKey(song) ? `Original en ${formatKey(song.key, s.notation)}. ` : ''}Tocas en ${formatKey(key, s.notation)}${capo ? ` con cejilla ${capo} (formas en ${formatKey(shapes, s.notation)})` : ''}.`),
         grid, capoRow,
         h('div', {}, h('b', {}, `Escala de ${formatKey(key, s.notation)}`), h('p', { class: 'cn-muted' }, scaleNotes(key, s.notation).join(' · ')), scale),
         quienPuso() ? h('p', { class: 'cn-muted' }, quienPuso()) : null,
-        h('p', { class: 'cn-muted' }, follows() ? 'Estás siguiendo a quien dirige: este cambio es solo para ti.' : pasado ? 'Ese culto ya pasó: el cambio es solo para mirarlo aquí.' : 'El tono se guarda para todo el equipo. La cejilla es solo tuya.'));
+        h('p', { class: 'cn-muted' }, follows() ? 'Estás siguiendo a quien dirige: este cambio es solo para ti.' : pasado ? 'Ese culto ya pasó: el cambio es solo para mirarlo aquí.' : 'Prueba el que quieras: solo cambia en tu teléfono, hasta que lo guardes para todos. La cejilla es solo tuya.'),
+        probando ? h('div', { class: 'cn-row cn-mitades cn-pie' }, h('button', { class: 'cn-btn', onclick: () => { volverAlTono(); render(); } }, `Volver a ${formatKey(deTodos(), s.notation)}`), h('button', { class: 'cn-btn primary', onclick: () => { hoja.close(); guardarParaTodos(); } }, 'Guardar para todos')) : null].filter(Boolean));
     };
     render();
-    sheet(root, { title: 'Tono y escala', content: body });
+    const hoja = sheet(root, { title: 'Tono y escala', content: body });
   }
 
   function openView() {
@@ -410,7 +427,7 @@ export function songView(app, id, ctx = {}) {
         menu('download', 'Descargar ChordPro', () => download(`${song.title || 'cancion'}.cho`, exportChordPro(song, arr))),
         menu('share', 'Compartir enlace', async () => { const code = await encodeShare(store.exportSong(song.id)); const url = direccion() + '#/import/' + code; await compartir(app, { title: song.title, url }, 'Enlace copiado'); }),
         menu('copy', 'Duplicar', () => { const c = store.duplicateSong(song.id); app.nav(`/song/${c.id}`); }),
-        menu('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar canción', text: `Se eliminará «${song.title || 'Sin título'}» de la app y de los servicios.`, ok: 'Eliminar', danger: true })) borrar(app, 'song', song.id, song.title || 'Sin título', '/'); }, true)),
+        !app.manda() ? null : menu('trash', 'Eliminar', async () => { if (await app.confirm({ title: 'Eliminar canción', text: `Se eliminará «${song.title || 'Sin título'}» de la app y de los servicios.`, ok: 'Eliminar', danger: true })) borrar(app, 'song', song.id, song.title || 'Sin título', '/'); }, true)),
     });
     function menu(ic, label, fn, danger) { return h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('span', {}, label)); }
   }
@@ -452,7 +469,7 @@ export function songView(app, id, ctx = {}) {
   app.onCleanup(live.on((tipo) => {
     drawLive();
     if (tipo === 'rol' || tipo === 'relevo' || tipo === 'fin') { sec = null; markSec(); draw(); }
-    if (tipo === 'rol' && inLive('dirige')) draw();
+    if (tipo === 'rol' && inLive('dirige')) { if (probando) volverAlTono(); else draw(); }
     if (tipo !== 'estado' || !follows()) return;
     const e = live.estado;
     if (e.key !== key) { key = e.key; draw(); }
@@ -463,7 +480,7 @@ export function songView(app, id, ctx = {}) {
     if (c?.textContent.trim() && !store.settings().nashville) chordSheet(app, c.textContent.trim());
   });
 
-  view.append(...[top, nav, map, scroller, oirBar, bar].filter(Boolean));
+  view.append(...[top, nav, map, scroller, pruebaBar, oirBar, bar].filter(Boolean));
   drawLive();
   // Llegó un cambio de otro teléfono: los objetos son los mismos, pero el orden, la versión o el tono pueden ser otros.
   let compartido = deTodos();
@@ -477,7 +494,7 @@ export function songView(app, id, ctx = {}) {
     arr = resolveArr(song, item ? item.arrId : arr.id);
     const previo = compartido; compartido = deTodos();
     if (mismo(previo, compartido) || follows()) return;
-    key = compartido; antesHasta = 0; draw();
+    antesHasta = 0; if (!probando) key = compartido; draw();
     app.toast(`Nuevo tono del equipo: ${formatKey(compartido, notation())}`);
   }));
   app.onCleanup(store.on(() => { compartido = deTodos(); draw(); }));

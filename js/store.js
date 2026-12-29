@@ -348,8 +348,9 @@ export class Store {
     this.db.setlists = this.db.setlists.filter((l) => l.id !== id); this._persist();
   }
 
-  /** Borra una canción, un servicio o una partitura y devuelve cómo deshacerlo (también para los demás teléfonos). */
+  /** Borra una canción, un servicio, una partitura o una ficha y devuelve cómo deshacerlo (también para los demás teléfonos). */
   borrarConVuelta(tipo, id) {
+    if (tipo === 'person') return this._borrarFicha(id);
     const guardar = { song: 'saveSong', setlist: 'saveSetlist', score: 'saveScore' }[tipo], quitar = { song: 'removeSong', setlist: 'removeSetlist', score: 'removeScore' }[tipo];
     const x = this[tipo](id); if (!x) return () => {};
     const copia = structuredClone(x), partituras = tipo === 'song' ? this.scoresOf(id).map((p) => p.id) : [];
@@ -403,6 +404,23 @@ export class Store {
     this.db.setlists.forEach((l) => { if (this.turno(l, id)) { this._sacar(l, id); this.tocar(l); } });
     if (this.db.settings.yo === id) delete this.db.settings.yo;
     this._persist();
+  }
+  /** Elimina una ficha; al deshacer vuelven ella y sus turnos, sin pisar lo que se haya cambiado después. */
+  _borrarFicha(id) {
+    const p = this.person(id); if (!p) return () => {};
+    const copia = structuredClone(p), eraYo = this.db.settings.yo === id;
+    const turnos = this.db.setlists.filter((l) => this.turno(l, id)).map((l) => ({ l: l.id, t: { ...this.turno(l, id) } }));
+    this.removePerson(id);
+    return () => {
+      if (this.person(id)) return;
+      if (copia.updatedAt) { copia.updatedAt = Math.max(copia.updatedAt, this.db.deleted[`person:${id}`] || 0); this.savePerson(copia); } else this.db.people.push(copia); // la que solo estaba aquí sigue solo aquí
+      for (const { l, t } of turnos) {
+        const s = this.setlist(l); if (!s || this.turno(s, id)) continue;
+        (s.team ||= []).push(t.at ? { ...t, at: Math.max(Date.now(), (s.teamQuitados?.[id] || 0) + 1) } : t); this.saveSetlist(s);
+      }
+      if (eraYo) this.db.settings.yo = id;
+      this._persist();
+    };
   }
   /** Quién usa este teléfono, si ya lo dijo. */
   yo() { return this.db.settings.yo ? this.person(this.db.settings.yo) : null; }

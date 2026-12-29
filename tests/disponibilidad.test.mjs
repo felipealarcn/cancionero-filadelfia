@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fechasPorMarcar, marcar, porDisponibilidad } from '../js/disponibilidad.js';
-import { publica } from '../js/store.js';
+import { fechasPorMarcar, marcar, porDisponibilidad, calzarTurnos } from '../js/disponibilidad.js';
+import { publica, Store, MemoryAdapter } from '../js/store.js';
 
 test('domingos que vienen más los cultos entre semana', () => {
   const f = fechasPorMarcar('2026-12-28', [{ date: '2026-12-31' }, { date: '2026-12-01' }], 3);
@@ -44,4 +44,20 @@ test('se marca hasta completar el semestre, con al menos tres meses por delante'
   assert.equal(fechasDelSemestre('2027-03-30', []).at(-1), '2027-06-27');
   assert.equal(fechasDelSemestre('2027-05-10', []).at(-1), '2027-12-26');
   for (let i = 0; i < 400; i++) { const d = new Date(2027, 0, 1 + i, 12), h = d.toISOString().slice(0, 10), l = fechasDelSemestre(h, []); assert.ok(l.length >= 13 && l.length <= 40, h + l.length); assert.match(l.at(-1), /-(06|12)-/); }
+});
+
+test('«No puedo» en el calendario saca del culto de ese día, y se puede deshacer', async () => {
+  const st = new Store(new MemoryAdapter()); await st.ready;
+  st.savePerson({ id: 'a', name: 'Ana', roles: ['Bajo'] }); st.setSetting('yo', 'a');
+  const l = st.newSetlist({ id: 'l', date: '2027-01-03' }), otro = st.newSetlist({ id: 'm', date: '2027-01-10' }), t = () => st.turno(st.setlist('l'), 'a');
+  st.ponerTurno(l, 'a', { role: 'Bajo', status: 'yes' }); st.ponerTurno(otro, 'a', { role: 'Bajo', status: 'yes' });
+  const r = calzarTurnos(st, 'a', '2027-01-03', 'si', 'no');
+  assert.equal(t().status, 'no'); assert.equal(t().role, 'Bajo'); assert.equal(st.turno(otro, 'a').status, 'yes');
+  r.deshacer(); assert.equal(t().status, 'yes');
+  calzarTurnos(st, 'a', '2027-01-03', 'si', 'no'); calzarTurnos(st, 'a', '2027-01-03', 'no', 'si');
+  assert.equal(t().status, 'pending'); // vuelve, pero falta que confirme
+  assert.equal(calzarTurnos(st, 'a', '2027-01-03', '', 'si').hechos.length, 0);
+  // avisó sin estar convocado: al arrepentirse queda como si nada, y no se convoca solo
+  st.quitarTurno(st.setlist('l'), 'a'); st.ponerTurno(st.setlist('l'), 'a', { role: '', status: 'no' });
+  const q = calzarTurnos(st, 'a', '2027-01-03', 'no', ''); assert.equal(t(), null); q.deshacer(); assert.equal(t().status, 'no');
 });

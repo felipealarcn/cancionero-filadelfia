@@ -40,6 +40,23 @@ export function marcar(disp, fecha, valor, hoy) {
   return r;
 }
 
+/**
+ * Lo que se marca en el calendario vale también para los cultos de ese día: «No puedo» saca del equipo a quien ya iba,
+ * y arrepentirse lo devuelve sin confirmar. Devuelve qué cambió y cómo deshacerlo.
+ */
+export function calzarTurnos(store, pid, fecha, antes, ahora) {
+  const hechos = [];
+  for (const l of store.setlists().filter((x) => x.date === fecha)) {
+    const t = store.turno(l, pid); if (!t) continue;
+    const previo = { role: t.role || '', status: t.status || 'pending' };
+    if (ahora === 'no' && previo.status !== 'no') store.ponerTurno(l, pid, { status: 'no' });
+    else if (antes === 'no' && ahora !== 'no' && previo.status === 'no') { if (previo.role) store.ponerTurno(l, pid, { status: 'pending' }); else store.quitarTurno(l, pid); }
+    else continue;
+    hechos.push({ l: l.id, ...previo });
+  }
+  return { hechos, deshacer: () => hechos.forEach(({ l, role, status }) => { const s = store.setlist(l); if (s) store.ponerTurno(s, pid, { role, status }); }) };
+}
+
 /** Los puestos que casi siempre van (en la mitad o más de los últimos 6 cultos) y que nadie de los que pueden cubre. */
 export function sinCubrir(servicios, pueden, fecha) {
   const antes = servicios.filter((l) => l.date && l.date < fecha && l.team?.some((t) => t.role)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);

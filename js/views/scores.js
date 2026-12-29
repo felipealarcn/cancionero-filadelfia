@@ -20,7 +20,7 @@ function editScoreSheet(app, id, onDone) {
   const s = sheet(app.root, { title: 'Editar partitura', content: h('div', { class: 'cn-stack' },
     field('Título', title), field('Instrumento', inst), field('Canción', songSel, 'La partitura se ve al abrir esa canción'),
     h('div', { class: 'cn-row cn-mitades' },
-      h('button', { class: 'cn-btn danger', onclick: async () => {
+      !app.manda() ? null : h('button', { class: 'cn-btn danger', onclick: async () => {
         if (!(await app.confirm({ title: 'Eliminar partitura', text: `«${sc.title}» desaparecerá para todo el equipo.`, ok: 'Eliminar', danger: true }))) return;
         s.close();
         // La canción guarda quién la quitó (y si se arrepintió).

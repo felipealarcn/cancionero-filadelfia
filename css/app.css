@@ -214,6 +214,9 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 .cn-chart-host .cn-ch { cursor: pointer; }
 .cn-oir { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--surface); flex: none; }
 .cn-oir[hidden] { display: none; }
+.cn-prueba { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface); flex: none; }
+.cn-prueba[hidden] { display: none; }
+.cn-prueba > div:first-child b { display: block; } .cn-prueba small { color: var(--muted); }
 .cn-oir > div { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; } .cn-oir b { font-size: 22px; color: var(--chord); } .cn-oir small { color: var(--muted); }
 .cn-chart-host .cn-ch.suena { width: fit-content; background: var(--chord); color: var(--surface); border-radius: 4px; }
 .cn-chart-host .cn-sec.suena { box-shadow: inset 3px 0 0 var(--chord); }

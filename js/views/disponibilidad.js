@@ -1,7 +1,7 @@
 // «¿Qué domingos puedes?»: cada uno marca los suyos; en «Equipo» se ve quién puede cada día.
 import { h, icon, iconBtn, segmented, fmtDate, compartir } from '../ui.js';
 import { CASA } from '../espacio.js';
-import { fechasDelSemestre, porMes, marcar, marcarLibres, puede, sinCubrir } from '../disponibilidad.js';
+import { fechasDelSemestre, porMes, marcar, marcarLibres, puede, sinCubrir, calzarTurnos } from '../disponibilidad.js';
 import { localISO } from '../dates.js';
 import { porNombre } from './persona.js';
 
@@ -14,12 +14,27 @@ export function disponibilidadView(app) {
   const nombreMes = (k) => { const t = new Date(`${k}-15T12:00:00`).toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
   const ultimoMes = (l) => nombreMes(l[l.length - 1].slice(0, 7)).split(' ')[0].toLowerCase();
   const guardar = (disp) => { const p = store.yo(); if (!p) return; p.disp = disp; store.savePerson(p); app.sync?.schedule(0); draw(); };
-  const titulo = (f) => { const l = store.setlists().find((x) => x.date === f); return h('div', {}, h('b', {}, fmtDate(f)), l ? h('small', {}, l.name || 'Servicio') : null); };
+  /** Marca un día y, si ese día ya había un turno, lo cambia también. */
+  const marcarDia = (f, v) => {
+    const yo = store.yo(); if (!yo) return;
+    const antes = puede(yo, f), disp = marcar(yo.disp, f, v, localISO()), ahora = disp[f] || '';
+    guardar(disp);
+    const { hechos, deshacer } = calzarTurnos(store, yo.id, f, antes, ahora); if (!hechos.length) return;
+    app.sync?.schedule(0);
+    const rol = hechos.find((x) => x.role)?.role, dia = fmtDate(f).split(',').pop().trim();
+    app.toast(ahora === 'no' ? `Avisado: el ${dia} ya no vas${rol ? ` en ${rol}` : ''}` : rol ? `Vuelves a estar en el equipo del ${dia}. Falta que confirmes` : `Quitado tu aviso del ${dia}`, { texto: 'Deshacer', fn: () => {
+      const p = store.yo(); if (!p) return;
+      const d = { ...p.disp }; if (antes) d[f] = antes; else delete d[f];
+      deshacer(); guardar(d);
+    } });
+  };
+  const titulo = (f) => { const l = store.setlists().find((x) => x.date === f); const t = modo === 'yo' && l && store.yo() && store.turno(l, store.yo().id);
+    return h('div', {}, h('b', {}, fmtDate(f)), l ? h('small', {}, [l.name || 'Servicio', t && t.status !== 'no' && t.role ? `te toca ${t.role}` : ''].filter(Boolean).join(' · ')) : null); };
   const nombres = (l) => l.map((p) => p.name.split(' ')[0]).join(', ');
   function mias() {
     const yo = store.yo();
     if (!yo) return [h('p', { class: 'cn-muted' }, 'Primero dinos quién eres.'), h('button', { class: 'cn-btn primary', onclick: () => app.nav('/entrar') }, 'Entrar')];
-    const boton = (f, v, t) => h('button', { class: 'cn-pill' + (puede(yo, f) === v ? ' on' : ''), 'aria-pressed': String(puede(yo, f) === v), onclick: () => guardar(marcar(store.yo()?.disp, f, v, localISO())) }, t);
+    const boton = (f, v, t) => h('button', { class: 'cn-pill' + (puede(yo, f) === v ? ' on' : ''), 'aria-pressed': String(puede(yo, f) === v), onclick: () => marcarDia(f, v) }, t);
     const todas = fechas(), faltan = todas.filter((f) => !puede(yo, f)).length;
     return [h('p', { class: 'cn-muted' }, `Marca los domingos hasta ${ultimoMes(todas)}. El líder arma los equipos con esto.`),
       h('p', {}, h('b', {}, faltan ? `Llevas ${todas.length - faltan} de ${todas.length}` : 'Semestre completo'), faltan ? '' : '. Puedes cambiarlo cuando quieras.'),

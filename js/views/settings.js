@@ -20,7 +20,7 @@ export function settingsView(app) {
         h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); }), h('p', { class: 'cn-muted', style: 'margin:2px 0 0;font-size:14px;flex-basis:100%' }, 'El oscuro cansa menos la vista en el escenario.')),
         toggle('Mostrar acordes por defecto', s().showChords, (v) => store.setSetting('showChords', v)))),
       sect('Afinador', h('p', { class: 'cn-muted' }, 'Para guitarra, bajo o cualquier instrumento. También está dentro de cada canción, en el botón del metrónomo.'), h('button', { class: 'cn-btn', onclick: () => afinadorSheet(app) }, icon('mic', 18), 'Abrir afinador')),
-      app.sync ? sect('Canciones compartidas', h('p', { class: 'cn-muted' }, 'Las canciones y los servicios son los mismos en todos los teléfonos: lo que cambies o borres aquí cambia para todo el equipo. También el equipo y sus turnos. Tu correo y tu número van aparte, en tu cuenta.'), syncBox(app)) : null,
+      app.sync ? sect('Canciones compartidas', h('p', { class: 'cn-muted' }, 'Las canciones y los servicios son los mismos en todos los teléfonos: lo que cambies aquí cambia para todo el equipo. Eliminar pueden solo los líderes. También el equipo y sus turnos. Tu correo y tu número van aparte, en tu cuenta.'), syncBox(app)) : null,
       sect('Respaldo y traspaso', h('p', { class: 'cn-muted' }, 'Descarga un respaldo para guardar una copia de todo. La app funciona sin internet y se pone al día cuando vuelve.'),
         h('div', { class: 'cn-row wrap' },
           h('button', { class: 'cn-btn', onclick: () => download(`alabanza-filadelfia-${localISO()}.json`, JSON.stringify(store.exportAll(), null, 2), 'application/json') }, icon('download', 18), 'Descargar respaldo'),
@@ -30,7 +30,7 @@ export function settingsView(app) {
         store.songs().length ? null : h('button', { class: 'cn-btn', onclick: () => { sampleSongs().forEach((x) => store.saveSong(x)); app.toast('Ejemplos agregados'); } }, 'Cargar canciones de ejemplo'),
         h('button', { class: 'cn-btn danger', onclick: async () => { if (await app.confirm({ title: app.sync ? 'Vaciar este teléfono' : 'Borrar todo', text: app.sync ? (store.pending().length ? `Ojo: hay ${cuantos(store.pending().length, 'cambio', 'cambios')} sin subir y se perderían. Conéctate a internet antes. ` : '') + 'Las canciones y los servicios del equipo vuelven a bajar solos. Los números que anotaste y tus notas personales están solo aquí: descarga antes un respaldo. También se cierra tu cuenta en este teléfono.' : 'Se eliminarán canciones, servicios y equipo de este dispositivo. Descarga un respaldo antes si lo necesitas.', ok: app.sync ? 'Vaciar' : 'Borrar todo', danger: true })) { store.clearAll(); desactivar().catch(() => {}); app.cuenta?.salir(); app.sync?.schedule(0); app.toast('Datos borrados'); } } }, app.sync ? 'Vaciar este teléfono' : 'Borrar todo'))),
       sect('Acerca de', h('img', { class: 'cn-church', src: new URL('../../icons/icon-v4-192.png', import.meta.url).href, alt: 'Ministerio de Alabanza' }),
-        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 16.7.')))));
+        h('p', { class: 'cn-muted' }, 'App del Ministerio de Alabanza de la Iglesia Bautista Filadelfia, La Florida. Funciona sin internet una vez abierta. Versión 16.9.')))));
 }
 
 function syncBox(app) {

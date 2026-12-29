@@ -698,3 +698,10 @@ Si la canción ya tiene letra, el PDF pone solo los acordes encima (`js/poner-ac
 
 - «Escuchar» suena como la cuerda del instrumento: guitarra, bajo y ukelele pulsados, violín con arco (`sonidoDe` en `js/afinador.js`, calculado en el teléfono, sin archivos). Instrumentos a la vista como botones y «Cómo afinar» con pasos.
 - Los domingos se marcan hasta el fin del semestre (junio o diciembre, siempre al menos tres meses). El recordatorio de la portada sigue hasta completarlo.
+
+## Tono, «No puedo» y permisos (29/12/2026, 16.9)
+
+- **Tono:** «−/+» y la lista de tonos solo prueban en ese teléfono; una barra ofrece «Volver a C» o «Guardar para todos». Quien dirige en vivo lo sigue cambiando directo. Sigue habiendo un solo tono por servicio.
+- **«No puedo» en el calendario** también saca del culto de ese día (`calzarTurnos`), con «Deshacer». Al arrepentirse vuelve como «por confirmar».
+- **Permisos** (`js/permisos.js`, `supabase/solo-lideres-borran.sql`): eliminar canciones, servicios, partituras o fichas, y corregir la ficha de otra persona, solo los líderes y el administrador. Lo recién creado y vacío lo puede quitar cualquiera. Si un teléfono con la versión vieja borra, la base no lo acepta y se lo devuelve.
+- Eliminar una ficha se puede deshacer: vuelve con sus turnos.

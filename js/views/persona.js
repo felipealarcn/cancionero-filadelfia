@@ -17,7 +17,7 @@ import { crearView } from './perfil.js';
 import { fotoValida } from '../foto.js';
 import { localISO } from '../dates.js';
 import { icsDeServicio, enlaceGoogle } from '../calendario.js';
-import { download, esIOS } from '../ui.js';
+import { download, esIOS, borrar } from '../ui.js';
 import { direccion } from '../mudanza.js';
 import { brandHeader, fechaGrande, esperando } from './library.js';
 
@@ -106,6 +106,8 @@ export function entrarView(app) {
 }
 
 // ---------------- Editar una ficha
+/** La ficha de otra persona la corrige un líder; la que solo está en este teléfono, cualquiera. */
+const puedeCorregir = (app, p) => !p?.updatedAt || app.manda();
 export function personSheet(app, p, onSave) {
   const { store } = app, soyYo = !!p && store.settings().yo === p.id;
   const d = p ? { ...p, roles: [...(p.roles || [])] } : { name: '', roles: [], phone: '' };
@@ -114,9 +116,9 @@ export function personSheet(app, p, onSave) {
     h('div', {}, h('b', {}, soyYo ? 'En qué sirvo' : 'En qué sirve'), elegirRoles(d.roles, (r) => { d.roles = r; })),
     soyYo ? null : field('WhatsApp', h('input', { type: 'tel', inputmode: 'tel', value: d.phone || '', placeholder: '9 1234 5678', oninput: (e) => { d.phone = e.target.value; } }), 'Queda solo en este teléfono, para convocarle.'),
     h('div', { class: 'cn-row cn-mitades cn-pie' },
-      p ? h('button', { class: 'cn-btn danger', onclick: async () => {
+      p && puedeCorregir(app, p) ? h('button', { class: 'cn-btn danger', onclick: async () => {
         if (!(await app.confirm({ title: 'Eliminar del equipo', text: `${p.name} saldrá del equipo y de todos los servicios, también en los demás teléfonos.`, ok: 'Eliminar', danger: true }))) return;
-        s.close(); store.removePerson(p.id); app.nav('/team');
+        s.close(); borrar(app, 'person', p.id, p.name, '/team');
       } }, 'Eliminar') : null,
       h('button', { class: 'cn-btn primary', onclick: async () => {
         d.name = d.name.trim(); if (!d.name) { app.toast('Falta el nombre'); return; }
@@ -226,7 +228,7 @@ export function personaView(app, id) {
   draw(); app.onCleanup(store.on(draw));
   const editar = iconBtn('edit', propia ? 'Editar mi perfil' : 'Editar ficha', () => (propia || quien()?.id === store.settings().yo ? app.nav('/perfil') : personSheet(app, quien())));
   const top = propia ? brandHeader('Yo', '', h('div', { class: 'cn-row tight' }, editar, iconBtn('gear', 'Ajustes', () => app.nav('/settings'))))
-    : h('header', { class: 'cn-top' }, iconBtn('back', 'Equipo', () => (app.anterior ? history.back() : app.nav('/team'))), h('div', { class: 'cn-titlewrap' }), editar);
+    : h('header', { class: 'cn-top' }, iconBtn('back', 'Equipo', () => (app.anterior ? history.back() : app.nav('/team'))), h('div', { class: 'cn-titlewrap' }), quien().id === store.settings().yo || puedeCorregir(app, quien()) ? editar : null);
   return h('div', { class: 'cn-view' }, top, h('div', { class: 'cn-scroll' }, page));
 }
 
