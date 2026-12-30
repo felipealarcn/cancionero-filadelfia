@@ -245,6 +245,7 @@ export function personaView(app, id) {
   };
   sellar(null); if (app.cuenta?.sesion()) sello.textContent = 'Cuenta';
   let avisosUI = null;
+  let numero = null; // el WhatsApp de la otra persona: null mientras no se sabe
   let todos = false, cuentaUI = null; // una sola: redibujarla borraría lo que se está escribiendo
   function draw() {
     const p = quien(); if (!p) { app.recargar(); return; }
@@ -263,6 +264,7 @@ export function personaView(app, id) {
       soyYo ? pendientes_ : null,
       soyYo && app.sync ? (avisosUI ||= filaAvisos(app)) : null,
       soyYo && app.espacio === CASA ? h('button', { class: 'cn-rowbtn', onclick: () => app.nav('/disponibilidad') }, icon('cal'), h('div', {}, h('b', {}, '¿Qué domingos puedes?'), h('small', { class: 'cn-wraptext' }, 'Márcalos para que armen los equipos contigo')), icon('chevR', 18)) : null,
+      soyYo ? null : escribirle(p, numero),
       h('h3', { class: 'cn-h3' }, 'Lo que viene'),
       vienen.length ? h('div', { class: 'cn-list' }, vienen.map(soyYo ? mio : fila)) : h('p', { class: 'cn-muted' }, soyYo ? 'No tienes turnos por ahora.' : 'Sin turnos por ahora.'),
       abiertos.length ? [h('h3', { class: 'cn-h3' }, 'Puedes anotarte'), h('div', { class: 'cn-list' }, abiertos.map((l) => h('div', { class: 'cn-abierto' }, fila({ l, t: { role: [fmtDate(l.date).split(',')[0], l.time].filter(Boolean).join(' · '), status: '' } }), miTurno(app, l))))] : null,
@@ -278,6 +280,11 @@ export function personaView(app, id) {
       soyYo ? h('div', { class: 'cn-list cn-finficha' }, h('button', { class: 'cn-rowbtn', onclick: async () => { if (!(await app.confirm({ title: 'No soy yo', text: 'Este teléfono dejará de estar a tu nombre. Tu ficha y tus turnos siguen en el equipo.', ok: 'Salir' }))) return; desactivar().catch(() => {}); app.cuenta?.salir(); store.setSetting('yo', ''); app.nav('/yo'); app.recargar(); } }, h('b', {}, `No soy ${p.name.split(' ')[0]}`))) : null,
     ].flat().filter(Boolean));
   }
+  function escribirle(p, numero) {
+    const n = numero || telWhatsApp(p.phone);
+    if (n) return h('a', { class: 'cn-btn primary', href: `https://wa.me/${n}`, target: '_blank', rel: 'noopener' }, icon('wa', 18), 'Escribirle por WhatsApp');
+    return numero === '' ? h('p', { class: 'cn-muted' }, 'Todavía no tiene un WhatsApp anotado.') : null;
+  }
   /** Qué dirige cada voz y en qué tono: sale de los servicios. */
   function canta(p) {
     const c = loQueCanta(store.setlists(), p.id).filter((x) => store.song(x.songId)), n = store.settings().notation;
@@ -286,6 +293,9 @@ export function personaView(app, id) {
       h('div', {}, h('b', {}, store.song(x.songId).title || 'Sin título'), h('small', {}, x.veces === 1 ? '1 vez' : `${x.veces} veces`)), x.key ? h('span', { class: 'cn-keybadge' }, formatKey(x.key, n)) : null)))];
   }
   draw(); app.onCleanup(store.on(draw));
+  // El número no se escribe en la ficha: solo llega, con una cuenta aceptada, para abrir el chat.
+  // Se pide al entrar, para que el toque abra WhatsApp directo (iPhone bloquea lo que se abre después de esperar).
+  if (!propia && id !== store.settings().yo && app.cuenta?.sesion()) app.cuenta.numeroDe(id).then((n) => { numero = n || ''; draw(); }, () => {});
   const editar = iconBtn('edit', propia ? 'Editar mi perfil' : 'Editar ficha', () => (propia || quien()?.id === store.settings().yo ? app.nav('/perfil') : personSheet(app, quien())));
   const top = propia ? brandHeader('Yo', '', h('div', { class: 'cn-row tight' }, editar, iconBtn('gear', 'Ajustes', () => app.nav('/settings'))))
     : h('header', { class: 'cn-top' }, iconBtn('back', 'Equipo', () => (app.anterior ? history.back() : app.nav('/team'))), h('div', { class: 'cn-titlewrap' }), quien().id === store.settings().yo || puedeCorregir(app, quien()) ? editar : null);

@@ -71,6 +71,7 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
     adminGuardar: (x) => rpc('admin_guardar_espacio', { p_id: x.id, p_nombre: x.nombre, p_abierto: x.abierto, p_recibe: x.recibe, p_publico: x.publico, p_abre: x.abre || null, p_cierra: x.cierra || null }),
     adminBorrar: (id) => rpc('admin_borrar_espacio', { p_id: id }),
     numeros: (servicio) => rpc('numeros_servicio', { p_servicio: servicio }),
+    numeroDe: (persona) => rpc('numero_persona', { p_persona: persona, ...de() }),
     anotarNumero: (persona, numero) => rpc('anotar_numero', { p_persona: persona, p_numero: numero, ...de() }),
     porAceptar: () => rpc('cuentas_por_aceptar', de()),
     responder: (cuenta, si) => rpc('responder_cuenta', { p_cuenta: cuenta, p_si: si, ...de() }),

@@ -723,3 +723,6 @@ Si la canción ya tiene letra, el PDF pone solo los acordes encima (`js/poner-ac
 - **Voces:** quien solo canta ve la letra sin acordes; «Ver la letra» en «Para ensayar»; partes de violín, flauta y percusión.
 - **Otros:** recuperar acordes borrados, confirmar el cambio de tono, «Sí, voy» marca el domingo, aviso de canciones sin acordes, «Elegir a otra persona».
 - **Pendiente:** aviso de privacidad en la app (hay borrador), borrar la ficha, deshacer en el editor, primer día, clave olvidada.
+
+## 17.3 (30/12/2026)
+- En la ficha de cada persona, «Escribirle por WhatsApp» (`supabase/numero-ficha.sql`, aplicado): abre el chat sin mostrar el número; lo puede usar cualquier cuenta aceptada. Logo real de WhatsApp.
