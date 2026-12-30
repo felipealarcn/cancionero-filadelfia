@@ -384,7 +384,8 @@ export class Store {
   }
 
   // Equipo (músicos)
-  people() { return this.db.people; }
+  // Quien borró su ficha queda en los cultos pasados, pero no en las listas.
+  people() { return this.db.people.filter((p) => !(p.name === 'Antiguo integrante' && !p.roles?.length)); }
   person(id) { return this.db.people.find((p) => p.id === id) || null; }
 /** Guarda y comparte. Al compartir a alguien que solo estaba aquí, sus turnos también pasan a verse en todos. */
   savePerson(p) {

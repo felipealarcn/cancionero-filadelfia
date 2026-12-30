@@ -99,5 +99,14 @@ export function crearCuenta({ cfg = NUBE, guardado = localStorage, llave = 'canc
       return s.token;
     },
     async borrar() { await rpc('borrar_cuenta'); guardar(null); },
+    borrarFicha: () => rpc('borrar_mi_ficha', de()),
+    /** Solo el administrador: deja una contraseña nueva a quien olvidó la suya. */
+    async claveProvisoria(id) {
+      if (s && s.vence - ahora() < 60000) await renovar();
+      if (!s) throw falla('sesion');
+      const r = await post('/functions/v1/clave-provisoria', { cuenta: id }, s.token);
+      if (!r.ok || !r.d?.clave) throw falla(r.status === 403 ? 'sesion' : 'red');
+      return r.d.clave;
+    },
   };
 }

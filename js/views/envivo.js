@@ -15,7 +15,7 @@ export function liveSheet(app, setlist, estadoActual) {
   const mine = live.setId === setlist.id ? live.rol : '';
   const row = (ic, title, text, fn, danger) => h('button', { class: 'cn-rowbtn' + (danger ? ' danger' : ''), onclick: () => { s.close(); fn(); } }, icon(ic), h('div', {}, h('b', {}, title), h('small', { class: 'cn-wraptext' }, text)));
   const s = sheet(app.root, { title: 'En vivo', content: h('div', { class: 'cn-list' },
-    h('p', { class: 'cn-muted' }, 'Una persona dirige y los demás teléfonos cambian solos a la misma canción, tono y parte. Todos necesitan internet y abrir este mismo servicio.'),
+    h('p', { class: 'cn-muted' }, 'Una persona dirige y los demás teléfonos cambian solos a la misma canción, tono y parte. Todos necesitan internet y abrir este mismo servicio. Sin señal, cada uno avanza a mano: las canciones siguen en el teléfono.'),
     mine !== 'dirige' ? row('mic', 'Dirigir', mine ? 'Tomo la dirección: los demás me siguen a mí' : 'Los demás ven la canción, el tono y la parte que yo marque', () => {
       const actual = estadoActual?.();
       const first = setlist.items.findIndex((it) => app.store.song(it.songId));

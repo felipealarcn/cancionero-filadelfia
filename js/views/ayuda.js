@@ -32,7 +32,7 @@ const PASOS = [
   ['Si falta un músico', 'Los líderes ven en la portada «Falta batería» cuando alguien avisa que no puede. Al tocarlo aparece quién más lo hace.'],
   ['Palabras que se usan', 'Cejilla: la pieza que se pone en la guitarra para subir el tono. FreeShow: el programa que proyecta las letras. ChordPro: un archivo de letra con acordes que leen otras aplicaciones. En vivo: todos los teléfonos siguen la canción de quien dirige.'],
   ['Con pedal', 'Un pedal bluetooth (o las flechas del teclado) pasa las canciones y las partituras.'],
-  ['¿Olvidaste la contraseña?', 'Pídele al líder que borre tu cuenta (en «Yo», «Cuentas del equipo») y créala de nuevo. Tu ficha y tus turnos siguen.'],
+  ['¿Olvidaste la contraseña?', 'Pídele al administrador una contraseña provisoria (la saca en «Yo», «Cuentas del equipo»). Entra con ella y cámbiala en «Cambiar contraseña».'],
 ];
 /** Quien todavía no ha servido ninguna vez y no ha cerrado el aviso. */
 export const esNuevo = (store) => !store.settings().sinPrimerosPasos && !!store.yo() && !turnosDe(store.setlists(), store.yo().id, localISO()).hechos.length;

@@ -303,7 +303,7 @@ export function setlistView(app, id) {
     const mio = (l.sonido || []).find((x) => x.pid && x.pid === store.settings().yo);
     page.append(h('button', { class: 'cn-rowbtn', onclick: () => app.nav(`/set/${l.id}/sonido`) }, icon('live'), h('div', {}, h('b', {}, 'Púlpito y sonido'), h('small', { class: 'cn-wraptext' }, mio ? `Te toca el canal ${mio.canal || '?'} · ${nombreLugar(mio.lugar).toLowerCase()}` : l.sonido?.length ? `${l.sonido.length} conexiones armadas` : 'Dónde va cada uno y en qué canal se conecta')), icon('chevR', 18)));
 
-    if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => paraPantallas() }, icon('download'), h('div', {}, h('b', {}, 'Letras para la pantalla'), h('small', { class: 'cn-wraptext' }, 'Archivo sin acordes para FreeShow, el programa que proyecta')), icon('chevR', 18)));
+    if (l.items.length) page.append(h('button', { class: 'cn-rowbtn', onclick: () => paraPantallas() }, icon('download'), h('div', {}, h('b', {}, 'Letras para la pantalla'), h('small', { class: 'cn-wraptext' }, pantallasViejas() ? 'Cambió la letra o el orden desde tu última descarga' : 'Archivo sin acordes para FreeShow, el programa que proyecta')), icon('chevR', 18)));
 
     const team = h('div', { class: 'cn-card cn-stack' }, h('div', { class: 'cn-row between' }, h('h3', {}, 'Equipo'), app.espacio === CASA ? h('button', { class: 'cn-btn sm', onclick: () => addMember() }, icon('plus', 16), 'Agregar') : null));
     if (app.espacio !== CASA) team.append(h('p', { class: 'cn-muted' }, 'Todos están en todos los servicios.'));
@@ -326,10 +326,20 @@ export function setlistView(app, id) {
     const hechos = anotaciones(l);
     if (hechos.length) page.append(h('details', { class: 'cn-card cn-datos cn-actividad', open: actividad, ontoggle: (e) => { actividad = e.target.open; } },
       h('summary', {}, h('span', {}, h('b', {}, 'Lo que ha pasado'), h('small', {}, `${hechos.length === 1 ? '1 cambio' : `${hechos.length} cambios`} en este servicio`)), icon('down', 18)),
+      !cerradoPara() && l.date >= todayISO() ? h('button', { class: 'cn-btn', onclick: () => shareText(app, avisoCambios(), 'Cambios') }, icon('share', 18), 'Avisar los cambios') : null,
       h('div', { class: 'cn-list' }, [...hechos].reverse().map((e) => filaNovedad(app, e, { sinLugar: true })))));
     traerNumeros();
     if (l.date >= todayISO() || store.turno(l, store.yo()?.id)) page.prepend(miTurno(app, l, { alCambiar: draw }));
     body.append(page);
+  }
+  function cerradoPara() { return !puedeArmar(app, l); }
+  /** Para el grupo: lo que cambió en los últimos dos días y cómo quedó la lista. */
+  function avisoCambios() {
+    const n = store.settings().notation, desde = Date.now() - 2 * 86400000;
+    const lineas = anotaciones(l).filter((e) => e.a >= desde && !/^(turno|programa|sonido|creado)/.test(e.k)).slice(-8)
+      .map((e) => `• ${store.person(e.p) ? corto(store.person(e.p), store.people()) : 'Alguien'} ${e.q}`);
+    return [`*Cambios en ${l.name || 'el servicio'}* · ${fmtDate(l.date)}`, ...(lineas.length ? ['', ...lineas] : []), '', 'Así queda la lista:',
+      ...l.items.map((it, i) => { const s = store.song(it.songId); if (!s) return ''; const k = itemKeyText(s, it, n); return `${i + 1}. ${s.title || 'Sin título'}${k ? ` (${k})` : ''}`; }).filter(Boolean)].join('\n');
   }
   function liveBtn() {
     const b = h('button', { class: 'cn-btn sm', onclick: () => liveSheet(app, l) });
@@ -435,6 +445,9 @@ export function setlistView(app, id) {
     pintar();
   }
 
+  /** Lo que saldría en pantalla: letras y orden. */
+  const huellaPantallas = () => { const t = JSON.stringify(l.items.map((it) => { const s = store.song(it.songId); return s && [s.title, resolveArr(s, it.arrId).order.map((o) => o.s), s.sections.map((x) => x.text.replace(/\[[^\]]*\]/g, ''))]; })); let h_ = 0; for (let i = 0; i < t.length; i++) h_ = (h_ * 31 + t.charCodeAt(i)) | 0; return String(h_); };
+  const pantallasViejas = () => { try { const v = localStorage.getItem(`cancionero.pantallas.${l.id}`); return !!v && v !== huellaPantallas(); } catch { return false; } };
   /** El proyecto de FreeShow con las canciones en orden, para abrirlo en el computador de la iglesia. */
   async function paraPantallas() {
     // Las canciones y, entre ellas, los momentos del programa en su orden.
@@ -442,7 +455,9 @@ export function setlistView(app, id) {
       if (x.m) return { momento: x.m.que, detalle: x.m.detalle || '' };
       const song = store.song(x.it.songId); return song && { song, arr: resolveArr(song, x.it.arrId) };
     }).filter(Boolean);
-    const nombre = `${l.name || 'Culto'} ${l.date || ''}`.trim(), limpio = nombre.replace(/[^\p{L}\p{N} .-]+/gu, '').slice(0, 60) || 'Culto';
+    try { localStorage.setItem(`cancionero.pantallas.${l.id}`, huellaPantallas()); } catch { /* sin espacio: no se avisa */ }
+    const hecho = new Date(), dos = (x) => String(x).padStart(2, '0');
+    const nombre = `${l.name || 'Culto'} ${l.date || ''} (hecho ${dos(hecho.getDate())}-${dos(hecho.getMonth() + 1)} ${dos(hecho.getHours())}.${dos(hecho.getMinutes())})`.trim(), limpio = nombre.replace(/[^\p{L}\p{N} .-]+/gu, '').slice(0, 80) || 'Culto';
     const f = new File([archivo(nombre, canciones)], `${limpio}.project`, { type: 'application/zip' });
     // En el teléfono se manda por AirDrop o WhatsApp; en el computador se descarga.
     try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: nombre }); return; } } catch (e) { if (e?.name === 'AbortError') return; }

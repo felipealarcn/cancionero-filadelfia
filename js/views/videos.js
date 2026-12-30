@@ -202,10 +202,12 @@ export function ensayarView(app, setlistId) {
       v || audiosPara(song, p.id).length ? null : h('p', { class: 'cn-vid-falta' }, 'Falta video'),
       h('div', { class: 'cn-row wrap cn-vid-botones' },
         h('button', { class: 'cn-btn sm primary', onclick: () => app.nav(`/set/${setlistId}/play/${store.setlist(setlistId)?.items.findIndex((x) => x.id === item.id) || 0}`) }, icon('texto', 16), 'Ver la letra'),
+        v ? h('button', { class: 'cn-btn sm', onclick: () => videosSheet(app, song, { parteId: p.id }) }, icon('list', 16), 'Ver videos') : null),
+      // Cargar material es de una vez; lo de todos los días es ver la letra y escuchar.
+      h('details', { class: 'cn-vid-mas' }, h('summary', {}, 'Agregar video o audio'), h('div', { class: 'cn-row wrap cn-vid-botones' },
         v ? null : [buscar(song, p.id, 'Buscar en YouTube', 'cn-btn sm'), agregar('Pegar enlace')],
         h('button', { class: 'cn-btn sm', onclick: () => agregarAudioSheet(app, song, { parteId: p.id, alCambiar: draw }) }, icon('mic', 16), 'Grabar guía'),
-        ajeno ? agregar(`Agregar el de ${p.nombre}`) : null,
-        v ? h('button', { class: 'cn-btn sm', onclick: () => videosSheet(app, song, { parteId: p.id }) }, icon('list', 16), 'Ver videos') : null));
+        ajeno ? agregar(`Agregar el de ${p.nombre}`) : null)));
   }
 
   /** «Ya ensayé»: queda en mi turno, y quien arma el culto ve quién llega preparado. */

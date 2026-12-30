@@ -1,4 +1,5 @@
 // Bienvenida, crear la cuenta paso a paso, entrar y editar el perfil propio.
+import { casillaPrivacidad } from './privacidad.js';
 import { h, icon, iconBtn, field, toggle, norm } from '../ui.js';
 import { enLista, parteDeRoles } from '../roles.js';
 import { telWhatsApp } from '../telefono.js';
@@ -114,6 +115,7 @@ export function crearView(app) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo.trim())) { app.toast('Revisa el correo'); return; }
     if (d.clave.length < 8) { app.toast('La contraseña necesita al menos 8 letras o números'); return; }
     if (!/^[0-9]{10,15}$/.test(n)) { app.toast(d.numero?.trim() ? 'Revisa el número: faltan o sobran dígitos' : 'Falta tu WhatsApp: es obligatorio'); return; }
+    if (!d.acepta) { app.toast('Marca que aceptas el aviso de privacidad'); return; }
     if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Creando tu cuenta…';
     try {
       const p = guardarPerfil();
@@ -145,7 +147,7 @@ export function crearView(app) {
         campo('clave', 'Contraseña', { type: ver ? 'text' : 'password', 'data-clave': '', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', autocomplete: 'new-password', maxlength: 72 }, 'Al menos 8. La app no puede mandarte otra por correo.'),
         toggle('Ver la contraseña', ver, (v) => { ver = v; page.querySelector('[data-clave]').type = v ? 'text' : 'password'; }),
         campo('numero', 'Tu WhatsApp', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '9 1234 5678' }, 'Obligatorio, para coordinar ensayos y cultos. Solo lo usan las cuentas aceptadas del equipo.'),
-        btn, h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); app.reemplazar('/ingresar'); } }, 'Ya tengo cuenta: entrar')));
+        casillaPrivacidad(app, d), btn, h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); app.reemplazar('/ingresar'); } }, 'Ya tengo cuenta: entrar')));
     }
   }
   pintar();
@@ -184,7 +186,7 @@ export function ingresarView(app) {
     h('form', { class: 'cn-stack', novalidate: true, onsubmit: (e) => { e.preventDefault(); entrar(); } },
       campo('correo', 'Correo', { type: 'email', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', maxlength: 200 }), clave,
       toggle('Ver la contraseña', ver, (v) => { ver = v; clave.querySelector('input').type = v ? 'text' : 'password'; }), btn,
-      h('p', { class: 'cn-muted cn-olvido' }, '¿Olvidaste la contraseña? Pídele al líder que borre tu cuenta y créala de nuevo.'))));
+      h('p', { class: 'cn-muted cn-olvido' }, '¿Olvidaste la contraseña? Pídele al administrador una provisoria y después cámbiala en «Yo».'))));
 }
 
 export function perfilView(app) {

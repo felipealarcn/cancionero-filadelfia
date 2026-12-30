@@ -726,3 +726,10 @@ Si la canción ya tiene letra, el PDF pone solo los acordes encima (`js/poner-ac
 
 ## 17.3 (30/12/2026)
 - En la ficha de cada persona, «Escribirle por WhatsApp» (`supabase/numero-ficha.sql`, aplicado): abre el chat sin mostrar el número; lo puede usar cualquier cuenta aceptada. Logo real de WhatsApp.
+
+## 17.4 (30/12/2026): lo importante que quedaba de las críticas
+- Aviso de privacidad en la app, con casilla al registrarse (`js/views/privacidad.js`).
+- Al eliminar la cuenta se puede borrar la ficha (`supabase/borrar-ficha.sql`, aplicado).
+- «Deshacer» en el editor: la canción vuelve a como estaba al abrirla.
+- Clave olvidada: el administrador saca una provisoria en «Cuentas del equipo» (función `clave-provisoria`, desplegada).
+- Avisar los cambios del culto, fecha en el archivo de FreeShow y aviso si quedó viejo, «Para ensayar» más limpio (se arregló «Ver la letra», que no se veía), «A quién no hemos visto» solo para quien lidera.

@@ -1,5 +1,6 @@
 // Punto de entrada. Uso: import { mountCancionero } from './js/index.js'; mountCancionero(elemento, opciones)
 // opciones: { storage, hashPrefix, onNavigate }
+import { privacidadView } from './views/privacidad.js';
 import { disponibilidadView } from './views/disponibilidad.js';
 import { Store, LocalStorageAdapter, decodeShare } from './store.js';
 import { Metronome, Pad, reanudarAudio } from './audio.js';
@@ -256,7 +257,7 @@ export function mountCancionero(container, opts = {}) {
     let view;
     // La primera vez, en un teléfono que no sabe de quién es, se saluda y se pregunta.
     const saludar = !seg.length && app.cuenta && !app.cuenta.sesion() && !store.settings().yo && !store.settings().bienvenida;
-    const cerrado = app.bloqueado() && !['crear', 'ingresar', 'yo', 'settings', 'perfil', 'admin', 'novedades'].includes(seg[0]);
+    const cerrado = app.bloqueado() && !['crear', 'ingresar', 'yo', 'settings', 'perfil', 'admin', 'novedades', 'privacidad'].includes(seg[0]);
     // Sin cuenta y sin acceso, se vuelve a la primera pantalla: ahí se puede cambiar de grupo.
     const portada = saludar || (cerrado && !!app.cuenta && !app.cuenta.sesion());
     if (portada) view = bienvenidaView(app);
@@ -280,6 +281,7 @@ export function mountCancionero(container, opts = {}) {
     else if (seg[0] === 'settings') view = settingsView(app);
     else if (seg[0] === 'admin') view = adminView(app);
     else if (seg[0] === 'novedades') view = novedadesView(app);
+    else if (seg[0] === 'privacidad') view = privacidadView(app);
     else if (seg[0] === 'bienvenida') view = bienvenidaView(app);
     else if (seg[0] === 'crear') view = crearView(app);
     else if (seg[0] === 'ingresar') view = ingresarView(app);

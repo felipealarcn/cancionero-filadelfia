@@ -15,6 +15,7 @@ export function settingsView(app) {
   return h('div', { class: 'cn-view' }, h('header', { class: 'cn-top' }, iconBtn('back', 'Volver', () => (app.anterior ? history.back() : app.nav('/yo'))), h('div', { class: 'cn-titlewrap' }, h('div', { class: 'cn-title' }, 'Ajustes'))),
     h('div', { class: 'cn-scroll' }, h('div', { class: 'cn-page' },
       h('button', { class: 'cn-btn cn-ayudabtn', onclick: () => ayudaSheet(app) }, '¿Cómo se usa la app?'),
+      h('button', { class: 'cn-btn cn-texto', onclick: () => app.nav('/privacidad') }, 'Aviso de privacidad'),
       sect('Cómo se ve', h('div', { class: 'cn-stack' },
         h('div', {}, h('b', {}, 'Leer los acordes en'), segmented([['abc', 'C D E'], ['latin', 'Do Re Mi']], s().notation, (v) => store.setSetting('notation', v))),
         h('div', {}, h('b', {}, 'Tema'), segmented([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], s().theme, (v) => { store.setSetting('theme', v); app.applyTheme(); }), h('p', { class: 'cn-muted', style: 'margin:2px 0 0;font-size:14px;flex-basis:100%' }, 'El oscuro cansa menos la vista en el escenario.')),

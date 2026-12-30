@@ -1036,3 +1036,9 @@ button.cn-novedad { cursor: pointer; }
 .cn-perdidos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .cn-perdidos[hidden] { display: none; }
 .cn-app a.cn-btn.primary .cn-wa { color: #25d366; }
+.cn-casilla { display: flex; gap: 10px; align-items: flex-start; line-height: 1.4; } .cn-casilla input { width: 22px; height: 22px; flex: none; accent-color: var(--ink, #191617); }
+.cn-acepto > .cn-btn { align-self: flex-start; }
+.cn-deshacer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); } .cn-deshacer[hidden] { display: none; }
+.cn-clave { font-size: 28px; font-weight: 600; letter-spacing: 2px; text-align: center; user-select: all; -webkit-user-select: all; }
+.cn-vid-mas > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; color: var(--muted); }
+.cn-app .cn-vid-botones .cn-btn.primary { background: none; color: inherit; font-weight: 600; } .cn-vid-mas .cn-vid-botones { flex-wrap: wrap; row-gap: 4px; }

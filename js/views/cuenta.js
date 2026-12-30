@@ -1,6 +1,6 @@
 // Crear la cuenta, entrar, el número propio y aceptar a los demás.
 import { desactivar } from '../avisos.js';
-import { h, icon, sheet, field, toggle } from '../ui.js';
+import { h, icon, sheet, field, toggle, compartir } from '../ui.js';
 import { telWhatsApp } from '../telefono.js';
 import { textoDeError, AREAS, cargoDe } from '../cuenta.js';
 import { CASA, nombreDe, lista as misEspacios } from '../espacio.js';
@@ -41,6 +41,36 @@ function numeroSheet(app, m, alGuardar) {
   } }, field('Número', input, 'Solo lo usan las cuentas aceptadas, desde un servicio en que te toca.'), btn) });
 }
 
+/** Eliminar la cuenta y, si se pide, también la ficha. */
+function eliminarSheet(app, admin, listo) {
+  let ficha = false;
+  const { cuenta, store } = app;
+  const btn = h('button', { class: 'cn-btn danger', onclick: () => esperar(app, btn, 'Eliminando…', async () => {
+    const p = store.yo();
+    if (ficha && p) {
+      const hoy = new Date().toLocaleDateString('en-CA');
+      store.setlists().filter((l) => l.date >= hoy && store.turno(l, p.id)).forEach((l) => store.quitarTurno(l, p.id));
+      await app.sync?.now();
+      await cuenta.borrarFicha();
+    }
+    await cuenta.borrar();
+    if (ficha) store.setSetting('yo', '');
+    s.close(); app.toast('Cuenta eliminada'); listo();
+  }) }, 'Eliminar');
+  const s = sheet(app.root, { title: 'Eliminar mi cuenta', content: h('div', { class: 'cn-stack' },
+    h('p', {}, `Se borran tu correo, tu contraseña y tu número.${admin ? ' Eres el administrador: el equipo quedará sin nadie que acepte cuentas.' : ''}`),
+    toggle('Borrar también mi ficha', false, (v) => { ficha = v; }),
+    h('p', { class: 'cn-muted' }, 'La ficha es tu nombre, foto y domingos. En los cultos pasados quedarás como «Antiguo integrante».'),
+    h('div', { class: 'cn-row cn-mitades cn-pie' }, h('button', { class: 'cn-btn', onclick: () => s.close() }, 'Cancelar'), btn)) });
+}
+
+function claveLista(app, nombre, clave) {
+  sheet(app.root, { title: `Contraseña de ${nombre}`, content: h('div', { class: 'cn-stack' },
+    h('p', { class: 'cn-clave' }, clave),
+    h('p', { class: 'cn-muted' }, 'Se muestra una sola vez. Que entre con ella y la cambie en «Yo», «Cambiar contraseña».'),
+    h('button', { class: 'cn-btn primary', onclick: () => compartir(app, { text: `Tu contraseña provisoria de la app de alabanza: ${clave}\nEntra con ella y cámbiala en «Yo».` }, 'Mensaje copiado') }, icon('share', 18), 'Enviársela')) });
+}
+
 /** Las cuentas del equipo. En Filadelfia solo el administrador acepta y borra; el líder del ministerio además nombra líderes. */
 function equipoSheet(app, principal) {
   let jefe = false; // el administrador puede además nombrar líder de todo el espacio
@@ -63,7 +93,10 @@ function equipoSheet(app, principal) {
           (principal && !x.lider) || (jefe && x.persona !== yo) ? h('div', { class: 'cn-row' }, casa || jefe ? nombrar(x) : null, casa && !jefe ? null : h('button', { class: 'cn-btn sm danger', onclick: async (e) => {
             if (!(await app.confirm({ title: `Borrar la cuenta de ${x.nombre}`, text: 'Se borran su correo, su contraseña y su número. Su ficha y sus turnos siguen. Puede crear la cuenta otra vez.', ok: 'Borrar', danger: true }))) return;
             esperar(app, e.target, '…', async () => { app.toast(await app.cuenta.quitar(x.cuenta) ? 'Cuenta borrada' : 'No se pudo borrar'); traer(); });
-          } }, 'Borrar')) : null))].filter(Boolean));
+          } }, 'Borrar'), jefe && x.persona !== yo ? h('button', { class: 'cn-btn sm', onclick: async (e) => {
+            if (!(await app.confirm({ title: `Contraseña para ${x.nombre}`, text: 'La anterior deja de servir. Pásale la nueva solo a esa persona.', ok: 'Crear' }))) return;
+            esperar(app, e.target, '…', async () => claveLista(app, x.nombre, await app.cuenta.claveProvisoria(x.cuenta)));
+          } }, 'Clave') : null) : null))].filter(Boolean));
     } catch (e) { lista.replaceChildren(h('p', { class: 'cn-muted' }, textoDeError(e)), h('button', { class: 'cn-btn', onclick: traer }, 'Reintentar')); }
   }
   sheet(app.root, { title: 'Cuentas del equipo', content: lista });
@@ -93,10 +126,7 @@ export function cuentaBox(app, alSaber = () => {}) {
         fila('gear', 'Cambiar contraseña', '', () => claveSheet(app))),
       h('div', { class: 'cn-grupo' },
         fila('back', 'Cerrar sesión', '', () => { desactivar().catch(() => {}); cuenta.salir(); app.alSalir?.(); sin(); }),
-        fila('trash', 'Eliminar mi cuenta', admin ? 'Eres el administrador: nadie más podría aceptar cuentas' : '', async () => {
-          if (!(await app.confirm({ title: 'Eliminar mi cuenta', text: `Se borran tu correo, tu contraseña y tu número. Tu ficha y tus turnos siguen en el equipo.${admin ? ' Eres el administrador: el equipo quedará sin nadie que acepte cuentas.' : ''}`, ok: 'Eliminar', danger: true }))) return;
-          try { await cuenta.borrar(); app.toast('Cuenta eliminada'); sin(); } catch (e) { app.toast(textoDeError(e)); }
-        }, 'danger'))].filter(Boolean));
+        fila('trash', 'Eliminar mi cuenta', admin ? 'Eres el administrador: nadie más podría aceptar cuentas' : '', () => eliminarSheet(app, admin, sin), 'danger'))].filter(Boolean));
   }
   /** Desde «Javier pide entrar» se llega a la solicitud, no a la mitad de la pantalla. */
   function mostrarPiden() {

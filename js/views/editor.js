@@ -34,9 +34,32 @@ export function editorView(app, id, startTab) {
   const alAbrir = JSON.parse(JSON.stringify(song)); // y para poder volver a como estaba
   const guardar = () => { if (!sucio) return; sucio = false; if (!store.song(song.id)) return; if (song.title.trim()) for (const [k, q] of cambios(foto, song)) store.anotar(song, k, q); if (letraDe(alAbrir) !== letraDe(song)) store.guardarAntes(song, alAbrir); store.saveSong(song); };
   const luego = debounce(guardar, 350);
-  const save = () => { sucio = true; store.tocar(song); luego(); };
+  const save = () => { deshacerBarra.hidden = false; sucio = true; store.tocar(song); luego(); };
   const dato = (campo) => { marcarDato(song, campo); save(); };
   app.editando = () => sucio;
+  // Todo se guarda solo, así que tiene que haber cómo volver: a como estaba al abrir.
+  const deshacerBarra = h('div', { class: 'cn-deshacer', hidden: true }, h('span', {}, 'Cambiaste esta canción'), h('button', { class: 'cn-btn sm', type: 'button', onclick: async () => {
+    if (!(await app.confirm({ title: 'Deshacer mis cambios', text: 'La canción vuelve a como estaba cuando la abriste.', ok: 'Deshacer' }))) return;
+    volverAlAbrir();
+  } }, 'Deshacer'));
+  function volverAlAbrir() {
+    const antes = JSON.parse(JSON.stringify(alAbrir)), ahora = new Map(song.sections.map((x) => [x.id, x]));
+    const habia = new Set(antes.sections.map((x) => x.id)), quitadas = (song.partesQuitadas ||= {}), nuevas = new Map();
+    for (const id of ahora.keys()) if (!habia.has(id)) quitadas[id] = Date.now();
+    antes.sections.forEach((x) => {
+      // Una parte que se quitó vuelve con otro nombre interno: el anterior ya está anotado como quitado.
+      if (quitadas[x.id]) { const nuevo = uid(); nuevas.set(x.id, nuevo); x.id = nuevo; } else x.at = Math.max(x.at || 0, ahora.get(x.id)?.at || 0);
+      marcarParte(x);
+    });
+    antes.arrangements.forEach((a) => a.order.forEach((o) => { if (nuevas.has(o.s)) o.s = nuevas.get(o.s); }));
+    song.sections = antes.sections; song.arrangements = antes.arrangements;
+    for (const k of ['title', 'artist', 'key', 'keyOk', 'bpm', 'time', 'tags', 'notes']) {
+      if (JSON.stringify(song[k]) === JSON.stringify(antes[k])) continue;
+      song[k] = antes[k]; marcarDato(song, k);
+    }
+    curArr = song.arrangements.find((a) => a.id === curArr?.id) || song.arrangements[0];
+    save(); guardar(); deshacerBarra.hidden = true; render(); app.toast('Quedó como estaba');
+  }
   // Las partes repetidas quedan con sus acordes escritos: así corregir la letra de una no se los quita.
   rellenar(song).forEach(marcarParte);
   const nueva = !song.title.trim() && !song.sections.some((s) => s.text.trim());
@@ -335,7 +358,7 @@ export function editorView(app, id, startTab) {
   function mv(i, d) { const j = i + d, o = curArr.order; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; save(); render(); }
 
   function render() {  editores = []; muelle.classList.remove('fuera'); drawTabs(); body.innerHTML = ''; ({ datos: renderDatos, letra: renderLetra, acordes: renderAcordes, orden: renderOrden })[tab](); dibujarMuelle(); }
-  const view = h('div', { class: 'cn-view cn-editor' }, top, tabs, body, muelle);
+  const view = h('div', { class: 'cn-view cn-editor' }, top, tabs, deshacerBarra, body, muelle);
   render();
   const alGirar = () => crecer();
   window.addEventListener('resize', alGirar); app.onCleanup(() => window.removeEventListener('resize', alGirar));
