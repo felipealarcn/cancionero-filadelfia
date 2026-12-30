@@ -76,8 +76,8 @@ export function mountCancionero(container, opts = {}) {
   const enlaces = TABS.map(([p]) => h('a', { href: prefix + p }));
   tabs.append(ovalo, ...enlaces);
   let actual = -1;
-  // En pantallas anchas la barra va al costado: abajo tapaba la lista.
-  const lado = matchMedia('(min-width: 1000px) and (min-height: 501px)'), alGirar = () => { actual = -1; mover(TABS.findIndex((_, i) => enlaces[i].className === 'on')); };
+  // Acostado o en pantallas anchas la barra va al costado: abajo tapaba la lista (mismo corte que en app.css).
+  const lado = matchMedia('(orientation: landscape) and (min-width: 560px), (min-width: 700px)'), alGirar = () => { actual = -1; mover(TABS.findIndex((_, i) => enlaces[i].className === 'on')); };
   lado.addEventListener?.('change', alGirar);
   function mover(i) {
     ovalo.hidden = i < 0;

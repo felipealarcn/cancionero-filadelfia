@@ -733,3 +733,6 @@ Si la canción ya tiene letra, el PDF pone solo los acordes encima (`js/poner-ac
 - «Deshacer» en el editor: la canción vuelve a como estaba al abrirla.
 - Clave olvidada: el administrador saca una provisoria en «Cuentas del equipo» (función `clave-provisoria`, desplegada).
 - Avisar los cambios del culto, fecha en el archivo de FreeShow y aviso si quedó viejo, «Para ensayar» más limpio (se arregló «Ver la letra», que no se veía), «A quién no hemos visto» solo para quien lidera.
+
+## 17.5 (30/12/2026)
+- Con el teléfono acostado, en tablet y en computador, la barra de secciones va al costado, parada y más chica.

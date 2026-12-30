@@ -1025,12 +1025,16 @@ button.cn-novedad { cursor: pointer; }
 .cn-info button.cn-pulso.grande { font-size: 24px; font-weight: 700; color: var(--text); } .cn-pulso.grande small { font-size: 18px; font-weight: 500; }
 /* «Canciones» y los domingos, en la misma columna que lo demás. */
 .cn-titcanciones, .cn-domingos-host { max-width: 760px; padding-left: 20px; padding-right: 20px; }
-/* Tablet acostada y computador: las secciones al costado, sin tapar la lista. */
-@media (min-width: 1000px) and (min-height: 501px) {
+/* Acostado, tablet y computador: la barra va al costado, angosta y parada, sin tapar la lista.
+   La misma condición está en js/index.js, para que el óvalo se deslice hacia abajo. */
+@media (orientation: landscape) and (min-width: 560px), (min-width: 700px) {
   .cn-app { --barra: 0px; }
-  .cn-app .cn-tabbar { left: 16px; right: auto; top: 50%; bottom: auto; transform: translateY(-50%); width: 88px; flex-direction: column; padding: 4px; border-radius: 26px; }
-  .cn-app .cn-tabbar a { flex: none; width: 100%; height: 64px; font-size: 12px; }
-  .cn-app .cn-ovalo { top: 4px; left: 4px; right: 4px; bottom: auto; width: auto; height: 64px; } .cn-app .cn-ovalo i { border-radius: 22px; }
+  .cn-app:not(.immersive) .cn-main { padding-left: calc(env(safe-area-inset-left) + 74px); }
+  .cn-app .cn-tabbar { left: calc(env(safe-area-inset-left) + 8px); right: auto; top: 50%; bottom: auto; transform: translateY(-50%); width: 60px; margin: 0; flex-direction: column; padding: 4px; border-radius: 22px; }
+  .cn-app .cn-tabbar a { flex: none; width: 100%; height: 52px; min-height: 0; flex-direction: column; gap: 2px; padding: 0; font-size: 9.5px; }
+  .cn-app .cn-tabbar a svg { width: 21px; height: 21px; }
+  .cn-app .cn-tabbar .cn-avatar.mini { width: 21px; height: 21px; }
+  .cn-app .cn-ovalo { top: 4px; left: 4px; right: 4px; bottom: auto; width: auto; height: 52px; } .cn-app .cn-ovalo i { border-radius: 18px; }
 }
 
 .cn-perdidos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
