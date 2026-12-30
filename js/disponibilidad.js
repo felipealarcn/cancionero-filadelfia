@@ -1,3 +1,4 @@
+import { puestos } from './roles.js';
 // Qué domingos puede cada uno. Se guarda en la ficha, solo «sí» o «no»: nunca motivos.
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dia = (s) => new Date(s + 'T12:00:00');
@@ -62,7 +63,7 @@ export function sinCubrir(servicios, pueden, fecha) {
   const antes = servicios.filter((l) => l.date && l.date < fecha && l.team?.some((t) => t.role)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   if (antes.length < 2 || !pueden.length) return [];
   const n = new Map();
-  for (const l of antes) for (const r of new Set(l.team.filter((t) => t.status !== 'no').map((t) => t.role).filter(Boolean))) n.set(r, (n.get(r) || 0) + 1);
+  for (const l of antes) for (const r of new Set(l.team.filter((t) => t.status !== 'no').flatMap((t) => puestos(t.role)))) n.set(r, (n.get(r) || 0) + 1);
   const hay = new Set(pueden.flatMap((p) => p.roles || []));
   return [...n].filter(([r, c]) => c * 2 >= antes.length && !hay.has(r)).sort((a, b) => b[1] - a[1]).map(([r]) => r);
 }

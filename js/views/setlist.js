@@ -14,7 +14,7 @@ import { nombreCargo } from '../cuenta.js';
 import { CASA, ancla, nombreDe as nombreEspacio } from '../espacio.js';
 import { personSheet, miTurno, textoLibre, reemplazoSheet, avatar, ESTADO, alCalendario } from './persona.js';
 import { ensayo } from '../calendario.js';
-import { enLista, corto } from '../roles.js';
+import { enLista, corto, puestos, unirPuestos } from '../roles.js';
 import { liveSheet, liveLabel } from './envivo.js';
 import { usoDeCanciones, haceCuanto, proximoDe, equipoAnterior, tonosPorVoz, puestosLibres, tieneAcordes, turnosDe, buscarEnLetra, convocado } from '../historial.js';
 import { uid } from '../chordpro.js';
@@ -349,10 +349,14 @@ export function setlistView(app, id) {
     traerNumeros();
     const t = () => store.turno(l, p.id); if (!t()) return;
     const poner = (c) => { store.ponerTurno(l, p.id, c); draw(); };
-    const roles = [...new Set([t().role, ...(p.roles || [])].filter(Boolean))];
+    const roles = [...new Set([...puestos(t().role), ...(p.roles || []), 'Dirección'])];
     const s = sheet(app.root, { title: p.name, content: h('div', { class: 'cn-stack' },
       app.espacio === CASA ? segmented(Object.entries(ESTADO), t().status || 'pending', (v) => poner({ status: v })) : null,
-      roles.length > 1 ? field('En este servicio', h('select', { onchange: (e) => poner({ role: e.target.value }) }, roles.map((r) => h('option', { value: r, selected: r === t().role }, r)))) : null,
+      h('div', {}, h('b', {}, 'En este servicio'), h('div', { class: 'cn-chips wrap' }, roles.map((r) => h('button', { type: 'button', class: 'cn-pill' + (puestos(t().role).includes(r) ? ' on' : ''), 'aria-pressed': String(puestos(t().role).includes(r)), onclick: (e) => {
+        const antes = puestos(t().role), va = !antes.includes(r);
+        poner({ role: unirPuestos(va ? [...antes, r] : antes.filter((x) => x !== r)) });
+        e.currentTarget.classList.toggle('on', va); e.currentTarget.setAttribute('aria-pressed', String(va));
+      } }, r)))),
       h('div', { class: 'cn-list' },
         h('button', { class: 'cn-rowbtn', onclick: () => wa(p, t()) }, icon('wa'), h('span', {}, 'Convocar por WhatsApp')),
         app.cuenta && !app.cuenta.sesion() ? h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); app.nav('/ingresar'); } }, icon('user'), h('div', {}, h('b', {}, 'Entrar a mi cuenta'), h('small', { class: 'cn-wraptext' }, 'Así se abre directo su chat'))) : null,

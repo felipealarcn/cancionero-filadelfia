@@ -1,3 +1,4 @@
+import { puestos } from './roles.js';
 // Archivos de las partituras: se guardan en el teléfono (Cache API) para verlas sin internet.
 export const CACHE_PARTITURAS = 'cancionero-partituras';
 export const INSTRUMENTOS = ['Violín', 'Piano', 'Guitarra', 'Bajo', 'Flauta', 'Voz', 'Otro'];
@@ -17,7 +18,7 @@ export function delCulto(servicio, partituras, roles = []) {
 /** Quienes leen partitura y van a este culto, con las canciones que todavía no tienen la suya. */
 const LEEN = ['Violín', 'Flauta'];
 export function sinPartitura(servicio, partituras, personas = []) {
-  const van = (servicio?.team || []).filter((t) => t.status !== 'no').map((t) => (t.role ? [t.role] : personas.find((p) => p.id === t.pid)?.roles || [])).flat();
+  const van = (servicio?.team || []).filter((t) => t.status !== 'no').map((t) => (t.role ? puestos(t.role) : personas.find((p) => p.id === t.pid)?.roles || [])).flat();
   const canciones = [...new Set((servicio?.items || []).map((i) => i.songId))];
   return LEEN.filter((i) => van.includes(i)).map((instrumento) => ({ instrumento, faltan: canciones.filter((id) => !partituras.some((p) => p.songId === id && p.instrument === instrumento)) })).filter((x) => x.faltan.length);
 }

@@ -1,5 +1,6 @@
 // Púlpito y mesa de sonido de un servicio: dónde va cada uno y en qué canal se conecta. Funciones puras.
 import { uid } from './chordpro.js';
+import { puestos, unirPuestos } from './roles.js';
 
 // Como se ve desde las bancas.
 export const LUGARES = [['ai', 'Atrás izquierda'], ['ac', 'Atrás al centro'], ['ad', 'Atrás derecha'], ['di', 'Adelante izquierda'], ['dc', 'Adelante al centro'], ['dd', 'Adelante derecha']];
@@ -11,7 +12,13 @@ const sinCanal = (r) => /proyecci|sonido|transmisi|c[aá]mara/i.test(r || '');
 
 /** Una primera propuesta a partir del equipo convocado: las voces adelante, los instrumentos atrás. */
 export function desdeEquipo(l, persona, convocado = () => true) {
-  const van = (l.team || []).filter(convocado).filter((t) => t.status !== 'no' && persona(t.pid) && !sinCanal(t.role));
+  // Quien canta y además toca ocupa dos canales: uno para su voz y otro para cada instrumento.
+  const van = (l.team || []).filter(convocado).filter((t) => t.status !== 'no' && persona(t.pid)).flatMap((t) => {
+    const todo = puestos(t.role), con = todo.filter((r) => !sinCanal(r));
+    if (!con.length) return todo.length ? [] : [{ pid: t.pid, role: '' }];
+    const voces = con.filter(esVoz);
+    return [...(voces.length ? [{ pid: t.pid, role: unirPuestos(voces) }] : []), ...con.filter((r) => !esVoz(r)).map((role) => ({ pid: t.pid, role }))];
+  });
   van.sort((a, b) => esVoz(b.role) - esVoz(a.role));
   const usados = { v: 0, i: 0 }, delante = ['dc', 'di', 'dd'], atras = ['ac', 'ai', 'ad'];
   return van.map((t, i) => {

@@ -10,7 +10,7 @@ import { ancla } from '../espacio.js';
 import { sugerencias } from '../tildes.js';
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
 import { puede, porDisponibilidad } from '../disponibilidad.js';
-import { GRUPOS, ROLES, AL_ELEGIR, enLista, corto, iniciales, parteDeRoles } from '../roles.js';
+import { GRUPOS, ROLES, AL_ELEGIR, enLista, corto, iniciales, parteDeRoles, puestos, unirPuestos } from '../roles.js';
 import { turnosDe, porRol, loQueCanta, tieneAcordes, convocado } from '../historial.js';
 import { formatKey } from '../chords.js';
 import { cuentaBox } from './cuenta.js';
@@ -159,6 +159,15 @@ export function miTurno(app, l, { alCambiar } = {}) {
     if (msg) app.toast(msg, { texto: 'Deshacer', fn: () => { const v = store.setlist(l.id); if (!v) return; if (antes) store.ponerTurno(v, yo.id, antes); else store.quitarTurno(v, yo.id); app.sync?.schedule(300); alCambiar?.(); } });
   };
   const anotar = (role) => poner({ role, status: 'yes' }, `Quedaste en ${role || 'el equipo'}`);
+  // Se puede servir en varias cosas el mismo día: se marcan todas y se guarda una vez.
+  const elegir = () => {
+    const propios = yo.roles || [];
+    let van = t?.role ? puestos(t.role) : propios.length === 1 ? [...propios] : [];
+    const s = sheet(app.root, { title: '¿En qué vas a servir?', content: h('div', { class: 'cn-stack' },
+      h('p', { class: 'cn-muted' }, 'Marca todo lo que harás ese día.'),
+      elegirRoles(van, (r) => { van = r; }),
+      h('button', { class: 'cn-btn primary', onclick: () => { if (!van.length) { app.toast('Marca al menos uno'); return; } s.close(); anotar(unirPuestos(van)); } }, 'Guardar')) });
+  };
   // Un culto que ya pasó no se confirma: solo se cuenta lo que fue (se corrige en el equipo del servicio).
   if (l.date && l.date < localISO()) {
     caja.append(h('span', {}, !t ? 'Ese culto ya pasó' : t.status === 'no' ? 'Avisaste que no podías' : t.role ? `Te tocó ${t.role}` : 'Estabas en el equipo'));
@@ -172,14 +181,12 @@ export function miTurno(app, l, { alCambiar } = {}) {
   else if (!t) caja.append(h('span', {}, 'No estás en este servicio'), h('div', { class: 'cn-row' },
     // Avisar antes de que lo convoquen: así quien arma el equipo ya lo sabe.
     h('button', { class: 'cn-btn sm', onclick: () => poner({ role: '', status: 'no' }, 'Avisado: ese día no puedes') }, 'No puedo'),
-    h('button', { class: 'cn-btn sm', onclick: () => {
-      if ((yo.roles || []).length < 2) { anotar(yo.roles?.[0] || ''); return; }
-      const s = sheet(app.root, { title: '¿En qué vas a servir?', content: h('div', { class: 'cn-list' }, yo.roles.map((r) => h('button', { class: 'cn-rowbtn', onclick: () => { s.close(); anotar(r); } }, h('b', {}, r)))) });
-    } }, 'Anotarme')));
+    h('button', { class: 'cn-btn sm', onclick: elegir }, 'Anotarme')));
   else if (t.status === 'pending') caja.append(h('span', {}, t.role ? `Te toca ${t.role}. ¿Puedes?` : 'Estás en el equipo. ¿Puedes?'), h('div', { class: 'cn-row' },
     h('button', { class: 'cn-btn sm', onclick: () => poner({ status: 'no' }, 'Avisado: no puedes') }, 'No puedo'), h('button', { class: 'cn-btn sm primary', onclick: () => poner({ status: 'yes' }, 'Confirmado') }, 'Sí, voy')));
-  else caja.append(h('span', {}, t.status === 'yes' ? `Vas${t.role ? ` en ${t.role}` : ''}` : 'Avisaste que no puedes'), h('div', { class: 'cn-row' },
+  else caja.append(h('span', {}, t.status === 'yes' ? `Vas${t.role ? ` en ${t.role}` : ''}` : 'Avisaste que no puedes'), h('div', { class: 'cn-row wrap' },
     t.status === 'yes' && l.date >= localISO() ? h('button', { class: 'cn-btn sm', 'aria-label': 'Agregar a mi calendario', onclick: () => alCalendario(app, l) }, icon('cal', 16), 'Calendario') : null,
+    t.status === 'yes' ? h('button', { class: 'cn-btn sm', onclick: elegir }, 'Cambiar puesto') : null,
     h('button', { class: 'cn-btn sm', onclick: () => poner(t.status === 'yes' ? { status: 'no' } : { status: 'yes', role: t.role || yo.roles?.[0] || '' }, t.status === 'yes' ? 'Avisado: no puedes' : 'Confirmado') }, t.status === 'yes' ? 'Ya no puedo' : 'Sí puedo')));
   // Si me toca cantar, que lo sepa sin abrir canción por canción.
   const mias = yo && t?.status !== 'no' && l.date >= localISO() ? l.items.filter((it) => it.lead === yo.id && store.song(it.songId)) : [];

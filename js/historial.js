@@ -1,3 +1,4 @@
+import { puestos } from './roles.js';
 // Historial de uso de canciones y búsqueda dentro de la letra. Funciones puras: no tocan el DOM ni el almacenamiento.
 import { parseChord } from './chords.js';
 import { lyricsOnly } from './chordpro.js';
@@ -101,7 +102,7 @@ export function turnosDe(servicios, pid, hoy = localISO()) {
 }
 /** [['Guitarra', 5], ['Coros', 2]]: en qué ha servido, de lo más a lo menos. */
 export function porRol(hechos) {
-  const n = new Map(); hechos.forEach(({ t }) => t.role && n.set(t.role, (n.get(t.role) || 0) + 1));
+  const n = new Map(); hechos.forEach(({ t }) => puestos(t.role).forEach((r) => n.set(r, (n.get(r) || 0) + 1)));
   return [...n].sort((a, b) => b[1] - a[1]);
 }
 
@@ -121,14 +122,14 @@ export function rolesQueFaltan(servicios, l, cuantosMirar = 6) {
   const antes = servicios.filter((x) => x.id !== l.id && x.team?.some((t) => t.role) && x.date && x.date <= (l.date || '9999')).sort((a, b) => b.date.localeCompare(a.date)).slice(0, cuantosMirar);
   if (antes.length < 2) return [];
   const n = new Map();
-  for (const x of antes) for (const r of new Set(x.team.filter((t) => t.status !== 'no').map((t) => t.role).filter(Boolean))) n.set(r, (n.get(r) || 0) + 1);
-  const hay = new Set((l.team || []).filter((t) => t.status !== 'no').map((t) => t.role));
+  for (const x of antes) for (const r of new Set(x.team.filter((t) => t.status !== 'no').flatMap((t) => puestos(t.role)))) n.set(r, (n.get(r) || 0) + 1);
+  const hay = new Set((l.team || []).filter((t) => t.status !== 'no').flatMap((t) => puestos(t.role)));
   return [...n].filter(([r, c]) => c * 2 >= antes.length && !hay.has(r)).sort((a, b) => b[1] - a[1]).map(([r]) => r);
 }
 /** Los puestos sin cubrir de un culto: [{ rol, no: [pid] }]. Primero los de quienes avisaron que no pueden; después, los que suele haber. */
 export function puestosLibres(servicios, l) {
-  const van = new Set((l.team || []).filter((t) => t.status !== 'no').map((t) => t.role)), r = new Map();
-  for (const t of l.team || []) if (t.status === 'no' && t.role && !van.has(t.role)) r.set(t.role, [...(r.get(t.role) || []), t.pid]);
+  const van = new Set((l.team || []).filter((t) => t.status !== 'no').flatMap((t) => puestos(t.role))), r = new Map();
+  for (const t of l.team || []) if (t.status === 'no') for (const x of puestos(t.role)) if (!van.has(x)) r.set(x, [...(r.get(x) || []), t.pid]);
   for (const rol of (l.team || []).some(convocado) ? rolesQueFaltan(servicios, l) : []) if (!r.has(rol)) r.set(rol, []);
   return [...r].map(([rol, no]) => ({ rol, no }));
 }

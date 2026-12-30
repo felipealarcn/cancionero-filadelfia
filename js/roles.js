@@ -17,5 +17,9 @@ export function corto(p, todos = []) {
   const [pila = '', ap = ''] = (p?.name || '').trim().split(/\s+/), llave = (s) => s.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return ap && todos.some((x) => x.id !== p.id && llave((x.name || '').trim().split(/\s+/)[0]) === llave(pila)) ? `${pila} ${[...ap][0].toLocaleUpperCase('es')}.` : pila;
 }
+// En un culto se puede servir en varias cosas a la vez. Van juntas en un solo texto («Guitarra + Dirección»)
+// para que los teléfonos que aún no se actualizan lo sigan leyendo bien.
+export const puestos = (role) => (role ? role.split(' + ') : []);
+export const unirPuestos = (l = []) => l.join(' + ');
 /** Iniciales para el círculo de cada persona. */
 export const iniciales = (nombre = '') => nombre.trim().split(/\s+/).slice(0, 2).map((x) => [...x][0] || '').join('').toLocaleUpperCase('es');
