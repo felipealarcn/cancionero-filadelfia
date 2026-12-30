@@ -113,10 +113,18 @@ export function editorView(app, id, startTab) {
     // La indicación se escribe en «Acordes»: aquí va solo la letra.
     const { indicacion, resto } = sinIndicacion(sec.text);
     let m = separar(resto);
+    const alAbrir = m; // los acordes que había, por si la letra se borra para escribirla de nuevo
+    const aviso = h('div', { class: 'cn-perdidos', role: 'status', hidden: true });
+    const avisar = () => {
+      const n = alAbrir.acordes.length - m.acordes.length;
+      aviso.hidden = n < 1 || (n < 2 && m.acordes.length > 0);
+      if (!aviso.hidden) aviso.replaceChildren(h('span', {}, n === 1 ? 'Se quitó 1 acorde' : `Se quitaron ${n} acordes`),
+        h('button', { class: 'cn-btn sm', type: 'button', onclick: () => { m = alAbrir; ta.value = m.letra; guardarParte(); avisar(); } }, 'Recuperar la letra con acordes'));
+    };
     const guardarParte = () => { sec.text = conIndicacion(indicacion, unir(m)); marcarParte(sec); crecer([ta]); save(); };
     const unir = ({ letra, acordes }) => [...acordes].reverse().reduce((t, a) => `${t.slice(0, a.pos)}[${a.chord}]${t.slice(a.pos)}`, letra);
     const ta = h('textarea', { spellcheck: 'false', value: m.letra, placeholder: SIN_LETRA.includes(sectionKind(sec.name)) ? 'Si no lleva letra, déjalo así: sus acordes van en «Acordes»' : 'Escribe o pega la letra de esta parte', 'aria-label': `Letra de ${sec.name}`,
-      oninput: () => { m = corregirLetra(m, ta.value); guardarParte(); },
+      oninput: () => { m = corregirLetra(m, ta.value); guardarParte(); avisar(); },
       onpaste: (e) => {
         // Pegaron un cifrado: los acordes de encima quedan en su sílaba en vez de volverse letra.
         const t = e.clipboardData?.getData('text') || '', r = importPlainText(t).sections.map((x) => x.text).join('\n');
@@ -126,7 +134,7 @@ export function editorView(app, id, startTab) {
         m = { letra: antes.letra.slice(0, i) + p.letra + antes.letra.slice(i), acordes: [...antes.acordes.filter((a) => a.pos < i), ...p.acordes.map((a) => ({ ...a, pos: a.pos + i })), ...antes.acordes.filter((a) => a.pos >= i).map((a) => ({ ...a, pos: a.pos + p.letra.length }))] };
         ta.value = m.letra; guardarParte(); app.toast('Los acordes quedaron en su lugar');
       } });
-    return ta;
+    return h('div', { class: 'cn-stack' }, ta, aviso);
   }
   function nombreParte(sec) {
     const sel = h('select', { class: 'cn-secname', 'aria-label': 'Qué parte es', onchange: () => {

@@ -113,7 +113,7 @@ export function crearView(app) {
     const n = telWhatsApp(d.numero);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo.trim())) { app.toast('Revisa el correo'); return; }
     if (d.clave.length < 8) { app.toast('La contraseña necesita al menos 8 letras o números'); return; }
-    if (!/^[0-9]{10,15}$/.test(n)) { app.toast('Revisa el número: faltan o sobran dígitos'); return; }
+    if (!/^[0-9]{10,15}$/.test(n)) { app.toast(d.numero?.trim() ? 'Revisa el número: faltan o sobran dígitos' : 'Falta tu WhatsApp: es obligatorio'); return; }
     if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Creando tu cuenta…';
     try {
       const p = guardarPerfil();
@@ -144,7 +144,7 @@ export function crearView(app) {
         campo('correo', 'Correo', { type: 'email', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', maxlength: 200 }, 'Solo lo ves tú.'),
         campo('clave', 'Contraseña', { type: ver ? 'text' : 'password', 'data-clave': '', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', autocomplete: 'new-password', maxlength: 72 }, 'Al menos 8. La app no puede mandarte otra por correo.'),
         toggle('Ver la contraseña', ver, (v) => { ver = v; page.querySelector('[data-clave]').type = v ? 'text' : 'password'; }),
-        campo('numero', 'Tu WhatsApp', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '9 1234 5678' }, 'Solo lo usan las cuentas aceptadas del equipo.'),
+        campo('numero', 'Tu WhatsApp', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '9 1234 5678' }, 'Obligatorio, para coordinar ensayos y cultos. Solo lo usan las cuentas aceptadas del equipo.'),
         btn, h('button', { type: 'button', class: 'cn-btn cn-texto', onclick: () => { guardarPerfil(); app.reemplazar('/ingresar'); } }, 'Ya tengo cuenta: entrar')));
     }
   }

@@ -716,3 +716,10 @@ Si la canción ya tiene letra, el PDF pone solo los acordes encima (`js/poner-ac
 - **Otras:** la foto queda al elegirla; «Deshacer» al avisar que no puedo; aviso sin señal en todas las pantallas; «Todavía sin acordes» en el servicio; velocidad y compás grandes para batería; «Atrás» vuelve al servicio; Fa♯ con Mi♯.
 - **Desde 1000 px de ancho:** la barra va al costado.
 - **Pendiente:** letra que siga el tamaño del sistema. Dos columnas automáticas quedan como estaban, por decisión anterior.
+
+## Arreglos de las 40 críticas (30/12/2026, 17.2)
+- **Permisos:** la lista y los tonos de un culto los cambia quien tiene «Dirección» en él, o un líder; «Va / No puedo» solo la persona o un líder; solo un líder pone «Dirección» y crea servicios (`supabase/permisos-culto.sql`, aplicado).
+- **WhatsApp:** el que anota un líder queda para el equipo (`supabase/numeros-equipo.sql`, aplicado).
+- **Voces:** quien solo canta ve la letra sin acordes; «Ver la letra» en «Para ensayar»; partes de violín, flauta y percusión.
+- **Otros:** recuperar acordes borrados, confirmar el cambio de tono, «Sí, voy» marca el domingo, aviso de canciones sin acordes, «Elegir a otra persona».
+- **Pendiente:** aviso de privacidad en la app (hay borrador), borrar la ficha, deshacer en el editor, primer día, clave olvidada.

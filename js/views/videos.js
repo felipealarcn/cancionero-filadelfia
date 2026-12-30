@@ -2,7 +2,7 @@
 import { h, icon, iconBtn, sheet, field, fmtDate, compartir } from '../ui.js';
 import { resolveArr, knowsKey } from '../store.js';
 import { ensayo, firmaEnsayo } from '../calendario.js';
-import { corto } from '../roles.js';
+import { corto, parteDeRoles } from '../roles.js';
 import { KEYS_MAJOR, KEYS_MINOR, keyInfo, formatKey } from '../chords.js';
 import { PARTES, parte, idYouTube, videosDe, videoPara, agregarVideo, quitarVideo, urlLista, urlBuscar, tituloDe } from '../videos.js';
 import { audiosPara } from '../audios.js';
@@ -122,7 +122,7 @@ export function ensayarView(app, setlistId) {
   const { store } = app;
   if (!store.setlist(setlistId)) return vacio(app);
 
-  let parteId = parte(store.settings().miParte).id;
+  let parteId = parte(store.settings().miParte || parteDeRoles(store.yo()?.roles)).id;
   let filas = [], firmaPastillas = '', firmaLista = '', firmaEnsayado = '';
   const ensayado = h('div', { class: 'cn-stack' });
 
@@ -201,6 +201,7 @@ export function ensayarView(app, setlistId) {
       ...audiosPara(song, p.id).map((a) => reproductor(app, a)),
       v || audiosPara(song, p.id).length ? null : h('p', { class: 'cn-vid-falta' }, 'Falta video'),
       h('div', { class: 'cn-row wrap cn-vid-botones' },
+        h('button', { class: 'cn-btn sm primary', onclick: () => app.nav(`/set/${setlistId}/play/${store.setlist(setlistId)?.items.findIndex((x) => x.id === item.id) || 0}`) }, icon('texto', 16), 'Ver la letra'),
         v ? null : [buscar(song, p.id, 'Buscar en YouTube', 'cn-btn sm'), agregar('Pegar enlace')],
         h('button', { class: 'cn-btn sm', onclick: () => agregarAudioSheet(app, song, { parteId: p.id, alCambiar: draw }) }, icon('mic', 16), 'Grabar guía'),
         ajeno ? agregar(`Agregar el de ${p.nombre}`) : null,

@@ -58,6 +58,25 @@ export function calzarTurnos(store, pid, fecha, antes, ahora) {
   return { hechos, deshacer: () => hechos.forEach(({ l, role, status }) => { const s = store.setlist(l); if (s) store.ponerTurno(s, pid, { role, status }); }) };
 }
 
+/**
+ * Responder «Sí, voy» o «No puedo» deja dicho ese día en «¿Qué domingos puedes?». Con dos cultos el mismo día,
+ * un «No puedo» a uno no dice nada del otro. Devuelve cómo deshacerlo.
+ */
+export function marcarRespuesta(store, pid, l, status, hoy) {
+  const p = store.person(pid), valor = { yes: 'si', no: 'no' }[status];
+  const nada = () => {};
+  if (!p || !valor || !l.date || l.date < hoy) return nada;
+  if (valor === 'no' && store.setlists().some((x) => x.id !== l.id && x.date === l.date && store.turno(x, pid) && store.turno(x, pid).status !== 'no')) return nada;
+  const antes = puede(p, l.date);
+  if (antes === valor) return nada;
+  store.savePerson({ ...p, disp: marcar(p.disp, l.date, valor, hoy) });
+  return () => {
+    const q = store.person(pid); if (!q) return;
+    const d = { ...q.disp }; if (antes) d[l.date] = antes; else delete d[l.date];
+    store.savePerson({ ...q, disp: d });
+  };
+}
+
 /** Los puestos que casi siempre van (en la mitad o más de los últimos 6 cultos) y que nadie de los que pueden cubre. */
 export function sinCubrir(servicios, pueden, fecha) {
   const antes = servicios.filter((l) => l.date && l.date < fecha && l.team?.some((t) => t.role)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);

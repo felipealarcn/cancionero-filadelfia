@@ -21,7 +21,8 @@ import { audiosDe } from '../audios.js';
 import { historiaSheet } from './historia.js';
 import { tildesSheet } from './tildes.js';
 import { sugerencias } from '../tildes.js';
-import { corto } from '../roles.js';
+import { corto, soloCanta } from '../roles.js';
+import { puedeArmar } from '../permisos.js';
 import { localISO } from '../dates.js';
 import { anotaciones, cuando } from '../memoria.js';
 import { nombreDe, frase } from './novedades.js';
@@ -41,6 +42,8 @@ export function songView(app, id, ctx = {}) {
   const S = store.settings();
   // Un solo tono para todos: el del servicio. Abierta desde la biblioteca, el del próximo culto en que va.
   const prox = () => (item ? null : tonoDelProximo(store.setlists(), song.id));
+  // El tono del equipo lo cambia quien dirige ese culto o un líder; sin culto, un líder. Los demás pueden probarlo.
+  const puedeTono = () => { const l = item ? ctx.setlist : prox()?.l; return l ? puedeArmar(app, l) : app.manda(); };
   const deTodos = () => item?.key || prox()?.item.key || arr.key || song.key;
   const mismo = (a, b) => keyInfo(a)?.semi === keyInfo(b)?.semi;
   let key = deTodos();
@@ -56,10 +59,14 @@ export function songView(app, id, ctx = {}) {
     if (mismo(k, key)) { key = k; draw(); return; }
     key = k;
     probando = !follows() && !pasado && !mismo(k, deTodos());
-    if (probando && inLive('dirige')) { guardarParaTodos(); return; }
+    if (probando && inLive('dirige') && puedeTono()) { guardarParaTodos(); return; }
     draw();
   };
   const volverAlTono = () => { probando = false; key = deTodos(); draw(); };
+  async function confirmarTono() {
+    const a = formatKey(deTodos(), notation()), b = formatKey(key, notation());
+    if (await app.confirm({ title: 'Cambiar el tono para todos', text: `El equipo pasa de ${a} a ${b}.`, ok: 'Cambiar' })) guardarParaTodos();
+  }
   function guardarParaTodos() {
     if (app.sync && !store.settings().yo) { app.toast('Antes dinos quién eres: así queda quién cambió el tono'); app.nav('/entrar'); return; }
     const k = key, desde = Date.now() < antesHasta ? antes : deTodos(), sabia = knowsKey(song);
@@ -97,10 +104,11 @@ export function songView(app, id, ctx = {}) {
   // ---- El tono que se está probando, con lo único que se puede hacer con él
   const pruebaTxt = h('div', {});
   const pruebaBar = h('div', { class: 'cn-prueba', role: 'status', hidden: true }, pruebaTxt,
-    h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', type: 'button', onclick: () => volverAlTono() }), h('button', { class: 'cn-btn sm primary', type: 'button', onclick: () => guardarParaTodos() }, 'Guardar para todos')));
+    h('div', { class: 'cn-row' }, h('button', { class: 'cn-btn sm', type: 'button', onclick: () => volverAlTono() }), h('button', { class: 'cn-btn sm primary', type: 'button', onclick: () => confirmarTono() }, 'Guardar para todos')));
   function drawPrueba() {
     probando &&= !follows() && !mismo(key, deTodos());
     pruebaBar.hidden = !probando; if (!probando) return;
+    pruebaBar.querySelector('.cn-btn.primary').hidden = !puedeTono();
     pruebaTxt.replaceChildren(h('b', {}, `Probando en ${formatKey(key, notation())}`), h('small', {}, 'Solo lo ves tú'));
     pruebaBar.querySelector('.cn-btn').textContent = `Volver a ${formatKey(deTodos(), notation())}`;
   }
@@ -165,11 +173,18 @@ export function songView(app, id, ctx = {}) {
     if (!cabe()) { poner(true); if (!cabe()) poner(false); }
   }
 
+  /** Con acordes o solo letra: lo que se elija en «Vista»; sin elegir, quien solo canta ve la letra. */
+  const soloVoz = () => soloCanta(store.yo()?.roles);
+  const conAcordes = () => store.settings().showChords && !(soloVoz() && !store.settings().acordesElegidos);
+  const verAcordes = (v) => { store.setSetting('acordesElegidos', true); store.setSetting('showChords', v); };
+
   function draw() {
     const s = store.settings();
     const chart = buildChart(song, arr, { key, capo, notation: s.notation, nashville: s.nashville, repeats: s.repeats });
     chartHost.innerHTML = '';
-    chartHost.append(renderChart(chart, { showChords: s.showChords, showNotes: s.showNotes }));
+    if (!conAcordes() && soloVoz() && !s.acordesElegidos) chartHost.append(h('p', { class: 'cn-muted cn-sololetra' }, 'Solo la letra, porque cantas. ', h('button', { class: 'cn-btn sm', type: 'button', onclick: () => { verAcordes(true); draw(); } }, 'Ver acordes')));
+    chartHost.append(renderChart(chart, { showChords: conAcordes(), showNotes: s.showNotes }));
+    capoChip.hidden = soloVoz() && !conAcordes();
     title.textContent = song.title || 'Sin título';
     const meta = [song.artist, song.time].filter(Boolean).join(' · ');
     sub.textContent = meta;
@@ -345,7 +360,7 @@ export function songView(app, id, ctx = {}) {
         h('div', {}, h('b', {}, `Escala de ${formatKey(key, s.notation)}`), h('p', { class: 'cn-muted' }, scaleNotes(key, s.notation).join(' · ')), scale),
         quienPuso() ? h('p', { class: 'cn-muted' }, quienPuso()) : null,
         h('p', { class: 'cn-muted' }, follows() ? 'Estás siguiendo a quien dirige: este cambio es solo para ti.' : pasado ? 'Ese culto ya pasó: el cambio es solo para mirarlo aquí.' : 'Prueba el que quieras: solo cambia en tu teléfono, hasta que lo guardes para todos. La cejilla es solo tuya.'),
-        probando ? h('div', { class: 'cn-row cn-mitades cn-pie' }, h('button', { class: 'cn-btn', onclick: () => { volverAlTono(); render(); } }, `Volver a ${formatKey(deTodos(), s.notation)}`), h('button', { class: 'cn-btn primary', onclick: () => { hoja.close(); guardarParaTodos(); } }, 'Guardar para todos')) : null].filter(Boolean));
+        probando ? h('div', { class: 'cn-row cn-mitades cn-pie' }, h('button', { class: 'cn-btn', onclick: () => { volverAlTono(); render(); } }, `Volver a ${formatKey(deTodos(), s.notation)}`), puedeTono() ? h('button', { class: 'cn-btn primary', onclick: () => { hoja.close(); confirmarTono(); } }, 'Guardar para todos') : null) : null].filter(Boolean));
     };
     render();
     const hoja = sheet(root, { title: 'Tono y escala', content: body });
@@ -360,7 +375,7 @@ export function songView(app, id, ctx = {}) {
       content: h('div', { class: 'cn-stack' },
         h('div', {}, h('b', {}, 'Notación'), segmented([['abc', 'C D E'], ['latin', 'Do Re Mi']], s().notation, (v) => set('notation', v))),
         h('div', { class: 'cn-row between' }, h('b', {}, 'Tamaño de letra'), h('div', { class: 'cn-stepper' }, iconBtn('minus', 'Más chica', () => { fs(-2); fsl.textContent = store.settings().fontSize; }), (fsl = h('span', {}, s().fontSize)), iconBtn('plus', 'Más grande', () => { fs(2); fsl.textContent = store.settings().fontSize; }))),
-        toggle('Mostrar acordes', s().showChords, (v) => set('showChords', v)),
+        toggle('Mostrar acordes', conAcordes(), (v) => { verAcordes(v); draw(); }),
         toggle('Grados (números) en vez de acordes', s().nashville, (v) => set('nashville', v)),
         toggle('Notas de la versión', s().showNotes, (v) => set('showNotes', v)),
         h('div', {}, h('b', {}, 'Repeticiones'), segmented([['label', 'Solo título'], ['full', 'Completas']], s().repeats, (v) => set('repeats', v))),

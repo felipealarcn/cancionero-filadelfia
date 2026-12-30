@@ -30,12 +30,12 @@ export function accesoView(app) {
       e.preventDefault(); const n = telWhatsApp(d.numero); d.name = d.name.trim();
       if (!d.name) { app.toast('Escribe tu nombre'); return; }
       if (!d.roles.length) { app.toast('Marca en qué sirves'); return; }
-      if (!/^[0-9]{10,15}$/.test(n)) { app.toast('Revisa el número: faltan o sobran dígitos'); return; }
+      if (!/^[0-9]{10,15}$/.test(n)) { app.toast(d.numero?.trim() ? 'Revisa el número: faltan o sobran dígitos' : 'Falta tu WhatsApp: es obligatorio'); return; }
       if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Enviando…';
       try { await app.pedirEntrar({ name: d.name, roles: d.roles, foto: app.miFicha()?.foto }, n); ver(); } catch (err) { app.toast(textoDeError(err)); btn.disabled = false; btn.textContent = 'Pedir entrar'; }
     } }, field('Nombre y apellido', h('input', { value: d.name, autocomplete: 'name', maxlength: 80, oninput: (e) => { d.name = e.target.value; } })),
       h('div', {}, h('b', {}, 'En qué sirvo'), elegirRoles(d.roles, (r) => { d.roles = r; })),
-      field('Tu WhatsApp', h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', value: d.numero, placeholder: '9 1234 5678', oninput: (e) => { d.numero = e.target.value; } }), 'Solo lo usan las cuentas aceptadas.'),
+      field('Tu WhatsApp', h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', value: d.numero, placeholder: '9 1234 5678', oninput: (e) => { d.numero = e.target.value; } }), 'Obligatorio, para coordinar ensayos y cultos. Solo lo usan las cuentas aceptadas.'),
       btn), salir());
   }
 

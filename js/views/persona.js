@@ -9,7 +9,7 @@ import { CASA, nombreDe } from '../espacio.js';
 import { ancla } from '../espacio.js';
 import { sugerencias } from '../tildes.js';
 import { h, icon, iconBtn, sheet, field, fmtDate, cuantos, norm } from '../ui.js';
-import { puede, porDisponibilidad } from '../disponibilidad.js';
+import { puede, porDisponibilidad, marcarRespuesta } from '../disponibilidad.js';
 import { GRUPOS, ROLES, AL_ELEGIR, enLista, corto, iniciales, parteDeRoles, puestos, unirPuestos } from '../roles.js';
 import { turnosDe, porRol, loQueCanta, tieneAcordes, convocado } from '../historial.js';
 import { formatKey } from '../chords.js';
@@ -17,6 +17,7 @@ import { cuentaBox } from './cuenta.js';
 import { crearView } from './perfil.js';
 import { fotoValida } from '../foto.js';
 import { localISO } from '../dates.js';
+import { telWhatsApp } from '../telefono.js';
 import { icsDeServicio, enlaceGoogle } from '../calendario.js';
 import { download, esIOS, borrar } from '../ui.js';
 import { direccion } from '../mudanza.js';
@@ -112,10 +113,12 @@ const puedeCorregir = (app, p) => !p?.updatedAt || app.manda();
 export function personSheet(app, p, onSave) {
   const { store } = app, soyYo = !!p && store.settings().yo === p.id;
   const d = p ? { ...p, roles: [...(p.roles || [])] } : { name: '', roles: [], phone: '' };
+  // Quien lidera, con su cuenta, anota el número para todo el equipo; los demás, solo en su teléfono.
+  const paraTodos = !!app.cuenta?.sesion() && app.manda();
   const s = sheet(app.root, { title: soyYo ? 'Mis datos' : p ? 'Editar ficha' : 'Agregar al equipo', wide: true, content: h('div', { class: 'cn-stack' },
     field('Nombre', h('input', { value: d.name, autocomplete: 'off', maxlength: 80, oninput: (e) => { d.name = e.target.value; } })),
     h('div', {}, h('b', {}, soyYo ? 'En qué sirvo' : 'En qué sirve'), elegirRoles(d.roles, (r) => { d.roles = r; })),
-    soyYo ? null : field('WhatsApp', h('input', { type: 'tel', inputmode: 'tel', value: d.phone || '', placeholder: '9 1234 5678', oninput: (e) => { d.phone = e.target.value; } }), 'Queda solo en este teléfono, para convocarle.'),
+    soyYo ? null : field('WhatsApp', h('input', { type: 'tel', inputmode: 'tel', value: d.phone || '', placeholder: '9 1234 5678', oninput: (e) => { d.phone = e.target.value; } }), paraTodos ? 'Queda para todo el equipo, solo para convocarle.' : 'Queda solo en este teléfono, para convocarle.'),
     h('div', { class: 'cn-row cn-mitades cn-pie' },
       p && puedeCorregir(app, p) ? h('button', { class: 'cn-btn danger', onclick: async () => {
         if (!(await app.confirm({ title: 'Eliminar del equipo', text: `${p.name} saldrá del equipo y de todos los servicios, también en los demás teléfonos.`, ok: 'Eliminar', danger: true }))) return;
@@ -125,8 +128,20 @@ export function personSheet(app, p, onSave) {
         d.name = d.name.trim(); if (!d.name) { app.toast('Falta el nombre'); return; }
         const ya = !p && mismoNombre(store, d.name);
         if (ya && !(await app.confirm({ title: `Ya está ${ya.name}`, text: 'Hay una ficha con ese nombre. ¿Agregar otra igual?', ok: 'Agregar otra' }))) return;
+        const antes = store.person(d.id)?.phone || '';
         const g = store.savePerson({ ...(store.person(d.id) || {}), ...d }); s.close(); onSave?.(g);
+        const n = telWhatsApp(d.phone);
+        if (paraTodos && !soyYo && n && (d.phone || '') !== antes) compartirNumero(app, g.id, n);
       } }, 'Guardar'))) });
+}
+
+/** La base solo acepta el número de una ficha que ya tiene: primero se sube lo pendiente. */
+async function compartirNumero(app, pid, numero) {
+  try {
+    await app.sync?.now();
+    if (!(await app.cuenta.anotarNumero(pid, numero))) throw new Error('sin ficha');
+    app.toast('El número quedó para todo el equipo');
+  } catch { app.toast('El número quedó solo en este teléfono. Vuelve a guardarlo cuando tengas señal'); }
 }
 
 // ---------------- Falta alguien: quién más hace eso
@@ -137,16 +152,21 @@ export function textoLibre(store, { rol, no }) {
 }
 /** Quienes tienen ese puesto en su ficha y no están en el culto; primero los que pueden ese día. */
 export function reemplazoSheet(app, l, rol, alElegir) {
-  const { store } = app, gente = porDisponibilidad(store.people().filter((p) => (p.roles || []).includes(rol) && !store.turno(l, p.id)), l.date);
+  const { store } = app, libres = porDisponibilidad(store.people().filter((p) => !store.turno(l, p.id)), l.date);
+  // Primero quienes lo hacen; los demás aparecen si se piden: la ficha no siempre dice todo lo que alguien sabe hacer.
+  const gente = libres.filter((p) => (p.roles || []).includes(rol)), otros = libres.filter((p) => !(p.roles || []).includes(rol));
+  const fila = (p) => h('button', { class: 'cn-rowbtn', onclick: () => {
+    s.close(); const v = store.setlist(l.id); if (!v || store.turno(v, p.id)) return;
+    store.ponerTurno(v, p.id, { role: rol, status: 'pending' }); app.sync?.schedule(300);
+    app.toast(`${p.name} quedó por confirmar`, app.manda() && { texto: 'Deshacer', fn: () => { const x = store.setlist(l.id); if (!x) return; store.quitarTurno(x, p.id); app.sync?.schedule(300); if (['/', `/set/${l.id}`].includes(app.ruta)) app.recargar(); } });
+    alElegir?.(p);
+  } }, avatar(p), h('div', {}, h('b', {}, p.name), h('small', {}, { si: 'Puede ese día', no: 'Marcó que no puede ese día' }[puede(p, l.date)] || 'No ha dicho si puede')), icon('plus', 18));
+  const lista = h('div', { class: 'cn-list' }, gente.map(fila));
   const s = sheet(app.root, { title: `¿Quién puede en ${rol.toLowerCase()}?`, content: h('div', { class: 'cn-stack' },
-    gente.length ? h('p', { class: 'cn-muted' }, 'Al tocar su nombre queda por confirmar en este culto. Después puedes escribirle.') : h('p', { class: 'cn-muted' }, `Nadie más tiene «${rol}» en su ficha. Si alguien lo hace, agrégaselo en «Equipo».`),
-    h('div', { class: 'cn-list' }, gente.map((p) => h('button', { class: 'cn-rowbtn', onclick: () => {
-      s.close(); const v = store.setlist(l.id); if (!v || store.turno(v, p.id)) return;
-      store.ponerTurno(v, p.id, { role: rol, status: 'pending' }); app.sync?.schedule(300);
-      app.toast(`${p.name} quedó por confirmar`, { texto: 'Deshacer', fn: () => { const x = store.setlist(l.id); if (!x) return; store.quitarTurno(x, p.id); app.sync?.schedule(300); if (['/', `/set/${l.id}`].includes(app.ruta)) app.recargar(); } });
-      alElegir?.(p);
-    } }, avatar(p), h('div', {}, h('b', {}, p.name), h('small', {}, { si: 'Puede ese día', no: 'Marcó que no puede ese día' }[puede(p, l.date)] || 'No ha dicho si puede')), icon('plus', 18)))),
-    gente.length ? null : h('button', { class: 'cn-btn', onclick: () => { s.close(); app.nav('/team'); } }, 'Ver el equipo')) });
+    gente.length ? h('p', { class: 'cn-muted' }, 'Al tocar su nombre queda por confirmar en este culto. Después puedes escribirle.') : h('p', { class: 'cn-muted' }, `Nadie más tiene «${rol}» en su ficha.`),
+    lista,
+    otros.length ? h('button', { class: 'cn-btn', onclick: (e) => { e.currentTarget.remove(); lista.append(...otros.map(fila)); } }, 'Elegir a otra persona') : null,
+    gente.length || otros.length ? null : h('button', { class: 'cn-btn', onclick: () => { s.close(); app.nav('/team'); } }, 'Ver el equipo')) });
 }
 
 // ---------------- Mi turno en un servicio: anotarme, confirmar o avisar que no puedo
@@ -154,9 +174,16 @@ export function miTurno(app, l, { alCambiar } = {}) {
   const { store } = app, yo = store.yo(), t = yo && store.turno(l, yo.id), caja = h('div', { class: 'cn-miturno' });
   const poner = (c, msg) => {
     const antes = t && { role: t.role || '', status: t.status || 'pending' };
-    store.ponerTurno(l, yo.id, c); app.sync?.schedule(300); alCambiar?.();
+    // Quién dirige lo decide un líder: nadie se lo pone solo.
+    if (c.role && !app.manda() && puestos(c.role).includes('Dirección') && !puestos(t?.role).includes('Dirección')) {
+      c = { ...c, role: unirPuestos(puestos(c.role).filter((r) => r !== 'Dirección')) };
+      msg = 'Quedaste anotado. Quién dirige lo pone un líder';
+    }
+    store.ponerTurno(l, yo.id, c);
+    const desmarcar = app.espacio === CASA ? marcarRespuesta(store, yo.id, l, c.status, localISO()) : () => {};
+    app.sync?.schedule(300); alCambiar?.();
     // Un dedazo no debe sacar a nadie del domingo.
-    if (msg) app.toast(msg, { texto: 'Deshacer', fn: () => { const v = store.setlist(l.id); if (!v) return; if (antes) store.ponerTurno(v, yo.id, antes); else store.quitarTurno(v, yo.id); app.sync?.schedule(300); alCambiar?.(); } });
+    if (msg) app.toast(msg, { texto: 'Deshacer', fn: () => { const v = store.setlist(l.id); if (!v) return; if (antes) store.ponerTurno(v, yo.id, antes); else store.quitarTurno(v, yo.id); desmarcar(); app.sync?.schedule(300); alCambiar?.(); } });
   };
   const anotar = (role) => poner({ role, status: 'yes' }, `Quedaste en ${role || 'el equipo'}`);
   // Se puede servir en varias cosas el mismo día: se marcan todas y se guarda una vez.

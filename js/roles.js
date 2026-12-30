@@ -7,7 +7,9 @@ export const GRUPOS = [
 export const ROLES = GRUPOS.flatMap(([, r]) => r);
 /** Cómo se lee al elegirlo, cuando el nombre corto no basta. */
 export const AL_ELEGIR = { 'Voz por definir': 'Canto, aún no sé mi voz' };
-const PARTE = { 'Voz por definir': 'voces', 'Voz principal': 'voces', Coros: 'voces', Soprano: 'soprano', Contralto: 'contralto', Tenor: 'tenor', 'Voz grave': 'vozgrave', Guitarra: 'guitarra', Bajo: 'bajo', Teclado: 'teclado', Batería: 'bateria' };
+const PARTE = { 'Voz por definir': 'voces', 'Voz principal': 'voces', Coros: 'voces', Soprano: 'soprano', Contralto: 'contralto', Tenor: 'tenor', 'Voz grave': 'vozgrave', Guitarra: 'guitarra', Bajo: 'bajo', Teclado: 'teclado', Batería: 'bateria', Percusión: 'percusion', Violín: 'violin', Flauta: 'flauta' };
+/** Quien solo canta no necesita acordes: se le abre la letra sola. */
+export const soloCanta = (roles = []) => roles.length > 0 && roles.every((r) => GRUPOS[0][1].includes(r));
 /** La parte de «Para ensayar» del primer rol que tenga una; '' si ninguno. */
 export const parteDeRoles = (roles = []) => roles.map((r) => PARTE[r]).find(Boolean) || '';
 /** «Guitarra y Tenor», «Voz principal, Coros y Teclado» */

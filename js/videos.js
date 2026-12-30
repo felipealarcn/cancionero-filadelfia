@@ -13,7 +13,10 @@ export const PARTES = [
   { id: 'guitarra', nombre: 'Guitarra', busca: 'guitarra tutorial' },
   { id: 'bajo', nombre: 'Bajo eléctrico', busca: 'bajo eléctrico tutorial' },
   { id: 'bateria', nombre: 'Batería', busca: 'batería tutorial' },
+  { id: 'percusion', nombre: 'Percusión', busca: 'percusión tutorial', suple: 'bateria' },
   { id: 'teclado', nombre: 'Teclado', busca: 'piano teclado tutorial' },
+  { id: 'violin', nombre: 'Violín', busca: 'violín tutorial' },
+  { id: 'flauta', nombre: 'Flauta', busca: 'flauta tutorial' },
 ];
 export const parte = (id) => PARTES.find((p) => p.id === id) || PARTES[0];
 

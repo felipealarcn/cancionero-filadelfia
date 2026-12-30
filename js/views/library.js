@@ -118,6 +118,10 @@ export function libraryView(app) {
     // A quien arma el equipo: qué puesto quedó vacío y quién más lo hace.
     if (app.espacio === CASA && app.manda()) for (const x of puestosLibres(store.setlists(), next).slice(0, 3)) nextBox.append(h('button', { class: 'cn-aviso-nov cn-falta', onclick: () => reemplazoSheet(app, next, x.rol, (p) => { if (p) app.nav(`/set/${next.id}`); }) }, icon('users', 18),
       h('span', {}, h('b', {}, textoLibre(store, x)), h('small', {}, 'Ver quién más puede')), icon('chevR', 18)));
+    // Y qué canciones de ese culto siguen sin acordes: se ve con tiempo, no el domingo.
+    const sinAc = app.manda() ? [...new Map(next.items.map((x) => store.song(x.songId)).filter((s) => s && !tieneAcordes(s)).map((s) => [s.id, s])).values()] : [];
+    if (sinAc.length) nextBox.append(h('button', { class: 'cn-aviso-nov cn-falta', onclick: () => app.nav(sinAc.length === 1 ? `/song/${sinAc[0].id}` : `/set/${next.id}`) }, icon('texto', 18),
+      h('span', {}, h('b', {}, `Faltan acordes en ${cuantos(sinAc.length, 'canción', 'canciones')}`), h('small', {}, sinAc.map((s) => s.title || 'Sin título').join(' · '))), icon('chevR', 18)));
     // El atajo de cada momento: el día del culto, las canciones; antes, ensayar lo que me toca.
     const primera = next.items.findIndex((x) => store.song(x.songId)), turno = store.settings().yo ? store.turno(next, store.settings().yo) : null;
     const atajo = primera < 0 ? null : next.date === t ? ['play', 'Tocar el culto', `/set/${next.id}/play/${primera}`] : turno && turno.status !== 'no' ? ['play', 'Ensayar para este culto', `/set/${next.id}/ensayar`] : null;
